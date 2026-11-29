@@ -1425,10 +1425,10 @@ static void L4RoomGen(int x, int y, int w, int h, bool dir)
 			height = RandRange(ROOM_MIN, ROOM_MAX) & ~1;
 			ry = h / 2u + y - height / 2u;
 		}
-		// proceed with the placed a room on the left
+		// proceed with the placed room on the left
 		if (rx >= 0)
 			L4RoomGen(rx, ry, width, height, true);
-		// proceed with the placed a room on the right
+		// proceed with the placed room on the right
 		if (i != 0)
 			L4RoomGen(rxy2, ry, width, height, true);
 	} else {
@@ -1469,10 +1469,10 @@ static void L4RoomGen(int x, int y, int w, int h, bool dir)
 			height = RandRange(ROOM_MIN, ROOM_MAX) & ~1;
 			rx = w / 2u + x - width / 2u;
 		}
-		// proceed with the placed a room on the top
+		// proceed with the placed room on the top
 		if (ry >= 0)
 			L4RoomGen(rx, ry, width, height, false);
-		// proceed with the placed a room on the bottom
+		// proceed with the placed room on the bottom
 		if (i != 0)
 			L4RoomGen(rx, rxy2, width, height, false);
 	}
