@@ -1186,7 +1186,7 @@ bottom:
 static void DRLG_L1CreateDungeon()
 {
 	BOOLEAN ChambersVertical, ChambersFirst, ChambersMiddle, ChambersLast;
-	int is, ie, i;
+	int is, ie, i, x, y;
 
 	nRoomCnt = 0;
 	ChambersVertical = random_(0, 2);
@@ -1228,14 +1228,6 @@ static void DRLG_L1CreateDungeon()
 			dungeon[21][i] = 1;
 			dungeon[22][i] = 1;
 		}
-		// spread additional rooms starting from the main rooms
-		if (ChambersFirst)
-			L1RoomGen(15, 1, CHAMBER_SIZE, CHAMBER_SIZE, false);
-		if (ChambersMiddle)
-			L1RoomGen(15, 15, CHAMBER_SIZE, CHAMBER_SIZE, false);
-		if (ChambersLast)
-			L1RoomGen(15, 29, CHAMBER_SIZE, CHAMBER_SIZE, false);
-
 	} else {
 		// place the main rooms horizontally
 		is = CHAMBER_SIZE + 1;
@@ -1262,13 +1254,15 @@ static void DRLG_L1CreateDungeon()
 			dungeon[i][21] = 1;
 			dungeon[i][22] = 1;
 		}
-		// spread additional rooms starting from the main rooms
-		if (ChambersFirst)
-			L1RoomGen(1, 15, CHAMBER_SIZE, CHAMBER_SIZE, true);
-		if (ChambersMiddle)
-			L1RoomGen(15, 15, CHAMBER_SIZE, CHAMBER_SIZE, true);
-		if (ChambersLast)
-			L1RoomGen(29, 15, CHAMBER_SIZE, CHAMBER_SIZE, true);
+	}
+	// spread additional rooms starting from the main rooms
+	for (i = 0; ; i++) {
+		static_assert(ROOM_MAX < CHAMBER_SIZE, "DRLG_L1CreateDungeon might mistake a room for a chamber.");
+		if (drlg.L1RoomList[i].lrw != CHAMBER_SIZE)
+			break;
+		x = drlg.L1RoomList[i].lrx;
+		y = drlg.L1RoomList[i].lry;
+		L1RoomGen(x, y, CHAMBER_SIZE, CHAMBER_SIZE, !ChambersVertical);
 	}
 }
 
