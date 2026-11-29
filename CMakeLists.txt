@@ -141,6 +141,10 @@ if(NINTENDO_3DS)
   include(n3ds_defs)
 endif()
 
+if(NINTENDO_WII)
+  include(wii_defs)
+endif()
+
 if(PS4)
   include(ps4_defs)
 endif()
@@ -1412,6 +1416,18 @@ if(PS4)
   #get_filename_component(APP_TARGET_PREFIX ${BIN_TARGET} NAME_WE)
   #add_dependencies(${APP_TARGET_PREFIX}_pkg mpq_files)
   add_dependencies(${BIN_TARGET} mpq_files)
+endif()
+
+if(NINTENDO_WII)
+  target_link_libraries(${BIN_TARGET} PUBLIC aesnd wiikeyboard fat)
+  ogc_create_dol(${BIN_TARGET})
+  string(TIMESTAMP WII_DATE "%Y%m%d000000")
+  configure_file(Packaging/wii/meta.xml.in Packaging/wii/meta.xml @ONLY)
+  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/devilutionx.dol
+    RENAME boot.dol
+    DESTINATION devilutionx COMPONENT wii)
+  install(FILES Packaging/wii/icon.png
+    DESTINATION devilutionx COMPONENT wii)
 endif()
 
 if(NINTENDO_3DS)
