@@ -2312,7 +2312,6 @@ typedef struct DrlgMem {
 		ROOMHALLNODE RoomList[L2_MAXROOMS]; // drlg_l2
 		BYTE transvalMap[DMAXX][DMAXY];     // drlg_l1, drlg_l2, drlg_l3, drlg_l4
 		BYTE transDirMap[DSIZEX][DSIZEY];   // drlg_l1, drlg_l2, drlg_l3, drlg_l4 (gendung)
-		BYTE lockoutMap[DMAXX][DMAXY];      // drlg_l3
 		BYTE dungBlock[L4BLOCKX][L4BLOCKY]; // drlg_l4
 		ThemePosDir thLocs[THEME_LOCS];     // themes
 	};
