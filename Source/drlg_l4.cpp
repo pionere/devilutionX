@@ -31,8 +31,8 @@ DEVILUTION_BEGIN_NAMESPACE
 #define DIAB_QUAD_2W 11
 #define DIAB_QUAD_2H 12
 //(28 - setpc_x)
-#define DIAB_QUAD_2X (DMAXX - 1 - setpc_x)
-#define DIAB_QUAD_2DX ( - (DQUAD_ROOM - DIAB_QUAD_2W) / 2 - DIAB_QUAD_2W)
+#define DIAB_QUAD_2X (DMAXX - 1 - setpc_x - DQUAD_ROOM)
+#define DIAB_QUAD_2DX (DQUAD_ROOM - DIAB_QUAD_2W) / 2)
 //(setpc_y)
 #define DIAB_QUAD_2Y (setpc_y)
 #define DIAB_QUAD_2DY ((DQUAD_ROOM - DIAB_QUAD_2H) / 2)
@@ -42,16 +42,16 @@ DEVILUTION_BEGIN_NAMESPACE
 #define DIAB_QUAD_3X (setpc_x)
 #define DIAB_QUAD_3DX ((DQUAD_ROOM - DIAB_QUAD_3W) / 2)
 //(39 - 11 - setpc_y)
-#define DIAB_QUAD_3Y (DMAXY - 1 - setpc_y)
-#define DIAB_QUAD_3DY ( - (DQUAD_ROOM - DIAB_QUAD_3H) / 2 - DIAB_QUAD_3H)
+#define DIAB_QUAD_3Y (DMAXY - 1 - setpc_y - DQUAD_ROOM)
+#define DIAB_QUAD_3DY ((DQUAD_ROOM - DIAB_QUAD_3H) / 2)
 #define DIAB_QUAD_4W 9
 #define DIAB_QUAD_4H 9
 //(29 - setpc_x)
-#define DIAB_QUAD_4X (DMAXX - 1 - setpc_x)
-#define DIAB_QUAD_4DX ( - (DQUAD_ROOM - DIAB_QUAD_4W) / 2 - DIAB_QUAD_4W)
+#define DIAB_QUAD_4X (DMAXX - 1 - setpc_x - DQUAD_ROOM)
+#define DIAB_QUAD_4DX ((DQUAD_ROOM - DIAB_QUAD_4W) / 2)
 //(29 - setpc_y)
-#define DIAB_QUAD_4Y (DMAXY - 1 - setpc_y)
-#define DIAB_QUAD_4DY ( - (DQUAD_ROOM - DIAB_QUAD_4H) / 2 - DIAB_QUAD_4H)
+#define DIAB_QUAD_4Y (DMAXY - 1 - setpc_y - DQUAD_ROOM)
+#define DIAB_QUAD_4DY ((DQUAD_ROOM - DIAB_QUAD_4H) / 2)
 
 static_assert(DQUAD_ROOM_SIZE <= L4BLOCKX, "Rooms of diablo-quads must fit to the dungeon blocks of DRLG_L4 I.");
 static_assert(DQUAD_ROOM_SIZE <= L4BLOCKY, "Rooms of diablo-quads must fit to the dungeon blocks of DRLG_L4 II.");
