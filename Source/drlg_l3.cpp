@@ -13,6 +13,9 @@ DEVILUTION_BEGIN_NAMESPACE
 #define BASE_MEGATILE_L3 8
 /** The default floor tile. */
 #define DEFAULT_MEGATILE_L3 7
+/** Size of the blocks in the dungeon. */
+#define ROOM_MAX 5
+#define ROOM_MIN 4
 /** The required number of lava pools.*/
 #define MIN_LAVA_POOL 3
 /** Helper variable to check if sufficient number of lava pools have been generated */
@@ -1154,8 +1157,8 @@ static void DRLG_L3CreateBlock(int x, int y, int obs, int dir)
 {
 	int blksizex, blksizey, x1, y1, x2, y2;
 
-	blksizex = RandRange(3, 4);
-	blksizey = RandRange(3, 4);
+	blksizex = RandRange(ROOM_MIN, ROOM_MAX) - 1;
+	blksizey = RandRange(ROOM_MIN, ROOM_MAX) - 1;
 
 	switch (dir) {
 	case 0: // block to the north
