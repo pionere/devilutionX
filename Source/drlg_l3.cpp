@@ -1176,9 +1176,7 @@ static void DRLG_L3CreateBlock(int x, int y, int obs, int dir)
 			y1 = y + 1;
 			y2 = y1 + blksizey;
 		}
-		x1 = random_low(0, blksizex);
-		x1 = blksizex < obs ? x1 : -x1;
-		x1 = x + x1;
+		x1 = x + RandRangeLow(-blksizex, obs);
 		x2 = blksizex + x1;
 		break;
 	case 1:
@@ -1192,9 +1190,7 @@ static void DRLG_L3CreateBlock(int x, int y, int obs, int dir)
 			x2 = x - 1;
 			x1 = x2 - blksizex;
 		}
-		y1 = random_low(0, blksizey);
-		y1 = blksizey < obs ? y1 : -y1;
-		y1 = y + y1;
+		y1 = y + RandRangeLow(-blksizey, obs);
 		y2 = y1 + blksizey;
 		break;
 	case 4: // the central block
