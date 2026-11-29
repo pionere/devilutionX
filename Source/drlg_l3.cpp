@@ -1113,11 +1113,11 @@ static bool DRLG_L3FillRoom(int x1, int y1, int x2, int y2)
 	int i, j;
 	BYTE v;
 	unsigned c;
-
+	// test if it fits to the dungeon
 	if (x1 <= 0 || x2 >= DMAXX - 1 || y1 <= 0 || y2 >= DMAXY - 1) {
 		return false;
 	}
-
+	// test if there is a room collision
 	v = 0;
 	for (j = y1; j <= y2; j++) {
 		for (i = x1; i <= x2; i++) {
@@ -1128,12 +1128,13 @@ static bool DRLG_L3FillRoom(int x1, int y1, int x2, int y2)
 	if (v != 0) {
 		return false;
 	}
-
+	// draw the inside of the room
 	for (j = y1 + 1; j < y2; j++) {
 		for (i = x1 + 1; i < x2; i++) {
 			dungeon[i][j] = 1;
 		}
 	}
+	// add random connections
 	c = random_(0, 1 << (ROOM_MAX * 2));
 	for (j = y1; j <= y2; j++) {
 		if (c & 1)
