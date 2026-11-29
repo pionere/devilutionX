@@ -1165,33 +1165,33 @@ static void DRLG_L3CreateBlock(int x, int y, int obs, int dir)
 	blksizey = RandRange(ROOM_MIN, ROOM_MAX) - 1;
 
 	switch (dir) {
-	case 0: // block to the north
-		y2 = y - 1;
-		y1 = y2 - blksizey;
+	case 0:
+	case 2:
+		if (dir == 0) {
+			// block to the north
+			y2 = y - 1;
+			y1 = y2 - blksizey;
+		} else {
+			// block to the south
+			y1 = y + 1;
+			y2 = y1 + blksizey;
+		}
 		x1 = random_low(0, blksizex);
 		x1 = blksizex < obs ? x1 : -x1;
 		x1 = x + x1;
 		x2 = blksizex + x1;
 		break;
-	case 1: // block to the east
-		x1 = x + 1;
-		x2 = x1 + blksizex;
-		y1 = random_low(0, blksizey);
-		y1 = blksizey < obs ? y1 : -y1;
-		y1 = y + y1;
-		y2 = y1 + blksizey;
-		break;
-	case 2: // block to the south
-		y1 = y + 1;
-		y2 = y1 + blksizey;
-		x1 = random_low(0, blksizex);
-		x1 = blksizex < obs ? x1 : -x1;
-		x1 = x + x1;
-		x2 = blksizex + x1;
-		break;
-	case 3: // block to the west
-		x2 = x - 1;
-		x1 = x2 - blksizex;
+	case 1:
+	case 3:
+		if (dir == 1) {
+			// block to the east
+			x1 = x + 1;
+			x2 = x1 + blksizex;
+		} else {
+			// block to the west
+			x2 = x - 1;
+			x1 = x2 - blksizex;
+		}
 		y1 = random_low(0, blksizey);
 		y1 = blksizey < obs ? y1 : -y1;
 		y1 = y + y1;
