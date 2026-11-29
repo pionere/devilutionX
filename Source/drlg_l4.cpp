@@ -43,7 +43,7 @@ DEVILUTION_BEGIN_NAMESPACE
 #define DIAB_QUAD_3DX ((DQUAD_ROOM - DIAB_QUAD_3W) / 2)
 //(39 - 11 - setpc_y)
 #define DIAB_QUAD_3Y (DMAXY - 1 - setpc_y)
-#define DIAB_QUAD_3DY ( - (DQUAD_ROOM - 11) / 2 - DIAB_QUAD_3H)
+#define DIAB_QUAD_3DY ( - (DQUAD_ROOM - DIAB_QUAD_3H) / 2 - DIAB_QUAD_3H)
 #define DIAB_QUAD_4W 9
 #define DIAB_QUAD_4H 9
 //(29 - setpc_x)
