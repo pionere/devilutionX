@@ -1498,17 +1498,15 @@ static void L4FirstRoom()
 			pSetPieces[0]._spy = y + 1;
 		}
 	} else {
-		int setpc_x = x;
-		int setpc_y = y;
 		int sp1x, sp1y, sp2x, sp2y, sp3x, sp3y, sp4x, sp4y;
-		sp1x = setpc_x;
-		sp1y = setpc_y;
-		sp2x = DMAXX - setpc_x - DQUAD_ROOM_SIZE;
-		sp2y = setpc_y;
-		sp3x = setpc_x;
-		sp3y = DMAXY - setpc_y - DQUAD_ROOM_SIZE;
-		sp4x = DMAXX - setpc_x - DQUAD_ROOM_SIZE;
-		sp4y = DMAXY - setpc_y - DQUAD_ROOM_SIZE;
+		sp1x = x;
+		sp1y = y;
+		sp2x = DMAXX - x - DQUAD_ROOM_SIZE;
+		sp2y = y;
+		sp3x = x;
+		sp3y = DMAXY - y - DQUAD_ROOM_SIZE;
+		sp4x = DMAXX - x - DQUAD_ROOM_SIZE;
+		sp4y = DMAXY - y - DQUAD_ROOM_SIZE;
 
 		sp1x += (DQUAD_ROOM_SIZE - DIAB_QUAD_1W) / 2;
 		sp1y += (DQUAD_ROOM_SIZE - DIAB_QUAD_1H) / 2;
