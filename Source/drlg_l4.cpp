@@ -1508,6 +1508,22 @@ static void L4FirstRoom()
 		sp4x = DMAXX - x - DQUAD_ROOM_SIZE;
 		sp4y = DMAXY - y - DQUAD_ROOM_SIZE;
 
+		int config = random_(0, 8);
+		if (config & 1) {
+			std::swap(sp1x, sp4x);
+			std::swap(sp1y, sp4y);
+		}
+		if (config & 2) {
+			std::swap(sp1x, sp2x);
+			std::swap(sp1y, sp2y);
+			std::swap(sp3x, sp4x);
+			std::swap(sp3y, sp4y);
+		}
+		if (config & 4) {
+			std::swap(sp2x, sp3x);
+			std::swap(sp2y, sp3y);
+		}
+
 		sp1x += (DQUAD_ROOM_SIZE - DIAB_QUAD_1W) / 2;
 		sp1y += (DQUAD_ROOM_SIZE - DIAB_QUAD_1H) / 2;
 		sp2x += (DQUAD_ROOM_SIZE - DIAB_QUAD_2W) / 2;
@@ -1528,8 +1544,10 @@ static void L4FirstRoom()
 	}
 
 	L4DrawRoom(x, y, w, h);
-	static_assert((int)true == 1, "Bool to int conversion in L4FirstRoom.");
-	L4RoomGen(x, y, w, h, random_(0, 2));
+	if (currLvl._dLevelIdx != DLV_HELL4) {
+		static_assert((int)true == 1, "Bool to int conversion in L4FirstRoom.");
+		L4RoomGen(x, y, w, h, random_(0, 2));
+	}
 }
 
 static void DRLG_LoadDiabQuads()
