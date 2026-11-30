@@ -13,6 +13,8 @@ DEVILUTION_BEGIN_NAMESPACE
 #define BASE_MEGATILE_L3 8
 /** The default floor tile. */
 #define DEFAULT_MEGATILE_L3 7
+/** Border to place the central room. */
+#define CENTRAL_BORDER 10
 /** Size of the blocks in the dungeon. */
 #define ROOM_MAX 5
 #define ROOM_MIN 4
@@ -1255,14 +1257,14 @@ static void DRLG_L3FloorArea()
 	w = SwapLE16(*(uint16_t*)&pSetPieces[0]._spData[0]);
 	h = SwapLE16(*(uint16_t*)&pSetPieces[0]._spData[2]);
 restart:
-	xr = DMAXX - w - 10;
-	yb = DMAXY - h - 10;
+	xr = DMAXX - w - CENTRAL_BORDER;
+	yb = DMAXY - h - CENTRAL_BORDER;
 
-	assert(xr > 10);
-	assert(yb > 10);
+	assert(xr > CENTRAL_BORDER);
+	assert(yb > CENTRAL_BORDER);
 
-	x1 = RandRangeLow(10, xr);
-	y1 = RandRangeLow(10, yb);
+	x1 = RandRangeLow(CENTRAL_BORDER, xr);
+	y1 = RandRangeLow(CENTRAL_BORDER, yb);
 	pSetPieces[0]._spx = x1;
 	pSetPieces[0]._spy = y1;
 	x2 = x1 + w;
@@ -2372,7 +2374,7 @@ static void DRLG_L3()
 		while (true) {
 			do {
 				memset(dungeon, 0, sizeof(dungeon));
-				DRLG_L3CreateBlock(RandRange(10, 29), RandRange(10, 29), 0, 4);
+				DRLG_L3CreateBlock(RandRange(CENTRAL_BORDER, DMAXX - 1 - CENTRAL_BORDER), RandRange(CENTRAL_BORDER, DMAXY - 1 - CENTRAL_BORDER), 0, 4);
 				if (pSetPieces[0]._spData != NULL) { // pSetPieces[0]._sptype != SPT_NONE
 					DRLG_L3FloorArea();
 				}
