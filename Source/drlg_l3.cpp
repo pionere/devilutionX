@@ -1260,8 +1260,8 @@ restart:
 	xr = DMAXX - w - CENTRAL_BORDER;
 	yb = DMAXY - h - CENTRAL_BORDER;
 
-	assert(xr > CENTRAL_BORDER);
-	assert(yb > CENTRAL_BORDER);
+	assert(xr >= CENTRAL_BORDER);
+	assert(yb >= CENTRAL_BORDER);
 
 	x1 = RandRangeLow(CENTRAL_BORDER, xr);
 	y1 = RandRangeLow(CENTRAL_BORDER, yb);
