@@ -18,40 +18,31 @@ DEVILUTION_BEGIN_NAMESPACE
 #define ROOM_MAX 6
 /** Size of the rooms on Hell4. */
 #define DQUAD_ROOM_SIZE 14
-#define DQUAD_ROOM      (DQUAD_ROOM_SIZE - 2)
 
 #define DIAB_QUAD_1W 6
 #define DIAB_QUAD_1H 6
-//(setpc_x + 3)
 #define DIAB_QUAD_1X (setpc_x)
-#define DIAB_QUAD_1DX ((DQUAD_ROOM - DIAB_QUAD_1W) / 2)
-//(setpc_y + 3)
+#define DIAB_QUAD_1DX ((DQUAD_ROOM_SIZE - DIAB_QUAD_1W) / 2)
 #define DIAB_QUAD_1Y (setpc_y)
-#define DIAB_QUAD_1DY ((DQUAD_ROOM - DIAB_QUAD_1H) / 2)
+#define DIAB_QUAD_1DY ((DQUAD_ROOM_SIZE - DIAB_QUAD_1H) / 2)
 #define DIAB_QUAD_2W 11
 #define DIAB_QUAD_2H 12
-//(28 - setpc_x)
-#define DIAB_QUAD_2X (DMAXX - 1 - setpc_x - DQUAD_ROOM)
-#define DIAB_QUAD_2DX (DQUAD_ROOM - DIAB_QUAD_2W) / 2)
-//(setpc_y)
+#define DIAB_QUAD_2X (DMAXX - setpc_x - DQUAD_ROOM_SIZE)
+#define DIAB_QUAD_2DX ((DQUAD_ROOM_SIZE - DIAB_QUAD_2W) / 2)
 #define DIAB_QUAD_2Y (setpc_y)
-#define DIAB_QUAD_2DY ((DQUAD_ROOM - DIAB_QUAD_2H) / 2)
+#define DIAB_QUAD_2DY ((DQUAD_ROOM_SIZE - DIAB_QUAD_2H) / 2)
 #define DIAB_QUAD_3W 11
 #define DIAB_QUAD_3H 11
-//(setpc_x)
 #define DIAB_QUAD_3X (setpc_x)
-#define DIAB_QUAD_3DX ((DQUAD_ROOM - DIAB_QUAD_3W) / 2)
-//(39 - 11 - setpc_y)
-#define DIAB_QUAD_3Y (DMAXY - 1 - setpc_y - DQUAD_ROOM)
-#define DIAB_QUAD_3DY ((DQUAD_ROOM - DIAB_QUAD_3H) / 2)
+#define DIAB_QUAD_3DX ((DQUAD_ROOM_SIZE - DIAB_QUAD_3W) / 2)
+#define DIAB_QUAD_3Y (DMAXY - setpc_y - DQUAD_ROOM_SIZE)
+#define DIAB_QUAD_3DY ((DQUAD_ROOM_SIZE - DIAB_QUAD_3H) / 2)
 #define DIAB_QUAD_4W 9
 #define DIAB_QUAD_4H 9
-//(29 - setpc_x)
-#define DIAB_QUAD_4X (DMAXX - 1 - setpc_x - DQUAD_ROOM)
-#define DIAB_QUAD_4DX ((DQUAD_ROOM - DIAB_QUAD_4W) / 2)
-//(29 - setpc_y)
-#define DIAB_QUAD_4Y (DMAXY - 1 - setpc_y - DQUAD_ROOM)
-#define DIAB_QUAD_4DY ((DQUAD_ROOM - DIAB_QUAD_4H) / 2)
+#define DIAB_QUAD_4X (DMAXX - setpc_x - DQUAD_ROOM_SIZE)
+#define DIAB_QUAD_4DX ((DQUAD_ROOM_SIZE - DIAB_QUAD_4W) / 2)
+#define DIAB_QUAD_4Y (DMAXY - setpc_y - DQUAD_ROOM_SIZE)
+#define DIAB_QUAD_4DY ((DQUAD_ROOM_SIZE - DIAB_QUAD_4H) / 2)
 
 static_assert(DQUAD_ROOM_SIZE <= L4BLOCKX, "Rooms of diablo-quads must fit to the dungeon blocks of DRLG_L4 I.");
 static_assert(DQUAD_ROOM_SIZE <= L4BLOCKY, "Rooms of diablo-quads must fit to the dungeon blocks of DRLG_L4 II.");
@@ -1523,8 +1514,8 @@ static void L4FirstRoom()
 			pSetPieces[0]._spy = y + 1;
 		}
 	} else {
-		int setpc_x = x + 1;
-		int setpc_y = y + 1;
+		int setpc_x = x;
+		int setpc_y = y;
 		pSetPieces[0]._spx = DIAB_QUAD_1X;
 		pSetPieces[0]._spy = DIAB_QUAD_1Y;
 		pSetPieces[1]._spx = DIAB_QUAD_2X;
