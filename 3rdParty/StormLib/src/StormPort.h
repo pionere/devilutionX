@@ -392,13 +392,18 @@
 #endif // !STORMLIB_WINDOWS
 
 // 64-bit calls are supplied by "normal" calls on Mac
-#if defined(STORMLIB_MAC) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__) || defined(__PS4__)
+#if defined(STORMLIB_MAC) || defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__) || defined(__PS4__) || defined(__PSP__)
   #define stat64  stat
   #define fstat64 fstat
   #define lseek64 lseek
   #define ftruncate64 ftruncate
   #define off64_t off_t
   #define O_LARGEFILE 0
+#endif
+// dummy implementation to try our best...
+#if defined(__PSP__)
+#undef ftruncate64
+#define ftruncate64(...) 0
 #endif
 
 #if defined(NXDK)
