@@ -1257,8 +1257,8 @@ static void DRLG_L3FloorArea()
 	w = SwapLE16(*(uint16_t*)&pSetPieces[0]._spData[0]);
 	h = SwapLE16(*(uint16_t*)&pSetPieces[0]._spData[2]);
 restart:
-	xr = DMAXX - w - CENTRAL_BORDER;
-	yb = DMAXY - h - CENTRAL_BORDER;
+	xr = DMAXX - 1 - w - CENTRAL_BORDER;
+	yb = DMAXY - 1 - h - CENTRAL_BORDER;
 
 	assert(xr >= CENTRAL_BORDER);
 	assert(yb >= CENTRAL_BORDER);
