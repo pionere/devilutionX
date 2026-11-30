@@ -1250,7 +1250,7 @@ static void DRLG_L3CreateBlock(int x, int y, int obs, int dir)
 	}
 }
 
-static void DRLG_L3FloorArea()
+static void DRLG_L3SetBlock()
 {
 	int w, h, xr, yb, x1, y1, x2, y2, i, j;
 
@@ -2376,7 +2376,7 @@ static void DRLG_L3()
 				memset(dungeon, 0, sizeof(dungeon));
 				DRLG_L3CreateBlock(RandRangeLow(CENTRAL_BORDER, DMAXX - 1 - CENTRAL_BORDER), RandRangeLow(CENTRAL_BORDER, DMAXY - 1 - CENTRAL_BORDER), 0, 4);
 				if (pSetPieces[0]._spData != NULL) { // pSetPieces[0]._sptype != SPT_NONE
-					DRLG_L3FloorArea();
+					DRLG_L3SetBlock();
 				}
 				do {
 					doneflag = !DRLG_L3FillDiags();
