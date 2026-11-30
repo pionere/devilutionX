@@ -2374,7 +2374,7 @@ static void DRLG_L3()
 		while (true) {
 			do {
 				memset(dungeon, 0, sizeof(dungeon));
-				DRLG_L3CreateBlock(RandRange(CENTRAL_BORDER, DMAXX - 1 - CENTRAL_BORDER), RandRange(CENTRAL_BORDER, DMAXY - 1 - CENTRAL_BORDER), 0, 4);
+				DRLG_L3CreateBlock(RandRangeLow(CENTRAL_BORDER, DMAXX - 1 - CENTRAL_BORDER), RandRangeLow(CENTRAL_BORDER, DMAXY - 1 - CENTRAL_BORDER), 0, 4);
 				if (pSetPieces[0]._spData != NULL) { // pSetPieces[0]._sptype != SPT_NONE
 					DRLG_L3FloorArea();
 				}
