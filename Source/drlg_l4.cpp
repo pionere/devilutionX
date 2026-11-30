@@ -1516,23 +1516,33 @@ static void L4FirstRoom()
 	} else {
 		int setpc_x = x;
 		int setpc_y = y;
-		pSetPieces[0]._spx = DIAB_QUAD_1X;
-		pSetPieces[0]._spy = DIAB_QUAD_1Y;
-		pSetPieces[1]._spx = DIAB_QUAD_2X;
-		pSetPieces[1]._spy = DIAB_QUAD_2Y;
-		pSetPieces[2]._spx = DIAB_QUAD_3X;
-		pSetPieces[2]._spy = DIAB_QUAD_3Y;
-		pSetPieces[3]._spx = DIAB_QUAD_4X;
-		pSetPieces[3]._spy = DIAB_QUAD_4Y;
+		int sp1x, sp1y, sp2x, sp2y, sp3x, sp3y, sp4x, sp4y;
+		sp1x = DIAB_QUAD_1X;
+		sp1y = DIAB_QUAD_1Y;
+		sp2x = DIAB_QUAD_2X;
+		sp2y = DIAB_QUAD_2Y;
+		sp3x = DIAB_QUAD_3X;
+		sp3y = DIAB_QUAD_3Y;
+		sp4x = DIAB_QUAD_4X;
+		sp4y = DIAB_QUAD_4Y;
 
-		pSetPieces[0]._spx += DIAB_QUAD_1DX;
-		pSetPieces[0]._spy += DIAB_QUAD_1DY;
-		pSetPieces[1]._spx += DIAB_QUAD_2DX;
-		pSetPieces[1]._spy += DIAB_QUAD_2DY;
-		pSetPieces[2]._spx += DIAB_QUAD_3DX;
-		pSetPieces[2]._spy += DIAB_QUAD_3DY;
-		pSetPieces[3]._spx += DIAB_QUAD_4DX;
-		pSetPieces[3]._spy += DIAB_QUAD_4DY;
+		sp1x += DIAB_QUAD_1DX;
+		sp1y += DIAB_QUAD_1DY;
+		sp2x += DIAB_QUAD_2DX;
+		sp2y += DIAB_QUAD_2DY;
+		sp3x += DIAB_QUAD_3DX;
+		sp3y += DIAB_QUAD_3DY;
+		sp4x += DIAB_QUAD_4DX;
+		sp4y += DIAB_QUAD_4DY;
+
+		pSetPieces[0]._spx = sp1x;
+		pSetPieces[0]._spy = sp1y;
+		pSetPieces[1]._spx = sp2x;
+		pSetPieces[1]._spy = sp2y;
+		pSetPieces[2]._spx = sp3x;
+		pSetPieces[2]._spy = sp3y;
+		pSetPieces[3]._spx = sp4x;
+		pSetPieces[3]._spy = sp4y;
 	}
 
 	L4DrawRoom(x, y, w, h);
