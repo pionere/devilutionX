@@ -174,7 +174,7 @@ You will no longer need `devilutionx.cia` after this step, and so it can be remo
 
 <details><summary>PlayStation Portable</summary>
 
-- Copy `EBOOT.PBP` and the `assets` and `mods` folders from `devilutionx-psp.zip` to `PSP/GAME/DevilutionX/` on the Memory Stick
+- Copy `EBOOT.PBP` to `PSP/GAME/DevilutionX/` on the Memory Stick
 - Copy the MPQ files to `PSP/GAME/DevilutionX/`
 
 [PlayStation Portable manual](/docs/manual/platforms/psp.md)
