@@ -21,28 +21,12 @@ DEVILUTION_BEGIN_NAMESPACE
 
 #define DIAB_QUAD_1W 6
 #define DIAB_QUAD_1H 6
-#define DIAB_QUAD_1X (setpc_x)
-#define DIAB_QUAD_1DX ((DQUAD_ROOM_SIZE - DIAB_QUAD_1W) / 2)
-#define DIAB_QUAD_1Y (setpc_y)
-#define DIAB_QUAD_1DY ((DQUAD_ROOM_SIZE - DIAB_QUAD_1H) / 2)
 #define DIAB_QUAD_2W 11
 #define DIAB_QUAD_2H 12
-#define DIAB_QUAD_2X (DMAXX - setpc_x - DQUAD_ROOM_SIZE)
-#define DIAB_QUAD_2DX ((DQUAD_ROOM_SIZE - DIAB_QUAD_2W) / 2)
-#define DIAB_QUAD_2Y (setpc_y)
-#define DIAB_QUAD_2DY ((DQUAD_ROOM_SIZE - DIAB_QUAD_2H) / 2)
 #define DIAB_QUAD_3W 11
 #define DIAB_QUAD_3H 11
-#define DIAB_QUAD_3X (setpc_x)
-#define DIAB_QUAD_3DX ((DQUAD_ROOM_SIZE - DIAB_QUAD_3W) / 2)
-#define DIAB_QUAD_3Y (DMAXY - setpc_y - DQUAD_ROOM_SIZE)
-#define DIAB_QUAD_3DY ((DQUAD_ROOM_SIZE - DIAB_QUAD_3H) / 2)
 #define DIAB_QUAD_4W 9
 #define DIAB_QUAD_4H 9
-#define DIAB_QUAD_4X (DMAXX - setpc_x - DQUAD_ROOM_SIZE)
-#define DIAB_QUAD_4DX ((DQUAD_ROOM_SIZE - DIAB_QUAD_4W) / 2)
-#define DIAB_QUAD_4Y (DMAXY - setpc_y - DQUAD_ROOM_SIZE)
-#define DIAB_QUAD_4DY ((DQUAD_ROOM_SIZE - DIAB_QUAD_4H) / 2)
 
 static_assert(DQUAD_ROOM_SIZE <= L4BLOCKX, "Rooms of diablo-quads must fit to the dungeon blocks of DRLG_L4 I.");
 static_assert(DQUAD_ROOM_SIZE <= L4BLOCKY, "Rooms of diablo-quads must fit to the dungeon blocks of DRLG_L4 II.");
@@ -1517,23 +1501,23 @@ static void L4FirstRoom()
 		int setpc_x = x;
 		int setpc_y = y;
 		int sp1x, sp1y, sp2x, sp2y, sp3x, sp3y, sp4x, sp4y;
-		sp1x = DIAB_QUAD_1X;
-		sp1y = DIAB_QUAD_1Y;
-		sp2x = DIAB_QUAD_2X;
-		sp2y = DIAB_QUAD_2Y;
-		sp3x = DIAB_QUAD_3X;
-		sp3y = DIAB_QUAD_3Y;
-		sp4x = DIAB_QUAD_4X;
-		sp4y = DIAB_QUAD_4Y;
+		sp1x = setpc_x;
+		sp1y = setpc_y;
+		sp2x = DMAXX - setpc_x - DQUAD_ROOM_SIZE;
+		sp2y = setpc_y;
+		sp3x = setpc_x;
+		sp3y = DMAXY - setpc_y - DQUAD_ROOM_SIZE;
+		sp4x = DMAXX - setpc_x - DQUAD_ROOM_SIZE;
+		sp4y = DMAXY - setpc_y - DQUAD_ROOM_SIZE;
 
-		sp1x += DIAB_QUAD_1DX;
-		sp1y += DIAB_QUAD_1DY;
-		sp2x += DIAB_QUAD_2DX;
-		sp2y += DIAB_QUAD_2DY;
-		sp3x += DIAB_QUAD_3DX;
-		sp3y += DIAB_QUAD_3DY;
-		sp4x += DIAB_QUAD_4DX;
-		sp4y += DIAB_QUAD_4DY;
+		sp1x += (DQUAD_ROOM_SIZE - DIAB_QUAD_1W) / 2;
+		sp1y += (DQUAD_ROOM_SIZE - DIAB_QUAD_1H) / 2;
+		sp2x += (DQUAD_ROOM_SIZE - DIAB_QUAD_2W) / 2;
+		sp2y += (DQUAD_ROOM_SIZE - DIAB_QUAD_2H) / 2;
+		sp3x += (DQUAD_ROOM_SIZE - DIAB_QUAD_3W) / 2;
+		sp3y += (DQUAD_ROOM_SIZE - DIAB_QUAD_3H) / 2;
+		sp4x += (DQUAD_ROOM_SIZE - DIAB_QUAD_4W) / 2;
+		sp4y += (DQUAD_ROOM_SIZE - DIAB_QUAD_4H) / 2;
 
 		pSetPieces[0]._spx = sp1x;
 		pSetPieces[0]._spy = sp1y;
