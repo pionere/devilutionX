@@ -1423,11 +1423,6 @@ if(NINTENDO_WII)
   ogc_create_dol(${BIN_TARGET})
   string(TIMESTAMP WII_DATE "%Y%m%d000000")
   configure_file(Packaging/wii/meta.xml.in Packaging/wii/meta.xml @ONLY)
-  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/devilutionx.dol
-    RENAME boot.dol
-    DESTINATION devilutionx COMPONENT wii)
-  install(FILES Packaging/wii/icon.png
-    DESTINATION devilutionx COMPONENT wii)
 endif()
 
 if(NINTENDO_3DS)
@@ -1833,6 +1828,25 @@ if(CPACK)
       DESTINATION "."
     )
 
+    install(FILES "${PROJECT_SOURCE_DIR}/Packaging/resources/devilx.mpq"
+      DESTINATION "."
+    )
+    install(FILES "${PROJECT_SOURCE_DIR}/Packaging/resources/README-SDL.txt"
+      DESTINATION "LICENSE"
+    )
+  elseif(NINTENDO_WII)
+    set(CPACK_PACKAGE_NAME ${project_name})
+    set(CPACK_GENERATOR "ZIP")
+    set(CPACK_PACKAGE_FILE_NAME ${project_name})
+    set(CPACK_STRIP_FILES TRUE)
+
+    install(FILES "${CMAKE_BINARY_DIR}/devilutionx.dol"
+      RENAME boot.dol
+      DESTINATION "."
+    )
+    install(FILES "${PROJECT_SOURCE_DIR}/Packaging/wii/icon.png"
+      DESTINATION "."
+    )
     install(FILES "${PROJECT_SOURCE_DIR}/Packaging/resources/devilx.mpq"
       DESTINATION "."
     )
