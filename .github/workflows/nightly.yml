@@ -927,6 +927,45 @@ jobs:
         path: build-ps5/devilutionx.zip
         name: ${{ matrix.artifact }}
         compression-level: 0
+
+  # psp-builds
+  build_psp:
+    needs: build_check
+    if: ${{ needs.build_check.outputs.should_run != 'false' }}
+    name: Nightly-PSP
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: diablo
+            cmakeargs: ''
+            artifact: 'diablo-nightly-psp.zip'
+          - name: hellfire
+            cmakeargs: '-DHELLFIRE=ON'
+            artifact: 'hellfire-nightly-psp.zip'
+    runs-on: ubuntu-latest
+    container: ghcr.io/pspdev/pspdev:latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        fetch-tags: true
+      #  fetch-depth: 0
+
+    - name: Configure CMake
+      working-directory: ${{github.workspace}}
+      run: cmake -S. -Bbuild ${{ matrix.cmakeargs }} -D CMAKE_TOOLCHAIN_FILE=${PSPDEV}/psp/share/pspdev.cmake
+
+    - name: Build
+      working-directory: ${{github.workspace}}
+      run: cmake --build build -j$(nproc) --target package
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ matrix.artifact }}
+        path: build/devilutionx.zip
+
   # vita-builds
   build_vita:
     needs: build_check
