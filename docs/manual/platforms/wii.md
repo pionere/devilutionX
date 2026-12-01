@@ -2,10 +2,7 @@
 
 ## Installation
 
-Look for the latest release on the
-[Releases](https://github.com/diasurgical/devilutionX/releases/latest) page.
-
-Installation instructions can be found on the [Installing](/docs/installing.md) page
+Installation instructions can be found on the [Installing](/docs/installing.md) page.
 
 # Usage
 
@@ -29,9 +26,7 @@ Installation instructions can be found on the [Installing](/docs/installing.md) 
 
 Game saves and `diablo.ini` are located at the devilutionx folder
 
-Saves are compatible with PC saves from Diablo 1 and DevilutionX.
-
 ## Resources
 
 * Discord: https://discord.gg/devilutionx-518540764754608128
-* GitHub: https://github.com/diasurgical/devilutionX
+* GitHub: https://github.com/pionere/devilutionX

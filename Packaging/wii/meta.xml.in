@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <app version="1">
   <name>DevilutionX</name>
-  <coder>Diasurgical</coder>
+  <coder>pionere</coder>
   <version>@PLAYER_VERSION_FULL@</version>
   <release_date>@WII_DATE@</release_date>
   <short_description>Diablo 1 port</short_description>
