@@ -17,27 +17,25 @@ jobs:
         include:
           - name: diablo
             cmakeargs: '-DUSE_PATCH=OFF'
-            artifact: 'diablo-push-macp.dmg'
+            artifact: 'diablo-push-psp.zip'
           - name: hellfire+patch
             cmakeargs: '-DHELLFIRE=ON'
-            artifact: 'hellfire-push-macp.dmg'
+            artifact: 'hellfire-push-psp.zip'
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-tags: true
-        #  fetch-depth: 0
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        fetch-tags: true
+      #  fetch-depth: 0
 
-      #run: cmake -S. -Bbuild ${{ matrix.cmakeargs }} -D DEVILUTIONX_SYSTEM_SDL2=OFF -D CMAKE_OSX_DEPLOYMENT_TARGET=10.12 -D CMAKE_BUILD_TYPE=RelWithDebInfo
-      - name: Configure CMake
-        working-directory: ${{github.workspace}}
-        run: cmake -S . -B build ${{ matrix.cmakeargs }} -D CMAKE_TOOLCHAIN_FILE=${PSPDEV}/psp/share/pspdev.cmake
+    - name: Configure CMake
+      working-directory: ${{github.workspace}}
+      run: cmake -S . -B build ${{ matrix.cmakeargs }} -D CMAKE_TOOLCHAIN_FILE=${PSPDEV}/psp/share/pspdev.cmake
 
-      #run: cmake --build build -j $(sysctl -n hw.physicalcpu) --target package
-      - name: Build
-        working-directory: ${{github.workspace}}
-        run: cmake --build build -j$(nproc)
+    - name: Build
+      working-directory: ${{github.workspace}}
+      run: cmake --build build -j$(nproc) --target package
 
       #- name: Upload Package
       #  if: ${{ !env.ACT }}
@@ -56,15 +54,19 @@ jobs:
       #    if-no-files-found: error
       #    path: build/devilutionx-debug.elf
 
-      - name: Package Release
-        if: ${{ github.event_name == 'release' && !env.ACT }}
-        working-directory: build
-        run: cmake -E tar cf devilutionx-psp.zip --format=zip EBOOT.PBP
+      #- name: Package Release
+      #if: ${{ github.event_name == 'release' && !env.ACT }}
+      #  working-directory: build
+      #  run: cmake -E tar cf devilutionx.zip --format=zip EBOOT.PBP
+
+    - name: Show content of workspace
+      run: find $RUNNER_WORKSPACE
+      shell: bash
 
     # Upload the created artifact
-      - name: Upload
-        if: ${{ !env.ACT }}
-        uses: actions/upload-artifact@v7
-        with:
-          path: ${{github.workspace}}/build/devilutionx-psp.zip
-          name: ${{ matrix.artifact }}
+    - name: Upload
+      if: ${{ !env.ACT }}
+      uses: actions/upload-artifact@v7
+      with:
+        path: ${{github.workspace}}/build/devilutionx.zip
+        name: ${{ matrix.artifact }}
