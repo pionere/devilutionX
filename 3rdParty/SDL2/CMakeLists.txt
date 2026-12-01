@@ -22,7 +22,7 @@ else()
   set(SDL_STATIC OFF)
 endif()
 # Temporary workaround for MSVC builds
-if(MSVC AND NOT NXDK)
+if((MSVC AND NOT NXDK) OR NINTENDO_WII)
   set(SDL_LIBC ON)
 endif()
 set(SDL_DYNAPI OFF)
