@@ -17,6 +17,11 @@ static int sgpStreamSFX = SFX_NONE;
 /** Audio data of the sound effects. */
 static SoundSample sgSndSamples[NUM_SFXS] = { };
 
+/** Audio data of the sound effects for monsters. */
+static SoundSample sgMonSndSamples[MAX_LVLMTYPES][NUM_MON_SFX][2];
+static int monSndActive[MAX_LVLMTYPES];
+static int numMonSndSamples;
+
 /** Maps from monster sfx to monster sound letter. */
 static const char MonstSndChar[NUM_MON_SFX] = { 'a', 'h', 'd', 's' };
 
@@ -78,32 +83,40 @@ void InitMonsterSFX(int midx)
 	cmon = &mapMonTypes[midx];
 	mdata = &monsterdata[cmon->cmType];
 	mfdata = &monfiledata[mdata->moFileNum];
+	for (i = 0; i < midx; i++) {
+		if (monsterdata[mapMonTypes[i].cmType].moFileNum == mdata->moFileNum) {
+			monSndActive[midx] = monSndActive[i];
+			return;
+		}
+	}
+	monSndActive[midx] = numMonSndSamples;
+	SoundSample (&cmSnds)[NUM_MON_SFX][2] = sgMonSndSamples[numMonSndSamples];
+	numMonSndSamples++;
+
 	static_assert((int)MS_SPECIAL + 1 == NUM_MON_SFX, "InitMonsterSND requires MS_SPECIAL at the end of the enum.");
 	n = mfdata->moSndSpecial ? NUM_MON_SFX : MS_SPECIAL;
 	for (i = 0; i < n; i++) {
-		for (j = 0; j < lengthof(cmon->cmSnds[i]); j++) {
+		for (j = 0; j < lengthof(sgMonSndSamples[i][j]); j++) {
 			snprintf(name, sizeof(name), mfdata->moSndFile, MonstSndChar[i], j + 1);
-			assert(!cmon->cmSnds[i][j].IsLoaded());
-			sound_file_load(name, &cmon->cmSnds[i][j]);
-			assert(cmon->cmSnds[i][j].IsLoaded());
+			assert(!cmSnds[i][j].IsLoaded());
+			sound_file_load(name, &cmSnds[i][j]);
+			assert(cmSnds[i][j].IsLoaded());
 		}
 	}
 }
 
 void FreeMonsterSFX()
 {
-	MapMonData* cmon;
 	int i, j, k;
-
-	cmon = mapMonTypes;
-	for (i = 0; i < nummtypes; i++, cmon++) {
-		for (j = 0; j < NUM_MON_SFX; ++j) {
-			for (k = 0; k < lengthof(cmon->cmSnds[j]); ++k) {
+	for (i = 0; i < numMonSndSamples; i++) {
+		for (j = 0; j < lengthof(sgMonSndSamples[i]); ++j) {
+			for (k = 0; k < lengthof(sgMonSndSamples[i][j]); ++k) {
 				//if (cmon->cmSnds[j][k].IsLoaded())
-					cmon->cmSnds[j][k].Release();
+					sgMonSndSamples[i][j][k].Release();
 			}
 		}
 	}
+	numMonSndSamples = 0;
 }
 
 static INTPAIR calc_snd_position(POS32 pos)
@@ -162,12 +175,12 @@ void PlayMonSfx(int mnum, int mode)
 	SoundSample* snd;
 	INTPAIR volumePan;
 
-	sndIdx = random_(164, lengthof(mapMonTypes[0].cmSnds[0]));
+	sndIdx = random_(164, lengthof(sgMonSndSamples[0][0]));
 	if (!gbSoundOn || gbLvlLoad)
 		return;
 
 	mon = &monsters[mnum];
-	snd = &mapMonTypes[mon->_mMTidx].cmSnds[mode][sndIdx];
+	snd = &sgMonSndSamples[monSndActive[mon->_mMTidx]][mode][sndIdx];
 	if (!snd->IsLoaded()) {
 		assert(mode == MS_SPECIAL);
 		assert(!monfiledata[monsterdata[mon->_mType].moFileNum].moSndSpecial);

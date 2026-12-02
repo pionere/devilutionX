@@ -694,7 +694,6 @@ static_warning((sizeof(MonFileData) & (sizeof(MonFileData) - 1)) == 0, "Align Mo
 typedef struct MapMonData {
 	int cmType;
 	BOOL cmPlaceScatter;
-	SoundSample cmSnds[NUM_MON_SFX][2];
 	BYTE* cmAnimData[NUM_MON_ANIM];
 	MonAnimStruct cmAnims[NUM_MON_ANIM];
 	const char* cmName;
@@ -721,7 +720,7 @@ typedef struct MapMonData {
 	uint16_t cmAlign_0; // unused
 	int cmMinHP;
 	int cmMaxHP;
-	ALIGNMENT(24, 17);
+	ALIGNMENT(40, 1);
 } MapMonData;
 #ifdef X86_32bit_COMP
 static_warning((sizeof(MapMonData) & (sizeof(MapMonData) - 1)) == 0, "Align MapMonData closer to power of 2 for better performance.");
