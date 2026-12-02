@@ -1079,6 +1079,48 @@ jobs:
         name: ${{ matrix.cia }}
         path: build/devilutionx.cia
 
+  # wii-builds
+  build_wii:
+    needs: build_check
+    if: ${{ needs.build_check.outputs.should_run != 'false' }}
+    name: Nightly-WII
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: diablo
+            cmakeargs: ''
+            artifact: 'diablo-nightly-wii.zip'
+          - name: hellfire
+            cmakeargs: '-DHELLFIRE=ON'
+            artifact: 'hellfire-nightly-wii.zip'
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitppc:latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        fetch-tags: true
+      #  fetch-depth: 0
+
+    - name: Install dependencies
+      run: |
+        apt-get update && apt-get install -y --no-install-recommends --no-install-suggests
+
+    - name: Configure CMake
+      working-directory: ${{github.workspace}}
+      run: cmake -S. -Bbuild -G Ninja ${{ matrix.cmakeargs }} -DCMAKE_TOOLCHAIN_FILE=/opt/devkitpro/cmake/Wii.cmake
+
+    - name: Build
+      working-directory: ${{github.workspace}}
+      run: cmake --build build -j$(nproc) --target package
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ matrix.artifact }}
+        path: build/devilutionx.zip
+
   # switch-builds
   build_switch:
     needs: build_check
