@@ -36,23 +36,6 @@ static bool mainmenu_init_menu(bool bSinglePlayer)
 	return success;
 }
 
-static bool mainmenu_single_player()
-{
-	if (getIniInt("Diablo", "Game Speed", &gnTicksRate)) {
-		if (gnTicksRate < SPEED_NORMAL)
-			gnTicksRate = SPEED_NORMAL;
-		else if (gnTicksRate > SPEED_FASTEST)
-			gnTicksRate = SPEED_FASTEST;
-	}
-
-	return mainmenu_init_menu(true);
-}
-
-static bool mainmenu_multi_player()
-{
-	return mainmenu_init_menu(false);
-}
-
 static int mainmenu_play_intro()
 {
 	int result = MPR_DONE;
@@ -73,11 +56,11 @@ void mainmenu_loop()
 	while (true) {
 		switch (UiMainMenuDialog()) {
 		case MAINMENU_SINGLE_PLAYER:
-			if (mainmenu_single_player())
+			if (mainmenu_init_menu(true))
 				continue;
 			break;
 		case MAINMENU_MULTIPLAYER:
-			if (mainmenu_multi_player())
+			if (mainmenu_init_menu(false))
 				continue;
 			break;
 		case MAINMENU_SETTINGS:

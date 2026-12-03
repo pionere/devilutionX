@@ -74,7 +74,6 @@ static _uigamedata* selgame_gameData;
 // Forward-declare UI-handlers, used by other handlers.
 static void SelgameAddressListInit();
 static void SelgameDiffSelect(unsigned index);
-static void SelgameSpeedSelect(unsigned index);
 static void SelgamePasswordSelect(unsigned index);
 static void SelgameDiffEsc();
 static void SelgamePasswordEsc();
@@ -228,7 +227,7 @@ static void SelgameDiffFocus(unsigned index)
 	ENABLE_WARNING(format-security, format-security, 4774)
 	WordWrapArtStr(selgame_Description, DESCRIPTION_WIDTH, (unsigned)UIS_SMALL >> 0);
 }
-
+#ifdef ZEROTIER
 static std::pair<const char*, const char*> SelgameSpeedText(int speed)
 {
 	std::pair<const char*, const char*> result = { "Normal", "This is where a starting character should begin the quest to defeat Diablo" };
@@ -240,18 +239,7 @@ static std::pair<const char*, const char*> SelgameSpeedText(int speed)
 		result = { "Fastest", "The minions of the underworld will rush to attack without hesitation" };
 	return result;
 }
-
-static void SelgameSpeedFocus(unsigned index)
-{
-	int speed = gUIListItems[index]->m_value;
-	const std::pair<const char*, const char*> speedTexts = SelgameSpeedText(speed);
-	DISABLE_WARNING(format-security, format-security, 4774)
-	snprintf(selgame_Label, sizeof(selgame_Label), speedTexts.first);
-	snprintf(selgame_Description, sizeof(selgame_Description), speedTexts.second);
-	ENABLE_WARNING(format-security, format-security, 4774)
-	WordWrapArtStr(selgame_Description, DESCRIPTION_WIDTH, (unsigned)UIS_SMALL >> 0);
-}
-
+#endif
 static void SelgameNoFocus()
 {
 	selgame_Label[0] = '\0';
@@ -696,36 +684,12 @@ static void SelgameAddressListInit()
 	UiInitScrollBar(scrollBar, MAX_VIEWPORT_ITEMS, ztProvider ? NULL : SelgameAddressListDelete);
 }
 
-static void SelgameSpeedInit()
-{
-	// gfnHeroInfo(UpdateHeroLevel);
-
-	SelgameResetScreen("Create Game", "Select Game Speed");
-
-	gUIListItems.push_back(new UiListItem("Normal", SPEED_NORMAL));
-	gUIListItems.push_back(new UiListItem("Fast", SPEED_FAST));
-	gUIListItems.push_back(new UiListItem("Faster", SPEED_FASTER));
-	gUIListItems.push_back(new UiListItem("Fastest", SPEED_FASTEST));
-
-	SDL_Rect rect5 = { SELGAME_RPANEL_LEFT + (SELGAME_RPANEL_WIDTH - 240) / 2, SELGAME_LIST_TOP, 240, 26 * 4 };
-	gUiItems.push_back(new UiList(&gUIListItems, 4, rect5, UIS_HCENTER | UIS_VCENTER | UIS_MED | UIS_GOLD));
-
-	SDL_Rect rect6 = { SELGAME_RPANEL_LEFT, SELGAME_RBUTTON_TOP, SELGAME_RPANEL_WIDTH / 2, 35 };
-	gUiItems.push_back(new UiTxtButton("OK", &UiFocusNavigationSelect, rect6, UIS_HCENTER | UIS_VCENTER | UIS_BIG | UIS_GOLD));
-
-	SDL_Rect rect7 = { SELGAME_RPANEL_LEFT + SELGAME_RPANEL_WIDTH / 2, SELGAME_RBUTTON_TOP, SELGAME_RPANEL_WIDTH / 2, 35 };
-	gUiItems.push_back(new UiTxtButton("Cancel", &UiFocusNavigationEsc, rect7, UIS_HCENTER | UIS_VCENTER | UIS_BIG | UIS_GOLD));
-
-	//assert(gUIListItems.size() == 4);
-	UiInitScreen(4, SelgameSpeedFocus, SelgameSpeedSelect, SelgameDiffInit);
-}
-
 static void SelgamePasswordEsc()
 {
 	if (selgame_mode == SELGAME_JOIN)
 		SelgameAddressInit();
 	else
-		SelgameSpeedInit();
+		SelgameDiffInit();
 }
 
 static void SelgameDiffEsc()
@@ -748,18 +712,6 @@ static void SelgameDiffSelect(unsigned index)
 {
 	selgame_gameData->aeDifficulty = gUIListItems[index]->m_value;
 
-	if (!selconn_bMulti) {
-		selgame_Password[0] = '\0';
-		SelgamePasswordSelect(0);
-		return;
-	}
-
-	SelgameSpeedInit();
-}
-
-static void SelgameSpeedSelect(unsigned index)
-{
-	selgame_gameData->aeTickRate = gUIListItems[index]->m_value;
 	if (provider == SELCONN_LOOPBACK) {
 		selgame_Password[0] = '\0';
 		SelgamePasswordSelect(0);
@@ -782,17 +734,24 @@ static void SelgamePasswordSelect(unsigned index)
 
 	if (selgame_mode != SELGAME_JOIN) {
 		// assert(selgame_mode == SELGAME_CREATE || selgame_mode == SELGAME_LOAD);
+		int ticksRate = SPEED_NORMAL;
+		if (getIniInt("Diablo", "Game Speed", &ticksRate)) {
+			if (ticksRate < SPEED_NORMAL)
+				ticksRate = SPEED_NORMAL;
+			else if (ticksRate > SPEED_FASTEST)
+				ticksRate = SPEED_FASTEST;
+		}
+
 		selgame_gameData->aeNetUpdateRate = 1;
 		selgame_gameData->aeMaxPlayers = !selconn_bMulti ? 1 : MAX_PLRS;
-		if (!selconn_bMulti) {
-			selgame_gameData->aeTickRate = gnTicksRate;
+		selgame_gameData->aeTickRate = ticksRate;
 #ifndef ADAPTIVE_NETUPDATE
-		} else {
+		if (selconn_bMulti) {
 			int latency = 80;
 			getIniInt("Network", "Latency", &latency);
 			selgame_gameData->aeNetUpdateRate = std::max(2, latency / (1000 / selgame_gameData->aeTickRate));
-#endif
 		}
+#endif
 		if (!ztProvider) {
 			setIniValue("Network", "Port", selgame_GamePort);
 			getIniInt("Network", "Port", &port);
