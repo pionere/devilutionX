@@ -13,6 +13,8 @@ DEVILUTION_BEGIN_NAMESPACE
 #define BASE_MEGATILE_L4 30
 /** The default floor tile. */
 #define DEFAULT_MEGATILE_L4 6
+/** Border to optimize the speed of the dungeon generation (Should be 6 on Hell4). */
+#define GEN_BORDER 1
 /** Size of the additional rooms in the dungeon. */
 #define ROOM_MIN 2
 #define ROOM_MAX 6
@@ -1305,7 +1307,7 @@ static bool L4CheckRoom(int x, int y, int width, int height)
 {
 	int i, j, x2, y2;
 
-	if (x < 0 || y < 0)
+	if (x < GEN_BORDER || y < GEN_BORDER)
 		return false;
 
 	x2 = x + width;
@@ -1332,7 +1334,7 @@ static bool L4CheckVHall(int x, int top, int h)
 	int j = top, bottom;
 
 	//assert((unsigned)x < L4BLOCKX);
-	if (j < 0)
+	if (j < GEN_BORDER)
 		return false;
 	bottom = j + h;
 	if (bottom >= L4BLOCKY)
@@ -1351,7 +1353,7 @@ static bool L4CheckHHall(int y, int left, int w)
 	int i = left, right;
 
 	//assert((unsigned)y < L4BLOCKY);
-	if (i < 0)
+	if (i < GEN_BORDER)
 		return false;
 	right = i + w;
 	if (right >= L4BLOCKX)

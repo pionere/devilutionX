@@ -13,6 +13,8 @@ DEVILUTION_BEGIN_NAMESPACE
 #define DEFAULT_MEGATILE_L1 13
 /** The placeholder floor tile. */
 #define PLACEHOLDER_MEGATILE_L1 0xFF
+/** Border to optimize the speed of the dungeon generation. */
+#define GEN_BORDER 0
 /** Size of the main chambers in the dungeon. */
 #define CHAMBER_SIZE 10
 /** Size of the additional rooms in the dungeon. */
@@ -1022,12 +1024,12 @@ static bool L1CheckRoom(int x, int y, int width, int height)
 {
 	int i, j, x2, y2;
 
-	if (x < 0 || y < 0)
+	if (x < GEN_BORDER || y < GEN_BORDER)
 		return false;
 
 	x2 = x + width;
 	y2 = y + height;
-	if (x2 > DMAXX || y2 > DMAXY)
+	if (x2 > DMAXX - GEN_BORDER || y2 > DMAXY - GEN_BORDER)
 		return false;
 
 	for (j = y; j < y2; j++) {
@@ -1047,11 +1049,11 @@ static bool L1CheckVHall(int x, int top, int h)
 {
 	int j = top, bottom;
 
-	//assert((unsigned)x < DMAXX);
-	if (j < 0)
+	//assert((unsigned)x < DMAXX - GEN_BORDER);
+	if (j < GEN_BORDER)
 		return false;
 	bottom = j + h;
-	if (bottom >= DMAXY)
+	if (bottom >= DMAXY - GEN_BORDER)
 		return false;
 	while (j < bottom && dungeon[x][j] == 0)
 		j++;
@@ -1066,11 +1068,11 @@ static bool L1CheckHHall(int y, int left, int w)
 {
 	int i = left, right;
 
-	//assert((unsigned)y < DMAXY);
-	if (i < 0)
+	//assert((unsigned)y < DMAXY - GEN_BORDER);
+	if (i < GEN_BORDER)
 		return false;
 	right = i + w;
-	if (right >= DMAXX)
+	if (right >= DMAXX - GEN_BORDER)
 		return false;
 	while (i < right && dungeon[i][y] == 0)
 		i++;
@@ -1204,55 +1206,55 @@ static void DRLG_L1CreateDungeon()
 		ChambersMiddle = TRUE;
 	if (ChambersVertical) {
 		// place the main rooms vertically
-		is = CHAMBER_SIZE + 1;
-		ie = 29;
+		is = GEN_BORDER + 1 + CHAMBER_SIZE;
+		ie = GEN_BORDER + 29;
 
 		// draw the selected rooms
 		if (ChambersFirst)
-			L1DrawRoom(15, 1, CHAMBER_SIZE, CHAMBER_SIZE);
+			L1DrawRoom(GEN_BORDER + 15, GEN_BORDER + 1, CHAMBER_SIZE, CHAMBER_SIZE);
 		else
-			is = 1 + CHAMBER_SIZE + 4 + CHAMBER_SIZE;
+			is += 4 + CHAMBER_SIZE;
 
 		if (ChambersMiddle)
-			L1DrawRoom(15, 15, CHAMBER_SIZE, CHAMBER_SIZE);
+			L1DrawRoom(GEN_BORDER + 15, GEN_BORDER + 15, CHAMBER_SIZE, CHAMBER_SIZE);
 		if (ChambersLast)
-			L1DrawRoom(15, 29, CHAMBER_SIZE, CHAMBER_SIZE);
+			L1DrawRoom(GEN_BORDER + 15, GEN_BORDER + 29, CHAMBER_SIZE, CHAMBER_SIZE);
 		else
-			ie = 15;
+			ie = GEN_BORDER + 15;
 		// draw a hallway between the rooms
 		for (i = is; i < ie; i++) {
-			dungeon[17][i] = 1;
-			dungeon[18][i] = 1;
-			dungeon[19][i] = 1;
-			dungeon[20][i] = 1;
-			dungeon[21][i] = 1;
-			dungeon[22][i] = 1;
+			dungeon[GEN_BORDER + 17][i] = 1;
+			dungeon[GEN_BORDER + 18][i] = 1;
+			dungeon[GEN_BORDER + 19][i] = 1;
+			dungeon[GEN_BORDER + 20][i] = 1;
+			dungeon[GEN_BORDER + 21][i] = 1;
+			dungeon[GEN_BORDER + 22][i] = 1;
 		}
 	} else {
 		// place the main rooms horizontally
-		is = CHAMBER_SIZE + 1;
-		ie = 29;
+		is = GEN_BORDER + CHAMBER_SIZE;
+		ie = GEN_BORDER + 29;
 
 		// draw the selected rooms
 		if (ChambersFirst)
-			L1DrawRoom(1, 15, CHAMBER_SIZE, CHAMBER_SIZE);
+			L1DrawRoom(GEN_BORDER + 1, GEN_BORDER + 15, CHAMBER_SIZE, CHAMBER_SIZE);
 		else
-			is = 1 + CHAMBER_SIZE + 4 + CHAMBER_SIZE;
+			is += 4 + CHAMBER_SIZE;
 
 		if (ChambersMiddle)
-			L1DrawRoom(1 + CHAMBER_SIZE + 4, 15, CHAMBER_SIZE, CHAMBER_SIZE);
+			L1DrawRoom(GEN_BORDER + 1 + CHAMBER_SIZE + 4, GEN_BORDER + 15, CHAMBER_SIZE, CHAMBER_SIZE);
 		if (ChambersLast)
-			L1DrawRoom(1 + CHAMBER_SIZE + 4 + CHAMBER_SIZE + 4, 15, CHAMBER_SIZE, CHAMBER_SIZE);
+			L1DrawRoom(GEN_BORDER + 1 + CHAMBER_SIZE + 4 + CHAMBER_SIZE + 4, GEN_BORDER + 15, CHAMBER_SIZE, CHAMBER_SIZE);
 		else
-			ie = 15;
+			ie = GEN_BORDER + 15;
 		// draw a hallway between the rooms
 		for (i = is; i < ie; i++) {
-			dungeon[i][17] = 1;
-			dungeon[i][18] = 1;
-			dungeon[i][19] = 1;
-			dungeon[i][20] = 1;
-			dungeon[i][21] = 1;
-			dungeon[i][22] = 1;
+			dungeon[i][GEN_BORDER + 17] = 1;
+			dungeon[i][GEN_BORDER + 18] = 1;
+			dungeon[i][GEN_BORDER + 19] = 1;
+			dungeon[i][GEN_BORDER + 20] = 1;
+			dungeon[i][GEN_BORDER + 21] = 1;
+			dungeon[i][GEN_BORDER + 22] = 1;
 		}
 	}
 	// spread additional rooms starting from the main rooms

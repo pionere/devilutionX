@@ -40,7 +40,9 @@ DEVILUTION_BEGIN_NAMESPACE
 #define PRE_CORNER_SW 8
 #define PRE_IS_CORNER(x) (x >= 5)
 #endif
-
+/** Border to optimize the speed of the dungeon generation. */
+#define GEN_BORDER  6
+/** Size of the rooms in the dungeon. */
 #define AREA_MIN    2
 #define ROOM_MAX    10
 #define ROOM_MIN    4
@@ -1824,7 +1826,7 @@ static void DRLG_L2CreateDungeon()
 	}
 
 	nRoomCnt = 0;
-	CreateRoom(1, 1, DMAXX - 2, DMAXY - 2, -1, HDIR_NONE, ForceW, ForceH);
+	CreateRoom(GEN_BORDER, GEN_BORDER, (DMAXX - 1) - GEN_BORDER, (DMAXY - 1) - GEN_BORDER, -1, HDIR_NONE, ForceW, ForceH);
 
 	if (pSetPieces[0]._spData != NULL) { // pSetPieces[0]._sptype != SPT_NONE
 		pSetPieces[0]._spx = drlg.RoomList[0].nRoomx1 + 2;

@@ -13,8 +13,10 @@ DEVILUTION_BEGIN_NAMESPACE
 #define BASE_MEGATILE_L3 8
 /** The default floor tile. */
 #define DEFAULT_MEGATILE_L3 7
+/** Border to optimize the speed of the dungeon generation. */
+#define GEN_BORDER 1
 /** Border to place the central room. */
-#define CENTRAL_BORDER 10
+#define CENTRAL_BORDER (GEN_BORDER + 10)
 /** Size of the blocks in the dungeon. */
 #define ROOM_MAX 5
 #define ROOM_MIN 4
@@ -1116,7 +1118,7 @@ static bool DRLG_L3FillRoom(int x1, int y1, int x2, int y2)
 	BYTE v;
 	unsigned c;
 	// test if it fits to the dungeon
-	if (x1 <= 0 || x2 >= DMAXX - 1 || y1 <= 0 || y2 >= DMAXY - 1) {
+	if (x1 <= GEN_BORDER || x2 >= DMAXX - 1 - GEN_BORDER || y1 <= GEN_BORDER || y2 >= DMAXY - 1 - GEN_BORDER) {
 		return false;
 	}
 	// test if there is a room collision
