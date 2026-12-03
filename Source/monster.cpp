@@ -4908,7 +4908,7 @@ void ProcessMonsters()
 	// gbGameLogicMnum = 0;
 }
 
-void FreeMonsters()
+static void FreeMonsterGFX()
 {
 	int i, anim, j;
 	for (i = 0; i < nummtypes; i++) {
@@ -4932,7 +4932,11 @@ void FreeMonsters()
 	// numSkelTypes = 0;
 	// numGoatTypes = 0;
 	// numUniqAnims = 0;
+}
 
+void FreeMonsters()
+{
+	FreeMonsterGFX();
 	FreeMonMissileGFX();
 	FreeMonsterSFX();
 }
