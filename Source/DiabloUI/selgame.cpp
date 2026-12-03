@@ -232,11 +232,11 @@ static void SelgameDiffFocus(unsigned index)
 static std::pair<const char*, const char*> SelgameSpeedText(int speed)
 {
 	std::pair<const char*, const char*> result = { "Normal", "This is where a starting character should begin the quest to defeat Diablo" };
-	if (speed == SPEED_FAST)
+	if (speed >= SPEED_FAST)
 		result = { "Fast", "The denizens of the Labyrinth have been hastened and will prove to be a greater challenge" };
-	if (speed == SPEED_FASTER)
+	if (speed >= SPEED_FASTER)
 		result = { "Faster", "Most monsters of the dungeon will seek you out quicker than ever before" };
-	if (speed == SPEED_FASTEST)
+	if (speed >= SPEED_FASTEST)
 		result = { "Fastest", "The minions of the underworld will rush to attack without hesitation" };
 	return result;
 }
