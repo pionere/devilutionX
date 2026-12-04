@@ -236,6 +236,9 @@ typedef enum filenames {
 #endif
 #endif // ASSET_MPL
 	FILE_OBJCURS_CEL,
+#ifdef HELLFIRE
+//	FILE_SFX_FBALLBOW,
+#endif
 	NUM_FILENAMES
 } filenames;
 
@@ -449,6 +452,9 @@ static const char* const filesToPatch[NUM_FILENAMES] = {
 #endif
 #endif // ASSET_MPL
 /*FILE_OBJCURS_CEL*/   "Data\\Inv\\Objcurs.CEL",
+#ifdef HELLFIRE
+/*FILE_SFX_FBALLBOW*///"Sfx\\Misc\\FBallBow.wav"
+#endif
 };
 
 #define nSolidTable(pn, v) \
@@ -7564,7 +7570,29 @@ static BYTE* patchUnrav(int index, BYTE* cl2Buf, size_t *dwLen)
 	mem_free_dbg(cl2Buf);
 	return resCl2Buf;
 }
+#if 0
+static BYTE* fixBallBowSfx(BYTE* wavBuf, size_t *dwLen)
+{
+	const unsigned oldSize = 0x47B3;
+	const unsigned chunkOffset = 0x2C;
+	const unsigned chunkSize = 0x4653;
+	const unsigned chunkEnd = chunkOffset + chunkSize;
+	const unsigned newSize = chunkEnd + 1; // 0x47B4;
+	if (*dwLen != oldSize) {
+		// assert(*dwLen == newSize);
+		return wavBuf; // assume if it already done
+	}
 
+	BYTE* resWavBuf = DiabloAllocPtr(newSize);
+	memcpy(resWavBuf, wavBuf, chunkEnd);
+	*(DWORD*)&resWavBuf[4] = SwapLE32(newSize - 8); // fix file-size
+	// add padding
+	resWavBuf[chunkEnd + 1 - 1] = 0;
+	// copy rest of the bytes - skip rest of the file...
+	//memcpy(&resWavBuf[chunkEnd + 1], &wavBuf[chunkEnd], oldSize - chunkEnd);
+	return resWavBuf;
+}
+#endif // 0
 #endif // HELLFIRE
 #if 0
 static BYTE* patchMisFrames(int index, BYTE* cl2Buf, size_t *dwLen)
@@ -9025,6 +9053,11 @@ static BYTE* patchFile(int index, size_t *dwLen)
 		// move the graphics to the center + minor adjustments
 		buf = centerCursors(buf, dwLen);
 	} break;
+#ifdef HELLFIRE
+	//case FILE_SFX_FBALLBOW:
+	//	buf = fixBallBowSfx(buf, dwLen);
+	//	break;
+#endif
 	default:
 		ASSUME_UNREACHABLE
 		break;
