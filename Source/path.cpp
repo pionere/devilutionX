@@ -10,7 +10,7 @@ DEVILUTION_BEGIN_NAMESPACE
 // #define DEBUG_PATH
 
 /** Pre-allocated memory to store nodes used by the path finding algorithm. */
-PATHNODE path_nodes[MAXPATHNODES];
+static PATHNODE path_nodes[MAXPATHNODES];
 /** The index of last used node in path_nodes. */
 static unsigned gnLastNodeIdx;
 /** Container for reconstructing the path after the A* search is done. */
@@ -130,7 +130,7 @@ static void PathUpdateCosts(PATHNODE* pPath)
 			newStepCost = PathStepCost(PathOld->x, PathOld->y, PathAct->x, PathAct->y);
 			newWalkCost = PathOld->walkCost + newStepCost;
 			if (newWalkCost < PathAct->walkCost /*&& PathWalkable(PathOld->x, PathOld->y, PathAct->x, PathAct->y)*/) {
-				EventPlrMsg("Update walk 0 %d:%d cost%d:%d last%d to cost%d:%d", PathAct->x - gnSx, PathAct->y - gnSy, PathAct->totalCost, PathAct->walkCost, PathAct->lastStepCost, newWalkCost + PathAct->remainingCost, newWalkCost);
+				// EventPlrMsg("Update walk 0 %d:%d cost%d:%d last%d to cost%d:%d", PathAct->x - gnSx, PathAct->y - gnSy, PathAct->totalCost, PathAct->walkCost, PathAct->lastStepCost, newWalkCost + PathAct->remainingCost, newWalkCost);
 				PathAct->Parent = PathOld;
 				PathAct->walkCost = newWalkCost;
 				PathAct->lastStepCost = newStepCost;
@@ -138,7 +138,7 @@ static void PathUpdateCosts(PATHNODE* pPath)
 				pathUpdateStack[updateStackSize] = PathAct;
 				updateStackSize++;
 			} else if (newWalkCost == PathAct->walkCost /*&& PathWalkable(PathOld->x, PathOld->y, PathAct->x, PathAct->y)*/ && newStepCost > PathAct->lastStepCost) {
-				EventPlrMsg("Update walk 1 %d:%d cost%d:%d last%d to cost%d:%d", PathAct->x - gnSx, PathAct->y - gnSy, PathAct->totalCost, PathAct->walkCost, PathAct->lastStepCost, newWalkCost + PathAct->remainingCost, newWalkCost);
+				// EventPlrMsg("Update walk 1 %d:%d cost%d:%d last%d to cost%d:%d", PathAct->x - gnSx, PathAct->y - gnSy, PathAct->totalCost, PathAct->walkCost, PathAct->lastStepCost, newWalkCost + PathAct->remainingCost, newWalkCost);
 				PathAct->Parent = PathOld;
 				PathAct->lastStepCost = newStepCost;
 			}
@@ -225,6 +225,7 @@ static bool path_parent_path(PATHNODE* pPath, int dx, int dy, int stepCost)
 			// EventPlrMsg("Not enough nodes %d:%d", pPath->x - gnSx, pPath->y - gnSy);
 			return false;
 		}
+		// EventPlrMsg("New node %d:%d (%d:%d) after %d:%d (%d:%d)", dx - gnSx, dy - gnSy, dx, dy, pPath->x - gnSx, pPath->y - gnSy, pPath->x, pPath->y);
 		dxdy = &path_nodes[++gnLastNodeIdx];
 		memset(dxdy, 0, sizeof(PATHNODE));
 		dxdy->Parent = pPath;
@@ -341,7 +342,7 @@ int FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx,
 			path_length = 0;
 			while (currNode->Parent != NULL) {
 				if (path_length == MAX_PATH_LENGTH) {
-					// EventPlrMsg("Found path from %d:%d to %d:%d -- too long", sx - gnSx, sy - gnSy, dx, dy - gnSy);
+					// EventPlrMsg("Found path from %d:%d to %d:%d -- too long", sx - gnSx, sy - gnSy, dx - gnSx, dy - gnSy);
 					return -1; // path does not fit to the destination, abort!
 				}
 				reversePathDirs[path_length++] = 3 * (currNode->y - currNode->Parent->y) - currNode->Parent->x + 4 + currNode->x;
@@ -353,16 +354,16 @@ int FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx,
 			return i;
 		}
 		if (currNode->totalCost > 3 * MAX_PATH_LENGTH) {
-			// EventPlrMsg("No path from %d:%d to %d:%d -- too long", sx - gnSx, sy - gnSy, dx, dy - gnSy);
+			// EventPlrMsg("No path from %d:%d to %d:%d -- too long", sx - gnSx, sy - gnSy, dx - gnSx, dy - gnSy);
 			return -1; // path is hopeless
 		}
 		if (!path_get_path(PosOk, PosOkArg, currNode)) {
-			// EventPlrMsg("No path from %d:%d to %d:%d -- too many options", sx - gnSx, sy - gnSy, dx, dy - gnSy);
+			// EventPlrMsg("No path from %d:%d to %d:%d -- too many options", sx - gnSx, sy - gnSy, dx - gnSx, dy - gnSy);
 			return -1; // ran out of nodes, abort!
 		}
 		currNode = PathPopNode();
 		if (currNode == NULL) {
-			// EventPlrMsg("No path from %d:%d to %d:%d -- not at all", sx - gnSx, sy - gnSy, dx, dy - gnSy);
+			// EventPlrMsg("No path from %d:%d to %d:%d -- not at all", sx - gnSx, sy - gnSy, dx - gnSx, dy - gnSy);
 			return -1; // frontier is empty, no path!
 		}
 	}
