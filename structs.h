@@ -923,7 +923,7 @@ typedef struct ObjectStruct {
 	BOOLEAN _oMissFlag;
 	BYTE _oDoorFlag; // object_door_type
 	BYTE _oSelFlag;
-	BOOLEAN _oPreFlag;
+	BYTE _oPreFlag;
 	unsigned _olid; // light id of the object
 	int32_t _oRndSeed;
 	int _oVar1;
@@ -1440,7 +1440,7 @@ typedef struct LSaveObjectStruct {
 	BOOLEAN voMissFlag;
 	BYTE voDoorFlag; // object_door_type
 	BYTE voSelFlag;
-	BOOLEAN voPreFlag;
+	BYTE voPreFlag;
 	LE_UINT32 volid; // light id of the object
 	LE_INT32 voRndSeed;
 	LE_INT32 voVar1;

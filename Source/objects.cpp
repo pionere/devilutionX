@@ -1478,7 +1478,7 @@ int AddObject(int type, int ox, int oy)
 		PlaceObject(oi);
 		if (ods->oDoorFlag != ODT_NONE) {
 			os->_oVar4 = DOOR_CLOSED;
-			//os->_oPreFlag = FALSE;
+			//os->_oPreFlag = OPR_NORMAL;
 			//os->_oSelFlag = 3;
 			//os->_oSolidFlag = FALSE; // TODO: should be TRUE;
 			//os->_oMissFlag = FALSE;
@@ -2070,7 +2070,7 @@ void ProcessObjects()
 static void OpenDoor(ObjectStruct* os)
 {
 	os->_oVar4 = DOOR_OPEN;
-	os->_oPreFlag = TRUE;
+	os->_oPreFlag = OPR_FLOOR;
 	os->_oSelFlag = (objectdata[OBJ_L1LDOOR].oSelFlag & ~1) | 4;
 	// TODO: set os->_oSolidFlag = FALSE;
 	os->_oMissFlag = TRUE;
@@ -2080,7 +2080,7 @@ static void OpenDoor(ObjectStruct* os)
 static void CloseDoor(ObjectStruct* os)
 {
 	os->_oVar4 = DOOR_CLOSED;
-	os->_oPreFlag = FALSE;
+	os->_oPreFlag = OPR_NORMAL;
 	os->_oSelFlag = objectdata[OBJ_L1LDOOR].oSelFlag;
 	// TODO: set os->_oSolidFlag = TRUE;
 	os->_oMissFlag = FALSE;
@@ -3558,7 +3558,7 @@ static void OperateBarrel(int oi, bool sendmsg)
 	xotype = os->_oBreak;
 	os->_oBreak = OBM_BROKEN;
 	os->_oSelFlag = 0;
-	os->_oPreFlag = TRUE;
+	os->_oPreFlag = OPR_FLOOR;
 	if (deltaload) {
 		os->_oAnimFrame = os->_oAnimLen;
 		// os->_oAnimCnt = 0;

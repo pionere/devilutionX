@@ -316,7 +316,7 @@ void SceneCursor()
 			}
 			pos = objects[mi]._opos;
 			if (objects[mi]._oSolidFlag & 2) {
-				// extra tile at [0,-1]
+				// extra subtile at [0,-1]
 				if (selFlag & 2) {
 					if (dx >= TILE_WIDTH / 2)
 						pos.y -= DUN_WIDTH;
@@ -326,7 +326,7 @@ void SceneCursor()
 				}
 			}
 			if (objects[mi]._oSolidFlag & 4) {
-				// extra tile at [-1,0]
+				// extra subtile at [-1,0]
 				// if (!(selFlag & 2))
 				{
 					if (dy >= dx + TILE_HEIGHT)
@@ -334,7 +334,7 @@ void SceneCursor()
 				}
 			}
 			//if (objects[mi]._oSolidFlag & 8) {
-			//	// extra tile at [-1,-1]
+			//	// extra subtile at [-1,-1]
 			//	if (!(selFlag & 2))
 			//	{
 			//		if (dy >= dx + TILE_HEIGHT && dy >= TILE_HEIGHT - dx)
@@ -1896,7 +1896,31 @@ void scene_insertEntries(unsigned numCells)
 		// int mi = objectactive[i];
 		ObjectStruct* os = &objects[oi];
 		if (os->_oModeFlags & OMF_RESERVED) continue;
-		const unsigned zorder = SubtileZOrder(os->_opos) | (((!os->_oPreFlag) ? ZOR_OBJECT : ZOR_PRE_OBJECT) << ZOR_SHIFT) | OffsetZOrder(os->_opos);
+		// adjust subtile position of large objects
+		POS32 pos = os->_opos;
+		unsigned typeOrder = ZOR_OBJECT << ZOR_SHIFT;
+		switch (os->_oPreFlag) {
+		case OPR_NORMAL: break;
+		case OPR_FLOOR: typeOrder = ZOR_PRE_OBJECT << ZOR_SHIFT; break;
+		case OPR_SHIFT_N:
+			pos.x -= DUN_WIDTH / 2 - (1 << DUN_SHIFT);
+			pos.y -= DUN_WIDTH / 2 - (1 << DUN_SHIFT);
+			break;
+		case OPR_SHIFT_NN:
+			// extra subtile at [-1,-1]
+			// assert(os->_oSolidFlag & 8);
+			pos.x -= DUN_WIDTH + DUN_WIDTH / 2 - (1 << DUN_SHIFT);
+			pos.y -= DUN_WIDTH + DUN_WIDTH / 2 - (1 << DUN_SHIFT);
+			break;
+		case OPR_SHIFT_NE:
+			// extra subtile at [-1,-1]
+			// assert(os->_oSolidFlag & 2);
+			pos.x -= DUN_WIDTH / 2 - (1 << DUN_SHIFT);
+			pos.y -= DUN_WIDTH + DUN_WIDTH / 2 - (1 << DUN_SHIFT);
+			break;
+		default: ASSUME_UNREACHABLE;
+		}
+		const unsigned zorder = SubtileZOrder(pos) | typeOrder | OffsetZOrder(pos);
 		SceneEntry* entry = scene_placeEntry(area, os->_opos, os->_oAnimWidth, numCells, zorder);
 		if (entry == NULL) continue;
 		int lightIdx = dLight[(unsigned)os->_opos.x / DUN_WIDTH][(unsigned)os->_opos.y / DUN_WIDTH];

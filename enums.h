@@ -3315,6 +3315,14 @@ typedef enum object_door_type {
 	ODT_RIGHT,
 } object_door_type;
 
+typedef enum object_pre_flag {
+	OPR_NORMAL,   // draw using ZOR_OBJECT
+	OPR_FLOOR,    // draw using ZOR_PRE_OBJECT
+	OPR_SHIFT_N,  // draw shifted with half subtile to north using with ZOR_OBJECT
+	OPR_SHIFT_NN, // draw shifted with one and a half subtile to north using with ZOR_OBJECT
+	OPR_SHIFT_NE, // draw shifted with one and a half subtile to north-east using with ZOR_OBJECT
+} object_pre_flag;
+
 typedef enum object_trap_mode {
 	OTM_NONE,
 	OTM_DOOR, // 1x1 object which is not passable, triggered by open
