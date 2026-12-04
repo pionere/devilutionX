@@ -13,8 +13,6 @@ DEVILUTION_BEGIN_NAMESPACE
 static PATHNODE path_nodes[MAXPATHNODES];
 /** The index of last used node in path_nodes. */
 static unsigned gnLastNodeIdx;
-/** Container for reconstructing the path after the A* search is done. */
-static int8_t reversePathDirs[MAX_PATH_LENGTH];
 /** A linked list of all visited nodes. */
 static PATHNODE* pathVisitedNodes;
 #ifdef DEBUG_PATH
@@ -333,23 +331,30 @@ int FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx,
 	currNode->remainingCost = PathRemainingCost(sx, sy);
 	currNode->walkCost = 0;
 	currNode->totalCost = currNode->remainingCost + currNode->walkCost;
+	if (currNode->totalCost == 0) {
+		return 0;
+	}
 	pathVisitedNodes = currNode;
 	// A* search until we find (dx,dy) or fail
 	while (true) {
 		// LogErrorF("Eval path from %d:%d", currNode->x - gnSx, currNode->y - gnSy);
 		// reached the end, success!
 		if (currNode->x == gnTx && currNode->y == gnTy) {
+			PATHNODE* pNode, *fpNode = currNode->Parent;
+			assert(fpNode != NULL);
+			// currNode->NextNode = NULL;
 			path_length = 0;
-			while (currNode->Parent != NULL) {
-				if (path_length == MAX_PATH_LENGTH) {
-					// EventPlrMsg("Found path from %d:%d to %d:%d -- too long", sx - gnSx, sy - gnSy, dx - gnSx, dy - gnSy);
-					return -1; // path does not fit to the destination, abort!
-				}
-				reversePathDirs[path_length++] = 3 * (currNode->y - currNode->Parent->y) - currNode->Parent->x + 4 + currNode->x;
-				currNode = currNode->Parent;
+			while (true) {
+				pNode = currNode->Parent;
+				if (pNode == NULL)
+					break;
+				fpNode = currNode;
+				path_length++;
+				currNode = pNode;
 			}
-			for (i = 0; i < path_length; i++)
-				path[i] = path_directions[reversePathDirs[path_length - i - 1]];
+			i = 3 * (fpNode->y - currNode->y) - currNode->x + 4 + fpNode->x;
+			*path = path_directions[i];
+			i = path_length;
 			// EventPlrMsg("Found path from %d:%d to %d:%d: %d", sx - gnSx, sy - gnSy, dx - gnSx, dy - gnSy, path_length);
 			return i;
 		}
