@@ -27,56 +27,6 @@ bool InGameMenu()
 }
 
 /**
- * Number of angles to turn to face the coordinate
- * @param pos precise dungeon position
- * @return -1 == down
- */
-static int GetRotaryDistance(POS32 pos)
-{
-	POS32 mp;
-	int d, d1, d2;
-
-	mp = myplr._ppos;
-	d = GetDunDistance2(mp, pos);
-	if (d < (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) / 4)
-		return -1;
-
-	d1 = myplr._pdir;
-	d2 = GetDirection(mp, pos);
-
-	d = ((d2 - d1) + NUM_DIRS) & 7;
-	if (d > 4)
-		d = NUM_DIRS - d;
-
-	return d;
-}
-
-/**
- * @brief Get walking steps to coordinate
- * @param pos precise dungeon position
- * @param maxDistance the max number of steps to search
- * @return number of steps, or -1 if not reachable
- */
-static int GetDistance(POS32 pos, int maxDistance)
-{
-	int dx = (unsigned)pos.x / DUN_WIDTH;
-	int dy = (unsigned)pos.y / DUN_WIDTH;
-	int mx = (unsigned)myplr._ppos.x / DUN_WIDTH;
-	int my = (unsigned)myplr._ppos.y / DUN_WIDTH;
-	int dist = std::max(abs(mx - dx), abs(my - dy));
-	if (dist > maxDistance) {
-		return 0;
-	}
-
-	int8_t walkdir;
-	int steps = FindPath(PosOkPlayer, mypnum, mx, my, dx, dy, &walkdir);
-	if (steps > maxDistance)
-		return -1;
-
-	return steps;
-}
-
-/**
  * @brief Get distance to coordinate
  * @param pos precise dungeon position
  */
@@ -183,10 +133,12 @@ static void FindObject()
 
 static void FindTowner()
 {
-	for (int i = MAX_MINIONS; i < numtowners; i++) {
-		if (GetDistance(monsters[i]._mpos, 2) < 0)
+	int mnum, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2;
+
+	for (mnum = MAX_MINIONS; mnum < numtowners; mnum++) {
+		if (GetDistanceRanged(monsters[mnum]._mpos) > distance)
 			continue;
-		pcursmonst = i;
+		pcursmonst = mnum;
 	}
 }
 
