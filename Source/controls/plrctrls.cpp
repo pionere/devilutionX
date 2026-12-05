@@ -235,13 +235,10 @@ static void FindMonster(int mode, bool ranged)
 		if (mon._mhitpoints == 0)
 			continue;
 
-		if (ranged) {
-			newDistance = GetDistanceRanged(mon._mpos);
-		} else {
-			newDistance = GetDistance(mon._mpos, distance);
-			if (newDistance < 0)
-				continue;
-		}
+		newDistance = GetDistanceRanged(mon._mpos);
+		if (!ranged && newDistance > (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2)
+			continue;
+
 		const int newRotations = GetRotaryDistance(mon._mpos);
 		const bool newCanTalk = CanTalkToMonst(mnum);
 		if (canTalk == newCanTalk) {
@@ -281,13 +278,10 @@ static void FindPlayer(int mode, bool ranged)
 		if ((mode == 2) != (plr._pHitPoints == 0))
 			continue;
 
-		if (ranged) {
-			newDistance = GetDistanceRanged(plr._ppos);
-		} else {
-			newDistance = GetDistance(plr._ppos, distance);
-			if (newDistance < 0)
-				continue;
-		}
+		newDistance = GetDistanceRanged(plr._ppos);
+		if (!ranged && newDistance > (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2)
+			continue;
+
 		const int newRotations = GetRotaryDistance(plr._ppos);
 		const bool newSameTeam = plr._pTeam == myplr._pTeam;
 		if (sameTeam == newSameTeam) {
@@ -309,47 +303,6 @@ static void FindPlayer(int mode, bool ranged)
 		rotations = newRotations;
 		sameTeam = newSameTeam;
 		pcursplr = pnum;
-	}
-}
-
-static void FindTrigger()
-{
-	int mi, rotations;
-	int distance = 2 + 1;
-
-	if (ITEM_VALID(pcursitem) || OBJ_VALID(pcursobj))
-		return; // Prefer showing items/objects over triggers (use of cursm* conflicts)
-
-	for (int i = 0; i < numtrigs; i++) {
-		const POS32 pos = DungeonToDunPos(trigs[i]._tx, trigs[i]._ty);
-		const int newDistance = GetDistance(pos, 2);
-		if (newDistance < 0)
-			continue;
-		TargetPos(pos);
-		pcurstrig = i;
-	}
-
-	for (int i = 0; ; i++) {
-		SceneEntry* entry = NextSceneEntry(i);
-		if (entry == NULL)
-			break;
-		if (entry->scType != SCT_MISSILE)
-			continue;
-		mi = entry->scIdx;
-		if (missile[mi]._miType != MIS_TOWN && missile[mi]._miType != MIS_RPORTAL)
-			continue;
-		const int newDistance = GetDistance(missile[mi]._mipos, 2);
-		if (newDistance < 0)
-			continue;
-		if (distance < newDistance)
-			continue;
-		const int newRotations = GetRotaryDistance(missile[mi]._mipos);
-		if (distance == newDistance && rotations < newRotations)
-			continue;
-		TargetPos(missile[mi]._mipos);
-		pcurstrig = MAXTRIGGERS + mi + 1;
-		distance = newDistance;
-		rotations = newRotations;
 	}
 }
 
@@ -848,7 +801,6 @@ void plrctrls_after_check_curs_move()
 				FindItem();
 				if (!ITEM_VALID(pcursitem))
 					FindObject();
-				FindTrigger();
 				break;
 			case TGT_ITEM:
 				FindItem();
@@ -1061,8 +1013,6 @@ void PerformSecondaryAction()
 		NetSendCmdLocParam1(CMD_GOTOGETITEM, pcurspos.dun, pcursitem);
 	} else if (OBJ_VALID(pcursobj)) {
 		NetSendCmdLocParam1(CMD_OPOBJXY, pcurspos.dun, pcursobj);
-	} else if (TRIG_VALID(pcurstrig) && !nSolidTable[dPiece[(unsigned)pcurspos.dun.x / DUN_WIDTH][(unsigned)pcurspos.dun.y / DUN_WIDTH]]) {
-		NetSendCmdLoc(CMD_WALKXY, pcurspos.dun);
 	}
 }
 
