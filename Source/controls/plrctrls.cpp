@@ -3,6 +3,7 @@
 #if HAS_GAMECTRL || HAS_JOYSTICK || HAS_KBCTRL || HAS_DPAD
 #include "controller_motion.h"
 #include "game_controls.h"
+#include "monster.h"
 #include "scrollrt.h"
 
 DEVILUTION_BEGIN_NAMESPACE
@@ -81,7 +82,11 @@ static int GetDistance(POS32 pos, int maxDistance)
  */
 static int GetDistanceRanged(POS32 pos)
 {
-	return GetDunDistance2(myplr._ppos, pos);
+	POS32 mp = myplr._ppos;
+	// prioritise positions which are directly in sight by 'stepping' one subtile closer
+	mp.x += offset_x[myplr._pdir] * DUN_WIDTH;
+	mp.y += offset_y[myplr._pdir] * DUN_WIDTH;
+	return GetDunDistance2(mp, pos);
 }
 
 static void TargetPos(POS32 pos)
@@ -212,7 +217,7 @@ static bool HasRangedSkill()
  */
 static void FindMonster(int mode, bool ranged)
 {
-	int newDistance, rotations, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * MAXDUNX * MAXDUNY, firstMon, lastMon, mnum;
+	int newDistance, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * MAXDUNX * MAXDUNY, firstMon, lastMon, mnum;
 	bool canTalk = true;
 
 	if (mode == 0) {
@@ -239,18 +244,14 @@ static void FindMonster(int mode, bool ranged)
 		if (!ranged && newDistance > (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2)
 			continue;
 
-		const int newRotations = GetRotaryDistance(mon._mpos);
 		const bool newCanTalk = CanTalkToMonst(mnum);
 		if (canTalk == newCanTalk) {
 			if (distance < newDistance)
-				continue;
-			if (distance == newDistance && rotations < newRotations)
 				continue;
 		} else if (newCanTalk) {
 			continue;
 		}
 		distance = newDistance;
-		rotations = newRotations;
 		canTalk = newCanTalk;
 		pcursmonst = mnum;
 	}
@@ -263,7 +264,7 @@ static void FindMonster(int mode, bool ranged)
  */
 static void FindPlayer(int mode, bool ranged)
 {
-	int newDistance, rotations, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * MAXDUNX * MAXDUNY, pnum;
+	int newDistance, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * MAXDUNX * MAXDUNY, pnum;
 	bool sameTeam = mode == 0;
 
 	for (int i = 0; ; i++) {
@@ -282,12 +283,9 @@ static void FindPlayer(int mode, bool ranged)
 		if (!ranged && newDistance > (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2)
 			continue;
 
-		const int newRotations = GetRotaryDistance(plr._ppos);
 		const bool newSameTeam = plr._pTeam == myplr._pTeam;
 		if (sameTeam == newSameTeam) {
 			if (distance < newDistance)
-				continue;
-			if (distance == newDistance && rotations < newRotations)
 				continue;
 		} else {
 			if (mode == 0) {
@@ -300,7 +298,6 @@ static void FindPlayer(int mode, bool ranged)
 		}
 
 		distance = newDistance;
-		rotations = newRotations;
 		sameTeam = newSameTeam;
 		pcursplr = pnum;
 	}
