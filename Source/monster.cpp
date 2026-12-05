@@ -5109,21 +5109,27 @@ bool PosOkMonst(int mnum, int x, int y)
 bool PosOkMonst3(int mnum, int x, int y)
 {
 	BYTE door;
-	int oi;
+	int mpo;
 
 	door = ODT_NONE;
 
-	oi = dObject[x][y];
-	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
-		door = objects[oi]._oDoorFlag;
-		if (objects[oi]._oSolidFlag && door == ODT_NONE) {
+	mpo = dObject[x][y];
+	if (mpo != 0) {
+		mpo = mpo >= 0 ? mpo - 1 : -(mpo + 1);
+		door = objects[mpo]._oDoorFlag;
+		if (objects[mpo]._oSolidFlag && door == ODT_NONE) {
 			return false;
 		}
 	}
 
-	if ((nSolidTable[dPiece[x][y]] && door == ODT_NONE) || (dPlayer[x][y] | dMonster[x][y]) != 0)
+	if (((nSolidTable[dPiece[x][y]] && door == ODT_NONE) | dPlayer[x][y]) != 0)
 		return false;
+
+	mpo = dMonster[x][y];
+	if (mpo != 0) {
+		mpo = mpo - 1;
+		return mpo == mnum;
+	}
 
 	return monster_posok(mnum, x, y);
 }
