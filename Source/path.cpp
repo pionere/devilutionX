@@ -7,6 +7,9 @@
 
 DEVILUTION_BEGIN_NAMESPACE
 
+#define MAXPATHNODES            256
+#define MAX_PATH_LENGTH         23
+
 // #define DEBUG_PATH
 
 /** Pre-allocated memory to store nodes used by the path finding algorithm. */

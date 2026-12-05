@@ -181,10 +181,6 @@ static_assert(DMAXY % 2 == 0, "DRLG_L4 constructs the dungeon by mirroring a qua
 
 #define PLR_NAME_LEN            16
 
-#define MAXPATHNODES            256
-
-#define MAX_PATH_LENGTH         23
-
 // 272 kilobytes .. (was 256 kb in vanilla which is not safe)
 #define FILEBUFF                (272 * 1024)
 
