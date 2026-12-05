@@ -2429,6 +2429,11 @@ static bool MonHitMon(int offm, int defm, int hper, int mind, int maxd)
 	if ((unsigned)defm >= MAXMONSTERS) {
 		dev_fatal("MonHitMon: Invalid monster %d", defm);
 	}
+	if (defm == offm || (defm >= MAX_MINIONS && offm >= MAX_MINIONS)) {
+		return false; // monster vs. monster
+	}
+	// if (defm < MAX_MINIONS && offm < MAX_MINIONS && plx(defm)._pTeam == plx(offm)._pTeam)
+	//	return false; // minion vs. minion
 	if (!CheckMonsterHit(defm, &ret))
 		return false;
 
@@ -2455,9 +2460,8 @@ static bool MonHitPlr(int mnum, int pnum, int hper, int MinDam, int MaxDam)
 	int dam;
 	unsigned hitFlags;
 
-	if ((unsigned)pnum >= MAX_PLRS) {
-		dev_fatal("MonHitPlr: Invalid player %d", pnum);
-	}
+	if (mnum < MAX_MINIONS && plx(mnum)._pTeam == plr._pTeam)
+		return false; // player vs. minion
 	mon = &monsters[mnum];
 
 	if (plr._pInvincible)
@@ -2526,7 +2530,7 @@ static bool MonHitCallback(int mponum, int mnumHit)
 	default: ASSUME_UNREACHABLE; break;
 	}
 	if (mponum >= 0) {
-		if (/*mnum != mponum && */(mnum < MAX_MINIONS || mponum < MAX_MINIONS)) {
+		{
 			result = MonHitMon(mnum, mponum, Hit, MinDam, MaxDam);
 			if (!result && mode == MOH_CHARGE && mon->_mAI.aiType == AI_RHINO) { /* mon->_mType < MT_NSNAKE || mon->_mType > MT_GSNAKE */
 				// TODO: use MonHitByMon ?
