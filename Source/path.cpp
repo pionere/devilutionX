@@ -356,22 +356,26 @@ int FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx,
 			*path = path_directions[i];
 			i = path_length;
 			// EventPlrMsg("Found path from %d:%d to %d:%d: %d", sx - gnSx, sy - gnSy, dx - gnSx, dy - gnSy, path_length);
-			return i;
+			break;
 		}
 		if (currNode->totalCost > 3 * MAX_PATH_LENGTH) {
 			// EventPlrMsg("No path from %d:%d to %d:%d -- too long", sx - gnSx, sy - gnSy, dx - gnSx, dy - gnSy);
-			return -1; // path is hopeless
+			i = -1; // path is hopeless
+			break;
 		}
 		if (!path_get_path(PosOk, PosOkArg, currNode)) {
 			// EventPlrMsg("No path from %d:%d to %d:%d -- too many options", sx - gnSx, sy - gnSy, dx - gnSx, dy - gnSy);
-			return -1; // ran out of nodes, abort!
+			i = -1; // ran out of nodes, abort!
+			break;
 		}
 		currNode = PathPopNode();
 		if (currNode == NULL) {
 			// EventPlrMsg("No path from %d:%d to %d:%d -- not at all", sx - gnSx, sy - gnSy, dx - gnSx, dy - gnSy);
-			return -1; // frontier is empty, no path!
+			i = -1; // frontier is empty, no path!
+			break;
 		}
 	}
+	return i;
 }
 
 /**
