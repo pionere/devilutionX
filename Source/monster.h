@@ -70,8 +70,6 @@ void MissToMonst(int mi);
 bool PosOkMonster(int mnum, int x, int y);
 /* Check if the monster can be placed to the given position. (willingly) */
 bool PosOkMonst(int mnum, int x, int y);
-/* Check if the monster could walk on the given position. (ignoring players/monsters) */
-bool PosOkMonst2(int mnum, int x, int y);
 /* Check if the monster could walk on the given position. (ignoring doors) */
 bool PosOkMonst3(int mnum, int x, int y);
 void ActivateSpawn(int mnum, POS32 pos, int dir);

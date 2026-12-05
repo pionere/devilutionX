@@ -5118,23 +5118,6 @@ bool PosOkMonst(int mnum, int x, int y)
 	return monster_posok(mnum, x, y);
 }
 
-bool PosOkMonst2(int mnum, int x, int y)
-{
-	int oi;
-
-	if (nSolidTable[dPiece[x][y]])
-		return false;
-
-	oi = dObject[x][y];
-	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
-		if (objects[oi]._oSolidFlag)
-			return false;
-	}
-
-	return monster_posok(mnum, x, y);
-}
-
 bool PosOkMonst3(int mnum, int x, int y)
 {
 	BYTE door;
