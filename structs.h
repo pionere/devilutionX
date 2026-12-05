@@ -2502,7 +2502,9 @@ typedef struct PATHNODE {
 	int x;
 	int y;
 	struct PATHNODE* Parent;
+#ifdef DEBUG_PATH
 	struct PATHNODE* Child[NUM_DIRS];
+#endif
 	struct PATHNODE* NextNode;
 	ALIGNMENT64(6)
 } PATHNODE;

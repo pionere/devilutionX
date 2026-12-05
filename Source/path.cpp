@@ -159,7 +159,7 @@ static int PathRemainingCost(int x, int y)
 		return 2 * (delta_y - delta_x) + 3 * delta_x;
 	}
 }
-
+#ifdef DEBUG_PATH
 static inline void PathAppendChild(PATHNODE* parent, PATHNODE* child)
 {
 	int i;
@@ -171,7 +171,7 @@ static inline void PathAppendChild(PATHNODE* parent, PATHNODE* child)
 		}
 	}
 }
-
+#endif
 /**
  * @brief add a step from pPath to (dx,dy), return true if successful, and update the frontier/visited nodes accordingly
  *
@@ -196,7 +196,9 @@ static bool path_parent_path(PATHNODE* pPath, int dx, int dy, int stepCost)
 		dxdy = PathVisitedNodeAt(dx, dy);
 	}
 	if (dxdy != NULL) {
+#ifdef DEBUG_PATH
 		PathAppendChild(pPath, dxdy);
+#endif
 		// update the node if necessary
 		if (nextWalkCost < dxdy->walkCost /*&& PathWalkable(pPath->x, pPath->y, dx, dy)*/) {
 			// EventPlrMsg("Update %d path %d:%d cost%d:%d last%d to cost%d:%d last%d", frontier, dxdy->x - gnSx, dxdy->y - gnSy, dxdy->totalCost, dxdy->walkCost, dxdy->lastStepCost, nextWalkCost + dxdy->remainingCost, nextWalkCost, stepCost);
@@ -227,7 +229,9 @@ static bool path_parent_path(PATHNODE* pPath, int dx, int dy, int stepCost)
 		dxdy = &path_nodes[++gnLastNodeIdx];
 		memset(dxdy, 0, sizeof(PATHNODE));
 		dxdy->Parent = pPath;
+#ifdef DEBUG_PATH
 		PathAppendChild(pPath, dxdy);
+#endif
 		dxdy->x = dx;
 		dxdy->y = dy;
 		dxdy->remainingCost = PathRemainingCost(dx, dy);
