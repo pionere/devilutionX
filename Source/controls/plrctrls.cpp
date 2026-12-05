@@ -96,8 +96,7 @@ static void TargetPos(POS32 pos)
 
 static void FindItem()
 {
-	int ii;
-	int rotations = 5;
+	int ii, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2;
 
 	for (int i = 0; ; i++) {
 		SceneEntry* entry = NextSceneEntry(i);
@@ -109,12 +108,13 @@ static void FindItem()
 		if (items[ii]._iSelFlag == 0)
 			continue;
 
-		int newRotations = GetRotaryDistance(items[ii]._ipos);
-		if (rotations < newRotations)
+		int newDistance = 0;
+		if (items[ii]._ipos.x != myplr._ppos.x || items[ii]._ipos.y != myplr._ppos.y)
+			newDistance = GetDistanceRanged(items[ii]._ipos);
+
+		if (distance < newDistance)
 			continue;
-		if (GetDistance(items[ii]._ipos, 1) < 0)
-			continue;
-		rotations = newRotations;
+		distance = newDistance;
 		pcursitem = ii;
 		TargetPos(items[ii]._ipos);
 	}
@@ -122,8 +122,7 @@ static void FindItem()
 
 static void FindObject()
 {
-	int oi;
-	int rotations = 5;
+	int oi, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2;
 
 	for (int i = 0; ; i++) {
 		SceneEntry* entry = NextSceneEntry(i);
@@ -136,21 +135,16 @@ static void FindObject()
 		if (os._oSelFlag == 0)
 			continue;
 		const POS32 pos = os._opos;
-		int distance = GetDistance(pos, 1);
-		if (distance < 0)
-			continue;
-		if (distance == 0 && os._oDoorFlag != ODT_NONE)
-			continue; // Ignore doorway so we don't get stuck behind barrels
-		int newRotations = GetRotaryDistance(pos);
+		int newDistance = GetDistanceRanged(pos);
 		POS32 tpos = pos;
 		if (os._oSolidFlag & 2) {
 			// extra tile at [0,-1]
 			POS32 opos = pos;
 			opos.y -= DUN_WIDTH;
 
-			int rota = GetRotaryDistance(opos);
-			if (rota < newRotations) {
-				newRotations = rota;
+			int dist = GetDistanceRanged(opos);
+			if (dist < newDistance) {
+				newDistance = dist;
 				tpos = opos;
 			}
 		}
@@ -159,9 +153,9 @@ static void FindObject()
 			POS32 opos = pos;
 			opos.x -= DUN_WIDTH;
 
-			int rota = GetRotaryDistance(opos);
-			if (rota < newRotations) {
-				newRotations = rota;
+			int dist = GetDistanceRanged(opos);
+			if (dist < newDistance) {
+				newDistance = dist;
 				tpos = opos;
 			}
 		}
@@ -171,15 +165,17 @@ static void FindObject()
 			opos.x -= DUN_WIDTH;
 			opos.y -= DUN_WIDTH;
 
-			int rota = GetRotaryDistance(opos);
-			if (rota < newRotations) {
-				newRotations = rota;
+			int dist = GetDistanceRanged(opos);
+			if (dist < newDistance) {
+				newDistance = dist;
 				tpos = opos;
 			}
 		}
-		if (rotations < newRotations)
+		if (distance < newDistance)
 			continue;
-		rotations = newRotations;
+		if (distance == 0 && os._oDoorFlag != ODT_NONE)
+			continue; // Ignore doorway so we don't get stuck behind barrels
+		distance = newDistance;
 		pcursobj = oi;
 		TargetPos(tpos);
 	}
