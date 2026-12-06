@@ -1364,24 +1364,21 @@ static void DRLG_LightSubtiles()
 		}
 	}
 }
-
-static bool microColumnEmpty(int pn, int column)
+#define COLUMN_IDX(x) (((x) & ~1) * ASSET_MPL * ASSET_MPL + ((x) & 1) * ASSET_MPL)
+static bool microColumnEmpty(int pn, int columnIdx)
 {
+	int i;
 	uint16_t levelCelBlock;
 	uint16_t* pMap;
-	pMap = &pSubtiles[pn][column];
-	for (int i = column; i < MicroTileLen; ) {
-		for (int j = 0; j < ASSET_MPL; j++) {
-			for (int k = 0; k < ASSET_MPL; k++) {
-				levelCelBlock = pMap[k + j * ASSET_MPL * 2];
-				if (levelCelBlock != 0) {
-					return false;
-				}
+	pMap = &pSubtiles[pn][0];
+	for (i = columnIdx; i < MicroTileLen; ) {
+		for (int k = 0; k < ASSET_MPL; k++) {
+			levelCelBlock = pMap[i + k];
+			if (levelCelBlock != 0) {
+				return false;
 			}
-			pMap++;
 		}
 		i += (TILE_WIDTH / MICRO_WIDTH);
-		pMap += ASSET_MPL;
 	}
 	return true;
 }
@@ -1394,7 +1391,7 @@ static bool subtileFloorLeft(int pn)
 		return false;
 	if (nSpecTrapTable[pn] & PST_SPEC_TYPE)
 		return false;
-	return microColumnEmpty(pn, 2);
+	return microColumnEmpty(pn, COLUMN_IDX(2));
 }
 
 static bool subtileFloorRight(int pn)
@@ -1405,7 +1402,7 @@ static bool subtileFloorRight(int pn)
 		return false;
 	if (nSpecTrapTable[pn] & PST_SPEC_TYPE)
 		return false;
-	return microColumnEmpty(pn, 3);
+	return microColumnEmpty(pn, COLUMN_IDX(3));
 }
 
 static void DRLG_InitSubtileZOrder()
