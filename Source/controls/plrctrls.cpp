@@ -251,6 +251,40 @@ static void FindPlayer(int mode, bool ranged)
 	}
 }
 
+static void FindTrigger()
+{
+	int mi, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2;
+
+	if (ITEM_VALID(pcursitem) || OBJ_VALID(pcursobj))
+		return; // Prefer showing items/objects over triggers (use of cursm* conflicts)
+
+	for (int i = 0; i < numtrigs; i++) {
+		const POS32 pos = DungeonToDunPos(trigs[i]._tx, trigs[i]._ty);
+		const int newDistance = GetDistanceRanged(pos);
+		if (distance < newDistance)
+			continue;
+		TargetPos(pos);
+		pcurstrig = i;
+	}
+
+	for (int i = 0; ; i++) {
+		SceneEntry* entry = NextSceneEntry(i);
+		if (entry == NULL)
+			break;
+		if (entry->scType != SCT_MISSILE)
+			continue;
+		mi = entry->scIdx;
+		if (missile[mi]._miType != MIS_TOWN && missile[mi]._miType != MIS_RPORTAL)
+			continue;
+		const int newDistance = GetDistanceRanged(missile[mi]._mipos);
+		if (distance < newDistance)
+			continue;
+		TargetPos(missile[mi]._mipos);
+		pcurstrig = MAXTRIGGERS + mi + 1;
+		distance = newDistance;
+	}
+}
+
 static void AttrIncBtnSnap(int dir)
 {
 	static AxisDirectionRepeater repeater;
@@ -746,6 +780,7 @@ void plrctrls_after_check_curs_move()
 				FindItem();
 				if (!ITEM_VALID(pcursitem))
 					FindObject();
+				FindTrigger();
 				break;
 			case TGT_ITEM:
 				FindItem();
@@ -958,6 +993,8 @@ void PerformSecondaryAction()
 		NetSendCmdLocParam1(CMD_GOTOGETITEM, pcurspos.dun, pcursitem);
 	} else if (OBJ_VALID(pcursobj)) {
 		NetSendCmdLocParam1(CMD_OPOBJXY, pcurspos.dun, pcursobj);
+	} else if (TRIG_VALID(pcurstrig)) {
+		NetSendCmdLoc(CMD_WALKXY, pcurspos.dun);
 	}
 }
 
