@@ -255,9 +255,6 @@ static void FindTrigger()
 {
 	int mi, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2;
 
-	if (ITEM_VALID(pcursitem) || OBJ_VALID(pcursobj))
-		return; // Prefer showing items/objects over triggers (use of cursm* conflicts)
-
 	for (int i = 0; i < numtrigs; i++) {
 		const POS32 pos = DungeonToDunPos(trigs[i]._tx, trigs[i]._ty);
 		const int newDistance = GetDistanceRanged(pos);
@@ -780,7 +777,8 @@ void plrctrls_after_check_curs_move()
 				FindItem();
 				if (!ITEM_VALID(pcursitem))
 					FindObject();
-				FindTrigger();
+				if (!ITEM_VALID(pcursitem) && !OBJ_VALID(pcursobj)) // Prefer showing items/objects over triggers (use of cursm* conflicts)
+					FindTrigger();
 				break;
 			case TGT_ITEM:
 				FindItem();
