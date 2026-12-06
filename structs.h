@@ -2495,23 +2495,23 @@ typedef struct _uigamedata {
 //////////////////////////////////////////////////
 
 typedef struct PATHNODE {
-	int totalCost;
-	int remainingCost;
-	int lastStepCost;
-	int walkCost;
-	int x;
-	int y;
-	struct PATHNODE* Parent;
-#ifdef DEBUG_PATH
-	struct PATHNODE* Child[NUM_DIRS];
-#endif
-	struct PATHNODE* NextNode;
-	ALIGNMENT64(6)
+	int nPathCost;
+	int nWalkCost;
+	int nx;
+	int ny;
+	struct PATHNODE* nNext;
+	ALIGNMENT(3, 2)
 } PATHNODE;
 
 #if defined(X86_32bit_COMP) || defined(X86_64bit_COMP)
 static_warning((sizeof(PATHNODE) & (sizeof(PATHNODE) - 1)) == 0, "Align PATHNODE closer to power of 2 for better performance.");
 #endif
+
+typedef struct DunPathWay {
+	uint16_t pwHealth; // the remaining health of the path or 0xFFFF if the path is blocked
+	uint8_t pwNodeRef; // reference to a path_nodes entry if it is in the frontier
+	uint8_t pwDir;     // opposite of the direction from where the path arrived here
+} DunPathWay;
 
 //////////////////////////////////////////////////
 // sha

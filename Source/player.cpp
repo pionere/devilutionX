@@ -2393,19 +2393,10 @@ static int MakePlrPath(int pnum, int xx, int yy, bool endspace)
 	if (md < 0) {
 		return md;
 	}
-#if 0
-	if (md != 0 && !endspace) {
-		md--;
-	}
-
-	path[md] = DIR_NONE;
-	return path[0];
-#else
-	if (md == 0 || (md == 1 && !endspace)) {
+	if (md == 0 || (md <= 3 && !endspace)) {
 		walkdir = DIR_NONE;
 	}
 	return walkdir;
-#endif
 }
 
 static void CheckNewPath(int pnum)

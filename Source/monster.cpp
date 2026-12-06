@@ -4006,7 +4006,7 @@ void MAI_Follow(int mnum)
 	if (mon->_mgoal == MGOAL_NORMAL) {
 		// go to the player
 		int8_t walkdir;
-		if (FindPath(Check, mnum, mon->_mx, mon->_my, plx(mnum)._px, plx(mnum)._py, &walkdir) > 1) {
+		if (FindPath(Check, mnum, mon->_mx, mon->_my, plx(mnum)._px, plx(mnum)._py, &walkdir) > 3) {
 			md = walkdir;
 			MonCallWalk(mnum, md);
 			return;
