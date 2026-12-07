@@ -866,7 +866,7 @@ static void DRLG_L2SetRoom(int idx)
 	DRLG_LoadSP(idx, DEFAULT_MEGATILE_L2);
 }
 
-static void DL2_DrawRoom(int x1, int y1, int x2, int y2)
+static void DRLG_L2DrawRoom(int x1, int y1, int x2, int y2)
 {
 	int i, j;
 
@@ -960,7 +960,7 @@ static void CreateRoom(int nX1, int nY1, int nX2, int nY2, int nRDest, int nHDir
 	nRy2 = nRh + nRy1;
 
 	// draw the room
-	DL2_DrawRoom(nRx1, nRy1, nRx2, nRy2);
+	DRLG_L2DrawRoom(nRx1, nRy1, nRx2, nRy2);
 	pdungeon[nRx1][nRy1] = PRE_CORNER_NW;
 	pdungeon[nRx1][nRy2] = PRE_CORNER_SW;
 	pdungeon[nRx2][nRy1] = PRE_CORNER_NE;
@@ -1505,7 +1505,7 @@ static int DRLG_L2GetArea()
 /*
  * remove the longest straight wall of the room.
  */
-static void DL2_KnockWalls(int x1, int y1, int x2, int y2)
+static void DRLG_L2KnockWalls(int x1, int y1, int x2, int y2)
 {
 	int i, j, currLenA, currLenB, bestPos, bestDir = HDIR_NONE, bestLen = 0;
 
@@ -1604,7 +1604,7 @@ static void DL2_KnockWalls(int x1, int y1, int x2, int y2)
 	}
 }
 
-static bool DL2_FillVoids()
+static bool DRLG_L2FillVoids()
 {
 	int i, j, xx, yy, x1, x2, y1, y2;
 	bool xLeft, xRight, xUp, xDown;
@@ -1806,8 +1806,8 @@ next_try:
 			if (y2 - y1 < 5)
 				goto next_try;
 		}
-		DL2_DrawRoom(x1, y1, x2, y2);
-		DL2_KnockWalls(x1, y1, x2, y2);
+		DRLG_L2DrawRoom(x1, y1, x2, y2);
+		DRLG_L2KnockWalls(x1, y1, x2, y2);
 	}
 
 	return false;
@@ -2319,7 +2319,7 @@ static void DRLG_L2()
 			static_assert(sizeof(pdungeon) == DMAXX * DMAXY, "Linear traverse of pdungeon does not work in DRLG_L2.");
 			memset(pdungeon, PRE_EXTERN, sizeof(pdungeon));
 			DRLG_L2CreateDungeon();
-		} while (!DL2_FillVoids());
+		} while (!DRLG_L2FillVoids());
 
 		DRLG_L2MakeMegas();
 
