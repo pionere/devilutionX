@@ -2442,33 +2442,10 @@ static unsigned On_AUTOGETITEM(const TCmd* pCmd, int pnum)
 #ifdef HELLFIRE
 static bool CheckTownTrigs(int pnum, POS32 pos, int iidx)
 {
-	int x, y, i, j, sx, sy, dx, dy;
+	int x, y;
 
 	x = (unsigned)pos.x / DUN_WIDTH;
 	y = (unsigned)pos.y / DUN_WIDTH;
-	if (iidx == IDI_RUNEBOMB
-	 && x >= DBORDERX + 69 && x <= DBORDERX + 72 && y >= DBORDERY + 51 && y <= DBORDERY + 54
-	 && quests[Q_FARMER]._qactive != QUEST_DONE) {
-		quests[Q_FARMER]._qactive = QUEST_DONE;
-		quests[Q_FARMER]._qvar1 = QV_FARMER_BOMBUSED + pnum;
-		quests[Q_FARMER]._qlog = TRUE;
-		// open nest
-		if (currLvl._dLevelIdx == DLV_TOWN) {
-			sx = 70 + DBORDERX; sy = 52 + DBORDERY;
-			dx = 71 + DBORDERX; dy = 53 + DBORDERY;
-			PlaySfxLoc(LS_FLAMWAVE, DungeonToDunPos(sx, sy));
-			for (i = sx; i <= dx; i++)
-				for (j = sy; j <= dy; j++) {
-					const POS32 dp = DungeonToDunPos(i, j);
-					AddMissile(dp, { 0, 0 }, 0, MIS_EXFBALL, MST_NA, 0, 0);
-				}
-			// TODO: ResyncQuests?
-			gbOpenWarps |= (1 << TWARP_NEST);
-			OpenNest();
-			InitTriggers();
-		}
-		return true;
-	}
 	if (iidx == IDI_FANG
 	 && x >= DBORDERX + 25  && x <= DBORDERX + 28 && y >= DBORDERY + 10 && y <= DBORDERY + 14
 	 && quests[Q_GRAVE]._qactive != QUEST_DONE) {

@@ -4347,11 +4347,11 @@ Sfx\Warrior\Warior99.wav
 Towners\Animals\Cow.CEL
 Towners\Butch\Deadguy.CEL
 Towners\Drunk\TwnDrunk.CEL
-Towners\Farmer\cfrmrn2.CEL
-Towners\Farmer\Farmrn2.CEL
-Towners\Farmer\mfrmrn2.CEL
-Towners\Girl\Girls1.CEL
-Towners\Girl\Girlw1.CEL
+_Towners\Farmer\cfrmrn2.CEL
+_Towners\Farmer\Farmrn2.CEL
+_Towners\Farmer\mfrmrn2.CEL
+_Towners\Girl\Girls1.CEL
+_Towners\Girl\Girlw1.CEL
 Towners\Healer\Healer.CEL
 Towners\Priest\Priest8.CEL
 Towners\Smith\SmithN.CEL

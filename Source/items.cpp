@@ -237,14 +237,6 @@ void InitItems()
 			PlaceQuestItemInArea(IDI_GLDNELIX, 5);
 		if (QuestStatus(Q_MUSHROOM))
 			PlaceQuestItemInArea(IDI_FUNGALTM, 5);
-#ifdef HELLFIRE
-		if (quests[Q_JERSEY]._qactive != QUEST_NOTAVAIL) {
-			if (currLvl._dLevelIdx == DLV_NEST4)
-				PlaceQuestItemInArea(IDI_BROWNSUIT, 3);
-			else if (currLvl._dLevelIdx == DLV_NEST3)
-				PlaceQuestItemInArea(IDI_GRAYSUIT, 3);
-		}
-#endif
 		if ((currLvl._dLevelIdx >= DLV_CATHEDRAL1 && currLvl._dLevelIdx <= DLV_CATHEDRAL4)
 		 || (currLvl._dLevelIdx >= DLV_CATACOMBS1 && currLvl._dLevelIdx <= DLV_CATACOMBS4))
 			PlaceInitItems();

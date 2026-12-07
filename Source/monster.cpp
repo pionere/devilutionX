@@ -2236,12 +2236,6 @@ static void SpawnLoot(int mnum, bool sendmsg)
 		}
 		break;
 #ifdef HELLFIRE
-	case UMT_HORKDMN:
-		if (quests[Q_GIRL]._qactive != QUEST_NOTAVAIL && currLvl._dLevelIdx == uniqMonData[UMT_HORKDMN].muLevelIdx) {
-			SpawnQuestItemAt(IDI_THEODORE, mon->_mpos, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
-			return;
-		}
-		break;
 	case UMT_DEFILER:
 		// assert(QuestStatus(Q_DEFILER));
 		//if (IsSfxStreaming(USFX_DEFILER8)) // minitxtdata[TEXT_DEFILER5].sfxnr
@@ -4794,7 +4788,7 @@ void ProcessMonsters()
 						PlaySfxLoc(USFX_CLEAVER, mon->_mpos);
 #ifdef HELLFIRE
 					else if (mon->_mType == MT_NAKRUL)
-						PlaySfxLoc(quests[Q_JERSEY]._qactive != QUEST_NOTAVAIL ? USFX_NAKRUL6 : (quests[Q_NAKRUL]._qvar1 == QV_NAKRUL_BOOKOPEN ? USFX_NAKRUL4 : USFX_NAKRUL5), mon->_mpos);
+						PlaySfxLoc(quests[Q_NAKRUL]._qvar1 == QV_NAKRUL_BOOKOPEN ? USFX_NAKRUL4 : USFX_NAKRUL5, mon->_mpos);
 					else if (mon->_mType == MT_DEFILER)
 						PlaySfxLoc(USFX_DEFILER8, mon->_mpos);
 #endif

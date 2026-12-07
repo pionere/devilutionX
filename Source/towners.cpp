@@ -50,9 +50,6 @@ const int GossipList[STORE_TOWNERS][2] = {
 #define TPOS_SMITH   52 + DBORDERX, 53 + DBORDERY
 #define TPOS_TAVERN  45 + DBORDERX, 52 + DBORDERY
 #define TPOS_HEALER  45 + DBORDERX, 69 + DBORDERY
-#define TPOS_COWFARM 51 + DBORDERX, 12 + DBORDERY
-#define TPOS_FARMER  52 + DBORDERX, 6 + DBORDERY
-#define TPOS_GIRL    67 + DBORDERX, 33 + DBORDERY
 
 /** Specifies the active sound effect ID for interacting with cows. */
 static int CowPlaying = SFX_NONE;
@@ -120,21 +117,6 @@ static void InitTownerAnim(int tnum, const char* pAnimFile)
 	tw->_mVar2 = 0;                       // TNR_ANIM_FRAME_CNT
 	tw->_mAnimFrame = 1;                  // TNR_ANIM_FRAME
 }
-
-#ifdef HELLFIRE
-static void ReInitTownerAnim(int ttype, const char* pAnimFile)
-{
-	int i;
-
-	for (i = MAX_MINIONS; i < numtowners; i++) {
-		if (monsters[i]._mType != ttype) // TNR_TYPE
-			continue;
-		MemFreeConst(monsters[i]._mAnimData); // TNR_ANIM_DATA
-		monsters[i]._mAnimData = LoadFileInMem(pAnimFile);
-		break;
-	}
-}
-#endif
 
 static void InitTownerInfo(int tnum, const char* name, int type, int x, int y, int selFlag)
 {
@@ -288,44 +270,6 @@ static void InitCows()
 	}
 }
 
-#ifdef HELLFIRE
-static void InitFarmer()
-{
-	InitTownerInfo(numtowners, "Lester the farmer", TOWN_FARMER, TPOS_FARMER, 7);
-	InitTownerAnim(numtowners, "Towners\\Farmer\\Farmrn2.CEL");
-#if !USE_PATCH
-	monsters[numtowners]._mAnimFrameLen = 3;              // TNR_ANIM_FRAME_LEN
-#endif
-	numtowners++;
-}
-
-static void InitCowFarmer()
-{
-	const char* pAnimFile;
-
-	InitTownerInfo(numtowners, "Complete Nut", TOWN_COWFARM, TPOS_COWFARM, 7);
-	pAnimFile = quests[Q_JERSEY]._qactive != QUEST_DONE ? "Towners\\Farmer\\cfrmrn2.CEL" : "Towners\\Farmer\\mfrmrn2.CEL";
-	InitTownerAnim(numtowners, pAnimFile);
-#if !USE_PATCH
-	monsters[numtowners]._mAnimFrameLen = 3;              // TNR_ANIM_FRAME_LEN
-#endif
-	numtowners++;
-}
-
-static void InitGirl()
-{
-	const char* pAnimFile;
-
-	InitTownerInfo(numtowners, "Celia", TOWN_GIRL, TPOS_GIRL, 3);
-	pAnimFile = quests[Q_GIRL]._qactive != QUEST_DONE ? "Towners\\Girl\\Girlw1.CEL" : "Towners\\Girl\\Girls1.CEL";
-	InitTownerAnim(numtowners, pAnimFile);
-#if !USE_PATCH
-	monsters[numtowners]._mAnimFrameLen = 6;              // TNR_ANIM_FRAME_LEN
-#endif
-	numtowners++;
-}
-#endif
-
 void InitTowners()
 {
 	assert(nummonsters == MAX_MINIONS);
@@ -342,17 +286,6 @@ void InitTowners()
 	if (quests[Q_BUTCHER]._qactive != QUEST_NOTAVAIL) { // if (quests[Q_BUTCHER]._qactive != QUEST_DONE) {
 		InitDeadguy(); // in vanilla game the dead body was gone after the quest is completed, but it might cause de-sync
 	}
-#ifdef HELLFIRE
-	if (quests[Q_JERSEY]._qactive != QUEST_NOTAVAIL) {
-		InitCowFarmer();
-	}
-	if (quests[Q_FARMER]._qactive != QUEST_NOTAVAIL) { // if (quests[Q_FARMER]._qactive != QUEST_DONE || quests[Q_FARMER]._qlog) {
-		InitFarmer(); // in vanilla hellfire the farmer was gone after the quest is completed, but there is no reason for that
-	}
-	if (quests[Q_GIRL]._qactive != QUEST_NOTAVAIL) {
-		InitGirl();
-	}
-#endif
 	InitCows();
 }
 
@@ -517,37 +450,6 @@ void SyncTownerQ(int pnum, int idx)
 		quests[Q_BETRAYER]._qactive = QUEST_ACTIVE;
 		quests[Q_BETRAYER]._qlog = TRUE;
 		break;
-#ifdef HELLFIRE
-	case IDI_GRAYSUIT:
-		break;
-	case IDI_BROWNSUIT:
-		if (quests[Q_JERSEY]._qactive != QUEST_ACTIVE)
-			return;
-		quests[Q_JERSEY]._qactive = QUEST_DONE;
-		if (currLvl._dLevelIdx == DLV_TOWN) {
-			if (pnum == mypnum) {
-				POS32 pos = DungeonToDunPos(TPOS_COWFARM);
-				SpawnUnique(UITEM_BOVINE, GetPosShifted(pos, DIR_SW), ICM_SEND_FLIP);
-			}
-			ReInitTownerAnim(TOWN_COWFARM, "Towners\\Farmer\\mfrmrn2.CEL");
-		}
-		break;
-	case IDI_THEODORE:
-		if (quests[Q_GIRL]._qactive != QUEST_ACTIVE)
-			return;
-		quests[Q_GIRL]._qactive = QUEST_DONE;
-		// quests[Q_GIRL]._qlog = FALSE;
-		if (currLvl._dLevelIdx == DLV_TOWN) {
-			if (pnum == mypnum) {
-				uint16_t wCI = plr._pInvList[i]._iCreateInfo; // the amulet inherits the level of THEODORE
-				SetRndSeed(plr._pInvList[i]._iSeed);          // and uses its seed
-				POS32 pos = DungeonToDunPos(TPOS_GIRL);
-				SpawnAmulet(wCI, GetPosShifted(pos, DIR_SW)/*, true*/);
-			}
-			ReInitTownerAnim(TOWN_GIRL, "Towners\\Girl\\Girls1.CEL");
-		}
-		break;
-#endif
 	default:
 		return;
 	}
@@ -757,147 +659,6 @@ void TalkToTowner(int tnum, int pnum)
 			break;
 		}
 		break;
-#ifdef HELLFIRE
-	case TOWN_FARMER:
-		switch (quests[Q_FARMER]._qactive) {
-		case QUEST_NOTAVAIL:
-			break;
-		case QUEST_INIT:
-			if (PlrHasStorageItem(pnum, IDI_RUNEBOMB, &i)) {
-				quests[Q_FARMER]._qactive = QUEST_ACTIVE;
-				quests[Q_FARMER]._qvar1 = QV_FARMER_BOMBGIVEN;
-				quests[Q_FARMER]._qlog = TRUE;
-				// quests[Q_FARMER]._qmsg = TEXT_FARMER1;
-				qn = Q_FARMER;
-				qt = TEXT_FARMER2;
-			} else if (!IsLvlVisited(DLV_CAVES1) && plr._pLevel < 15) {
-				if (IsLvlVisited(DLV_CATACOMBS3))
-					qt = TEXT_FARMER9;
-				else if (IsLvlVisited(DLV_CATACOMBS1))
-					qt = TEXT_FARMER7;
-				else if (IsLvlVisited(DLV_CATHEDRAL2))
-					qt = TEXT_FARMER5;
-				else
-					qt = TEXT_FARMER8;
-			} else {
-				quests[Q_FARMER]._qactive = QUEST_ACTIVE;
-				quests[Q_FARMER]._qvar1 = QV_FARMER_BOMBGIVEN;
-				quests[Q_FARMER]._qlog = TRUE;
-				// quests[Q_FARMER]._qmsg = TEXT_FARMER1;
-				qn = Q_FARMER;
-				qt = TEXT_FARMER1;
-				POS32 pos = DungeonToDunPos(TPOS_FARMER);
-				SpawnQuestItemAt(IDI_RUNEBOMB, GetPosShifted(pos, DIR_SW), ICM_SEND_FLIP);
-			}
-			break;
-		case QUEST_ACTIVE:
-			qt = PlrHasStorageItem(pnum, IDI_RUNEBOMB, &i) ? TEXT_FARMER2 : TEXT_FARMER3;
-			break;
-		case QUEST_DONE:
-			if (quests[Q_FARMER]._qlog && quests[Q_FARMER]._qvar1 == pnum + QV_FARMER_BOMBUSED) {
-				quests[Q_FARMER]._qlog = FALSE;
-				qn = Q_FARMER; // not necessary...
-				qt = TEXT_FARMER4;
-				POS32 pos = DungeonToDunPos(TPOS_FARMER);
-				SpawnQuestItemAt(IDI_MANA, GetPosShifted(pos, DIR_SW), ICM_SEND_FLIP);
-			}
-			break;
-		default:
-			ASSUME_UNREACHABLE
-			break;
-		}
-		break;
-	case TOWN_COWFARM:
-		switch (quests[Q_JERSEY]._qactive) {
-		case QUEST_NOTAVAIL:
-			break;
-		case QUEST_INIT:
-			if (PlrHasStorageItem(pnum, IDI_RUNEBOMB, &i)) {
-				quests[Q_JERSEY]._qactive = QUEST_ACTIVE;
-				quests[Q_JERSEY]._qvar1 = QV_JERSEY_BOMBGIVEN;
-				// quests[Q_JERSEY]._qmsg = TEXT_JERSEY4;
-				quests[Q_JERSEY]._qlog = TRUE;
-				qn = Q_JERSEY;
-				qt = TEXT_JERSEY5;
-				break;
-			}
-			switch (quests[Q_JERSEY]._qvar2++) {
-			case 0: qt = TEXT_JERSEY1; break;
-			case 1: qt = TEXT_JERSEY2; break;
-			default:
-				qt = TEXT_JERSEY3;
-				quests[Q_JERSEY]._qactive = QUEST_ACTIVE;
-				qn = Q_JERSEY;
-				break;
-			}
-			break;
-		case QUEST_ACTIVE:
-			if (PlrHasStorageItem(pnum, IDI_GRAYSUIT, &i)) {
-				NetSendCmdParam1(CMD_QTOWNER, IDI_GRAYSUIT);
-				qt = TEXT_JERSEY7;
-				break;
-			} else if (PlrHasStorageItem(pnum, IDI_BROWNSUIT, &i)) {
-				NetSendCmdParam1(CMD_QTOWNER, IDI_BROWNSUIT);
-				qt = TEXT_JERSEY8;
-				break;
-			}
-			if (quests[Q_JERSEY]._qvar1 != QV_INIT) {
-				qt = TEXT_JERSEY5;
-			} else if (!IsLvlVisited(DLV_CAVES1) && plr._pLevel < 15) {
-				switch (random_(0, 4)) {
-				case 0:
-					qt = TEXT_JERSEY9;
-					break;
-				case 1:
-					qt = TEXT_JERSEY10;
-					break;
-				case 2:
-					qt = TEXT_JERSEY11;
-					break;
-				default:
-					qt = TEXT_JERSEY12;
-					break;
-				}
-			} else {
-				quests[Q_JERSEY]._qvar1 = QV_JERSEY_BOMBGIVEN;
-				// quests[Q_JERSEY]._qmsg = TEXT_JERSEY4;
-				quests[Q_JERSEY]._qlog = TRUE;
-				qn = Q_JERSEY;
-				qt = TEXT_JERSEY4;
-				POS32 pos = DungeonToDunPos(TPOS_COWFARM);
-				SpawnQuestItemAt(IDI_RUNEBOMB, GetPosShifted(pos, DIR_SW), ICM_SEND_FLIP);
-			}
-			break;
-		case QUEST_DONE:
-			qt = TEXT_JERSEY1;
-			break;
-		default:
-			ASSUME_UNREACHABLE
-			break;
-		}
-		break;
-	case TOWN_GIRL:
-		if (quests[Q_GIRL]._qactive == QUEST_ACTIVE && PlrHasStorageItem(pnum, IDI_THEODORE, &i)) {
-			NetSendCmdParam1(CMD_QTOWNER, IDI_THEODORE);
-			qt = TEXT_GIRL4;
-		} else if (quests[Q_GIRL]._qactive != QUEST_DONE) {
-			if (quests[Q_GIRL]._qvar1 == QV_INIT) {
-				if (quests[Q_GIRL]._qvar2++ == 0) {
-					qt = TEXT_GIRL1;
-				} else {
-					qt = TEXT_GIRL2;
-					quests[Q_GIRL]._qactive = QUEST_ACTIVE;
-					quests[Q_GIRL]._qvar1 = QV_GIRL_TALK1;
-					quests[Q_GIRL]._qlog = TRUE;
-					// quests[Q_GIRL]._qmsg = TEXT_GIRL2;
-					qn = Q_GIRL;
-				}
-			} else {
-				qt = TEXT_GIRL3;
-			}
-		}
-		break;
-#endif
 	case TOWN_COW:
 		CowSFX(tw, pnum);
 		return;
