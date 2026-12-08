@@ -81,7 +81,7 @@ static void InitMonAnim(MonsterStruct* mon, const BYTE* anim)
 	// assert(mon->_mAnimData == NULL);
 	mon->_mAnimData = anim;                                    // TNR_ANIM_DATA
 	mon->_mAnimLen = LOAD_LE32(anim);                          // TNR_ANIM_LEN
-	mon->_mAnimWidth = CelClippedWidth(anim);                  // TNR_ANIM_WIDTH
+	mon->_mAnimWidth = Cl2Width(anim);                         // TNR_ANIM_WIDTH
 	mon->_mAnimXOffset = (mon->_mAnimWidth - TILE_WIDTH) >> 1; // TNR_ANIM_X_OFFSET
 	mon->_mAnimCnt = 0;                                        // TNR_ANIM_CNT
 }
@@ -164,7 +164,7 @@ static void InitSmith()
 {
 	InitTownerInfo(numtowners, "Griswold the Blacksmith", TOWN_SMITH, TPOS_SMITH, 7);
 	InitTownerTalk(numtowners, STORE_SMITH, TEXT_SMITH1);
-	InitTownerAnim(numtowners, "Towners\\Smith\\SmithN.CEL");
+	InitTownerAnim(numtowners, "Towners\\Smith.CL2");
 	numtowners++;
 }
 
@@ -172,14 +172,14 @@ static void InitTavern()
 {
 	InitTownerInfo(numtowners, "Ogden the Tavern owner", TOWN_TAVERN, TPOS_TAVERN, 7);
 	InitTownerTalk(numtowners, STORE_TAVERN, TEXT_TAVERN1);
-	InitTownerAnim(numtowners, "Towners\\TwnF\\TwnFN.CEL");
+	InitTownerAnim(numtowners, "Towners\\Tavern.CL2");
 	numtowners++;
 }
 
 static void InitDeadguy()
 {
 	InitTownerInfo(numtowners, "Wounded Townsman", TOWN_DEADGUY, 14 + DBORDERX, 22 + DBORDERY, 1);
-	InitTownerAnim(numtowners, "Towners\\Butch\\Deadguy.CEL");
+	InitTownerAnim(numtowners, "Towners\\Deadguy.CL2");
 	numtowners++;
 }
 
@@ -187,7 +187,7 @@ static void InitWitch()
 {
 	InitTownerInfo(numtowners, "Adria the Witch", TOWN_WITCH, 70 + DBORDERX, 10 + DBORDERY, 3);
 	InitTownerTalk(numtowners, STORE_WITCH, TEXT_WITCH1);
-	InitTownerAnim(numtowners, "Towners\\TownWmn1\\Witch.CEL");
+	InitTownerAnim(numtowners, "Towners\\Witch.CL2");
 	numtowners++;
 }
 
@@ -195,7 +195,7 @@ static void InitBarmaid()
 {
 	InitTownerInfo(numtowners, "Gillian the Barmaid", TOWN_BARMAID, 33 + DBORDERX, 56 + DBORDERY, 3);
 	InitTownerTalk(numtowners, STORE_BARMAID, TEXT_BARMAID1);
-	InitTownerAnim(numtowners, "Towners\\TownWmn1\\WmnN.CEL");
+	InitTownerAnim(numtowners, "Towners\\Barmaid.CL2");
 	numtowners++;
 }
 
@@ -203,7 +203,7 @@ static void InitPegboy()
 {
 	InitTownerInfo(numtowners, "Wirt the Peg-legged boy", TOWN_PEGBOY, 1 + DBORDERX, 43 + DBORDERY, 3);
 	InitTownerTalk(numtowners, STORE_PEGBOY, TEXT_PEGBOY1);
-	InitTownerAnim(numtowners, "Towners\\TownBoy\\PegKid1.CEL");
+	InitTownerAnim(numtowners, "Towners\\PegBoy.CL2");
 	numtowners++;
 }
 
@@ -211,7 +211,7 @@ static void InitHealer()
 {
 	InitTownerInfo(numtowners, "Pepin the Healer", TOWN_HEALER, TPOS_HEALER, 7);
 	InitTownerTalk(numtowners, STORE_HEALER, TEXT_HEALER1);
-	InitTownerAnim(numtowners, "Towners\\Healer\\Healer.CEL");
+	InitTownerAnim(numtowners, "Towners\\Healer.CL2");
 	numtowners++;
 }
 
@@ -219,7 +219,7 @@ static void InitStory()
 {
 	InitTownerInfo(numtowners, "Cain the Elder", TOWN_STORY, 52 + DBORDERX, 61 + DBORDERY, 7);
 	InitTownerTalk(numtowners, STORE_STORY, TEXT_STORY1);
-	InitTownerAnim(numtowners, "Towners\\Strytell\\Strytell.CEL");
+	InitTownerAnim(numtowners, "Towners\\Story.CL2");
 	numtowners++;
 }
 
@@ -227,7 +227,7 @@ static void InitDrunk()
 {
 	InitTownerInfo(numtowners, "Farnham the Drunk", TOWN_DRUNK, 61 + DBORDERX, 74 + DBORDERY, 3);
 	InitTownerTalk(numtowners, STORE_DRUNK, TEXT_DRUNK1);
-	InitTownerAnim(numtowners, "Towners\\Drunk\\TwnDrunk.CEL");
+	InitTownerAnim(numtowners, "Towners\\Drunk.CL2");
 	numtowners++;
 }
 
@@ -235,7 +235,7 @@ static void InitPriest()
 {
 	InitTownerInfo(numtowners, "Tremain the Priest", TOWN_PRIEST, 63 + DBORDERX, 69 + DBORDERY, 3);
 	InitTownerTalk(numtowners, STORE_PRIEST, TEXT_PRIEST1);
-	InitTownerAnim(numtowners, "Towners\\Priest\\Priest8.CEL");
+	InitTownerAnim(numtowners, "Towners\\Priest.CL2");
 	numtowners++;
 }
 
@@ -252,7 +252,7 @@ static void InitCows()
 	int x, y;
 
 	assert(pCowCels == NULL);
-	pCowCels = LoadFileInMem("Towners\\Animals\\Cow.CEL");
+	pCowCels = LoadFileInMem("Towners\\Cow.CL2");
 	LoadFrameGroups(pCowCels, cowAnims);
 	CelMetaInfo mi;
 	LoadCelGroupMetaInfo(pCowCels, mi);

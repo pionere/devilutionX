@@ -358,7 +358,7 @@ void SceneCursor()
 			dst = &curport;
 			break;
 		case SCT_TOWNER:
-			if (!CelClippedPixelAt(dx, dy, monsters[mi]._mAnimWidth, monsters[mi]._mAnimData, monsters[mi]._mAnimFrame)) {
+			if (!Cl2PixelAt(dx, dy, monsters[mi]._mAnimWidth, monsters[mi]._mAnimData, monsters[mi]._mAnimFrame)) {
 				continue;
 			}
 			selFlag = 8;
@@ -939,9 +939,9 @@ static void DrawSceneTowner(const SceneEntry &entry)
 	nWidth = tw->_mAnimWidth;
 	tx -= nWidth / 2u;
 	if (tnum == pcursmonst) {
-		CelClippedDrawOutline(PAL16_BEIGE + 6, tx, ty, pCelBuff, nCel, nWidth);
+		Cl2DrawOutline(PAL16_BEIGE + 6, tx, ty, pCelBuff, nCel, nWidth);
 	}
-	CelClippedDrawLightTbl(tx, ty, pCelBuff, nCel, nWidth, 0);
+	Cl2DrawLightTbl(tx, ty, pCelBuff, nCel, nWidth, 0);
 }
 
 /**
