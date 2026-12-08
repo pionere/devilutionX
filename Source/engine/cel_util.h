@@ -48,15 +48,15 @@ const BYTE* CelGetFrameClippedAt(const BYTE* pCelBuff, int nCel, int block, int*
 CelImageBuf* CelLoadImage(const char* name, uint32_t nWidth);
 
 /*
- * @brief Retrive the offsets of the metainfo in a .CEL asset
- * @param pCelBuff pointer to CEL-frame offsets and data
+ * @brief Retrive the offsets of the metainfo in a non groupped .CEL or .CL2 asset
+ * @param pCelBuff pointer to CEL or CL2-frame offsets and data
  * @param mi Will be set to the offsets of the metainfo
  */
 void LoadCelMetaInfo(const BYTE* pCelBuff, CelMetaInfo &mi);
 
 /*
- * @brief Retrive the offsets of the metainfo in a .CEL asset
- * @param pCelBuff pointer to groupped CEL-frames offsets and data
+ * @brief Retrive the offsets of the metainfo in a groupped .CEL or CL2 asset
+ * @param pCelBuff pointer to groupped CEL or CL2-frames offsets and data
  * @param mi Will be set to the offsets of the metainfo
  */
 void LoadCelGroupMetaInfo(const BYTE* pCelBuff, CelMetaInfo &mi);
