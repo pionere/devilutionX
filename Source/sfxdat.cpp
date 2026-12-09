@@ -37,12 +37,14 @@ const SFXData sfxdata[NUM_SFXS] = {
 /*IS_ARMRFKD*///   { sfx_MISC                  },
 /*IS_BARLFIRE*/    { sfx_MISC                  },
 /*IS_BARREL*/      { sfx_MISC                  },
+#ifdef HELLFIRE
 /*IS_POPPOP8*/     { sfx_MISC | sfx_HELLFIRE   },
 /*IS_POPPOP5*/     { sfx_MISC | sfx_HELLFIRE   },
 /*IS_POPPOP3*/     { sfx_MISC | sfx_HELLFIRE   },
 /*IS_POPPOP2*/     { sfx_MISC | sfx_HELLFIRE   },
 /*IS_CRCLOS*/      { sfx_MISC | sfx_HELLFIRE   },
 /*IS_CROPEN*/      { sfx_MISC | sfx_HELLFIRE   },
+#endif
 /*IS_BHIT*///      { sfx_MISC                  },
 /*IS_BHIT1*///     { sfx_MISC                  },
 /*IS_CHEST*/       { sfx_MISC                  },
@@ -863,6 +865,7 @@ const SFXData sfxdata[NUM_SFXS] = {
 /*PS_WARR100*///   { sfx_STREAM | sfx_WARRIOR  },
 /*PS_WARR101*///   { sfx_STREAM | sfx_WARRIOR  },
 /*PS_WARR102*///   { sfx_STREAM | sfx_WARRIOR  },
+#ifdef HELLFIRE
 /*PS_MONK1*/       { sfx_STREAM | sfx_MONK     },
 /*PS_MONK2*///     { sfx_STREAM | sfx_MONK     },
 /*PS_MONK3*///     { sfx_STREAM | sfx_MONK     },
@@ -966,6 +969,7 @@ const SFXData sfxdata[NUM_SFXS] = {
 /*PS_MONK100*///   { sfx_STREAM | sfx_MONK     },
 /*PS_MONK101*///   { sfx_STREAM | sfx_MONK     },
 /*PS_MONK102*///   { sfx_STREAM | sfx_MONK     },
+#endif
 /*PS_NAR1*/        { sfx_STREAM                },
 /*PS_NAR2*/        { sfx_STREAM                },
 /*PS_NAR3*/        { sfx_STREAM                },
@@ -996,6 +1000,7 @@ const SFXData sfxdata[NUM_SFXS] = {
 /*USFX_ZHAR1*/     { sfx_STREAM                },
 /*USFX_ZHAR2*/     { sfx_STREAM                },
 /*USFX_DIABLOD*/   { sfx_STREAM                },
+#ifdef HELLFIRE
 /*TSFX_FARMER1*/// { sfx_STREAM                },
 /*TSFX_FARMER2*/// { sfx_STREAM                },
 /*TSFX_FARMER2A*///{ sfx_STREAM                },
@@ -1045,6 +1050,7 @@ const SFXData sfxdata[NUM_SFXS] = {
 /*PS_NARATR9*/     { sfx_STREAM                },
 /*PS_NARATR4*/     { sfx_STREAM                },
 /*TSFX_TRADER1*/// { sfx_STREAM                },
+#endif
 	// clang-format on
 };
 
@@ -1069,12 +1075,14 @@ const SFXFileData sfxfiledata[NUM_SFXS] = {
 /*IS_ARMRFKD*///   { "Sfx\\Items\\Armrfkd.wav"     },
 /*IS_BARLFIRE*/    { "Sfx\\Items\\Barlfire.wav"    },
 /*IS_BARREL*/      { "Sfx\\Items\\Barrel.wav"      },
+#ifdef HELLFIRE
 /*IS_POPPOP8*/     { "Sfx\\Items\\PodPop8.wav"     },
 /*IS_POPPOP5*/     { "Sfx\\Items\\PodPop5.wav"     },
 /*IS_POPPOP3*/     { "Sfx\\Items\\UrnPop3.wav"     },
 /*IS_POPPOP2*/     { "Sfx\\Items\\UrnPop2.wav"     },
 /*IS_CRCLOS*/      { "Sfx\\Items\\Crclos.wav"      },
 /*IS_CROPEN*/      { "Sfx\\Items\\Cropen.wav"      },
+#endif
 /*IS_BHIT*///      { "Sfx\\Items\\Bhit.wav"        },
 /*IS_BHIT1*///     { "Sfx\\Items\\Bhit1.wav"       },
 /*IS_CHEST*/       { "Sfx\\Items\\Chest.wav"       },
@@ -1895,6 +1903,7 @@ const SFXFileData sfxfiledata[NUM_SFXS] = {
 /*PS_WARR100*///   { "Sfx\\Warrior\\Wario100.wav"  },
 /*PS_WARR101*///   { "Sfx\\Warrior\\Wario101.wav"  },
 /*PS_WARR102*///   { "Sfx\\Warrior\\Wario102.wav"  },
+#ifdef HELLFIRE
 /*PS_MONK1*/       { "Sfx\\Monk\\Monk01.wav"       },
 /*PS_MONK2*///     { "Sfx\\Misc\\blank.wav"        },
 /*PS_MONK3*///     { "Sfx\\Misc\\blank.wav"        },
@@ -1998,6 +2007,7 @@ const SFXFileData sfxfiledata[NUM_SFXS] = {
 /*PS_MONK100*///   { "Sfx\\Misc\\blank.wav"        },
 /*PS_MONK101*///   { "Sfx\\Misc\\blank.wav"        },
 /*PS_MONK102*///   { "Sfx\\Misc\\blank.wav"        },
+#endif
 /*PS_NAR1*/        { "Sfx\\Narrator\\Nar01.wav"    },
 /*PS_NAR2*/        { "Sfx\\Narrator\\Nar02.wav"    },
 /*PS_NAR3*/        { "Sfx\\Narrator\\Nar03.wav"    },
@@ -2028,6 +2038,7 @@ const SFXFileData sfxfiledata[NUM_SFXS] = {
 /*USFX_ZHAR1*/     { "Sfx\\Monsters\\Zhar01.wav"   },
 /*USFX_ZHAR2*/     { "Sfx\\Monsters\\Zhar02.wav"   },
 /*USFX_DIABLOD*/   { "Sfx\\Monsters\\DiabloD.wav"  },
+#ifdef HELLFIRE
 /*TSFX_FARMER1*/// { "Sfx\\Hellfire\\Farmer1.wav"  },
 /*TSFX_FARMER2*/// { "Sfx\\Hellfire\\Farmer2.wav"  },
 /*TSFX_FARMER2A*///{ "Sfx\\Hellfire\\Farmer2A.wav" },
@@ -2077,6 +2088,7 @@ const SFXFileData sfxfiledata[NUM_SFXS] = {
 /*PS_NARATR9*/     { "Sfx\\Hellfire\\Naratr9.wav"  },
 /*PS_NARATR4*/     { "Sfx\\Hellfire\\Naratr4.wav"  },
 /*TSFX_TRADER1*/// { "Sfx\\Hellfire\\TRADER1.wav"  },
+#endif
 	// clang-format on
 };
 

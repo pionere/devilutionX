@@ -979,12 +979,14 @@ typedef enum _sfx_id {
 	//IS_ARMRFKD,
 	IS_BARLFIRE,
 	IS_BARREL,
+#ifdef HELLFIRE
 	IS_POPPOP8,
 	IS_POPPOP5,
 	IS_POPPOP3,
 	IS_POPPOP2,
 	IS_CRCLOS,
 	IS_CROPEN,
+#endif
 	//IS_BHIT,
 	//IS_BHIT1,
 	IS_CHEST,
@@ -1805,6 +1807,7 @@ typedef enum _sfx_id {
 	//PS_WARR100,
 	//PS_WARR101,
 	//PS_WARR102,
+#ifdef HELLFIRE
 	PS_MONK1,
 	//PS_MONK2,
 	//PS_MONK3,
@@ -1908,6 +1911,7 @@ typedef enum _sfx_id {
 	//PS_MONK100,
 	//PS_MONK101,
 	//PS_MONK102,
+#endif
 	PS_NAR1,
 	PS_NAR2,
 	PS_NAR3,
@@ -1938,6 +1942,7 @@ typedef enum _sfx_id {
 	USFX_ZHAR1,
 	USFX_ZHAR2,
 	USFX_DIABLOD,
+#ifdef HELLFIRE
 	//TSFX_FARMER1,
 	//TSFX_FARMER2,
 	//TSFX_FARMER2A,
@@ -1987,6 +1992,7 @@ typedef enum _sfx_id {
 	PS_NARATR9,
 	PS_NARATR4,
 	//TSFX_TRADER1,
+#endif
 	NUM_SFXS,
 	SFX_NONE = -1,
 } _sfx_id;

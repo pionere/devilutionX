@@ -33,12 +33,14 @@ const SFXData sfxdata[61] = {
 /*IS_ARMRFKD*/// { sfx_MISC                  },
 /*IS_BARLFIRE*/  { sfx_MISC                  },
 /*IS_BARREL*/    { sfx_MISC                  },
+#ifdef HELLFIRE
 /*IS_POPPOP8*/   { sfx_MISC | sfx_HELLFIRE   },
 /*IS_POPPOP5*/   { sfx_MISC | sfx_HELLFIRE   },
 /*IS_POPPOP3*/   { sfx_MISC | sfx_HELLFIRE   },
 /*IS_POPPOP2*/   { sfx_MISC | sfx_HELLFIRE   },
 /*IS_CRCLOS*/    { sfx_MISC | sfx_HELLFIRE   },
 /*IS_CROPEN*/    { sfx_MISC | sfx_HELLFIRE   },
+#endif
 /*IS_BHIT*///    { sfx_MISC                  },
 /*IS_BHIT1*///   { sfx_MISC                  },
 /*IS_CHEST*/     { sfx_MISC                  },
@@ -118,12 +120,14 @@ const SFXFileData sfxfiledata[61] = {
 /*IS_ARMRFKD*/// { "Sfx\\Items\\Armrfkd.wav"  },
 /*IS_BARLFIRE*/  { "Sfx\\Items\\Barlfire.wav" },
 /*IS_BARREL*/    { "Sfx\\Items\\Barrel.wav"   },
+#ifdef HELLFIRE
 /*IS_POPPOP8*/   { "Sfx\\Items\\PodPop8.wav"  },
 /*IS_POPPOP5*/   { "Sfx\\Items\\PodPop5.wav"  },
 /*IS_POPPOP3*/   { "Sfx\\Items\\UrnPop3.wav"  },
 /*IS_POPPOP2*/   { "Sfx\\Items\\UrnPop2.wav"  },
 /*IS_CRCLOS*/    { "Sfx\\Items\\Crclos.wav"   },
 /*IS_CROPEN*/    { "Sfx\\Items\\Cropen.wav"   },
+#endif
 /*IS_BHIT*///    { "Sfx\\Items\\Bhit.wav"     },
 /*IS_BHIT1*///   { "Sfx\\Items\\Bhit1.wav"    },
 /*IS_CHEST*/     { "Sfx\\Items\\Chest.wav"    },
