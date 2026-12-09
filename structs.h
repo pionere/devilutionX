@@ -2224,7 +2224,6 @@ typedef struct SceneEntry {
 			int scCellIdxFrom;
 			int scCellIdxTo;
 		};
-		BYTE scPlrTrn;
 	};
 	unsigned scNext;
 } SceneEntry;
