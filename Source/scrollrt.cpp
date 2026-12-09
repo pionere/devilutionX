@@ -820,11 +820,18 @@ static void DrawSceneMonster(const SceneEntry &entry)
 	int my = entry.scPosy;
 	int mnum = entry.scIdx;
 	BYTE trans = entry.scTrans;
+	BYTE color = 0;
 	int nCel, nWidth;
 	const BYTE* pCelBuff;
-	// assert(entry.scIdx == SCT_MONSTER || entry.scIdx == SCT_DEAD_MONSTER);
 	// assert((unsigned)mnum < MAXMONSTERS);
 	const MonsterStruct* mon = &monsters[mnum];
+
+	switch (entry.scType) {
+	case SCT_MONSTER:      color = mnum == pcursmonst ? PAL16_RED + 9 : 0;        break;
+	case SCT_DEAD_MONSTER:/*color = /*mnum == pcursmonst ? PAL16_ORANGE + 9 : 0;*/break;
+	case SCT_TOWNER:       color = mnum == pcursmonst ? PAL16_BEIGE + 6 : 0;      break;
+	default: ASSUME_UNREACHABLE;
+	}
 
 	pCelBuff = mon->_mAnimData;
 	if (pCelBuff == NULL) {
@@ -849,8 +856,8 @@ static void DrawSceneMonster(const SceneEntry &entry)
 #endif
 	nWidth = mon->_mAnimWidth;
 	mx -= nWidth / 2u;
-	if (mnum == pcursmonst) {
-		Cl2DrawOutline(PAL16_RED + 9, mx, my, pCelBuff, nCel, nWidth);
+	if (color != 0) {
+		Cl2DrawOutline(color, mx, my, pCelBuff, nCel, nWidth);
 	}
 	Cl2DrawLightTbl(mx, my, pCelBuff, nCel, nWidth, trans);
 }
@@ -900,7 +907,7 @@ static void scene_addTowner(int mnum, int lightIdx, unsigned zorder, SceneEntry*
 
 	scene[numEntries].scType = SCT_TOWNER;
 	scene[numEntries].scLight = lightIdx;
-	scene[numEntries].scTrans = FALSE; // gbCelTransparencyActive;
+	scene[numEntries].scTrans = 0; // gbCelTransparencyActive;
 	scene[numEntries].scPosx = tw->_mpos.x;
 	scene[numEntries].scPosy = tw->_mpos.y;
 	scene[numEntries].scIdx = mnum;
@@ -914,34 +921,6 @@ static void scene_addTowner(int mnum, int lightIdx, unsigned zorder, SceneEntry*
 #ifdef DEBUG
 	assert(numEntries <= lengthof(scene));
 #endif
-}
-
-/**
- * @brief Render a towner sprite
- * @param entry the scene entry of the towner
- */
-static void DrawSceneTowner(const SceneEntry &entry)
-{
-	int tx = entry.scPosx;
-	int ty = entry.scPosy;
-	int tnum = entry.scIdx;
-	int nCel, nWidth;
-	const BYTE* pCelBuff;
-	// assert(entry.scIdx == SCT_TOWNER);
-	// assert((unsigned)tnum < numtowners);
-	const MonsterStruct* tw = &monsters[tnum];
-
-	pCelBuff = tw->_mAnimData;
-	if (pCelBuff == NULL) {
-		dev_fatal("Draw Towner \"%s\": NULL Cel Buffer", tw->_mName);
-	}
-	nCel = tw->_mAnimFrame;
-	nWidth = tw->_mAnimWidth;
-	tx -= nWidth / 2u;
-	if (tnum == pcursmonst) {
-		Cl2DrawOutline(PAL16_BEIGE + 6, tx, ty, pCelBuff, nCel, nWidth);
-	}
-	Cl2DrawLightTbl(tx, ty, pCelBuff, nCel, nWidth, 0);
 }
 
 /**
@@ -2134,7 +2113,7 @@ static void DrawScene()
 		case SCT_ITEM:         DrawSceneItem(*entry);        break; // light
 		case SCT_OBJECT:       DrawSceneObject(*entry);      break; // light
 		case SCT_MISSILE:      DrawSceneMissile(*entry);     break;
-		case SCT_TOWNER:       DrawSceneTowner(*entry);      break;
+		case SCT_TOWNER:
 		case SCT_MONSTER:
 		case SCT_DEAD_MONSTER: DrawSceneMonster(*entry);     break;
 		case SCT_PLAYER:
