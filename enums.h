@@ -2005,7 +2005,7 @@ typedef enum sfx_flag {
 	sfx_ROGUE    = 0x10,
 	sfx_WARRIOR  = 0x20,
 	sfx_SORCERER = 0x40,
-	sfx_HELLFIRE = 0x80,
+	//sfx_HELLFIRE = 0x80,
 } sfx_flag;
 
 typedef enum sfx_set {

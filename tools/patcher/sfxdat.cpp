@@ -34,12 +34,12 @@ const SFXData sfxdata[61] = {
 /*IS_BARLFIRE*/  { sfx_MISC                  },
 /*IS_BARREL*/    { sfx_MISC                  },
 #ifdef HELLFIRE
-/*IS_POPPOP8*/   { sfx_MISC | sfx_HELLFIRE   },
-/*IS_POPPOP5*/   { sfx_MISC | sfx_HELLFIRE   },
-/*IS_POPPOP3*/   { sfx_MISC | sfx_HELLFIRE   },
-/*IS_POPPOP2*/   { sfx_MISC | sfx_HELLFIRE   },
-/*IS_CRCLOS*/    { sfx_MISC | sfx_HELLFIRE   },
-/*IS_CROPEN*/    { sfx_MISC | sfx_HELLFIRE   },
+/*IS_POPPOP8*/   { sfx_MISC                  },
+/*IS_POPPOP5*/   { sfx_MISC                  },
+/*IS_POPPOP3*/   { sfx_MISC                  },
+/*IS_POPPOP2*/   { sfx_MISC                  },
+/*IS_CRCLOS*/    { sfx_MISC                  },
+/*IS_CROPEN*/    { sfx_MISC                  },
 #endif
 /*IS_BHIT*///    { sfx_MISC                  },
 /*IS_BHIT1*///   { sfx_MISC                  },

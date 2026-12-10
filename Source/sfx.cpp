@@ -263,11 +263,7 @@ static void priv_sound_init(BYTE bLoadMask)
 
 void InitGameSFX()
 {
-#ifdef HELLFIRE
-	BYTE mask = sfx_MISC | sfx_HELLFIRE;
-#else
 	BYTE mask = sfx_MISC;
-#endif
 	if (IsLocalGame) {
 		mask |= sgSFXSets[SFXS_MASK][myplr._pClass];
 	} else {
