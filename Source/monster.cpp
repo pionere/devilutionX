@@ -808,6 +808,8 @@ static void PlaceGroup(int mtidx, int num, int leaderf, int leader)
 					monsters[mnum]._mleader = leader;
 					monsters[mnum]._mleaderflag = MLEADER_PRESENT;
 					monsters[mnum]._mAI = monsters[leader]._mAI;
+					if (monsters[mnum]._mAI.aiType != AI_GARG)
+						monsters[mnum]._mFlags &= ~MFLAG_GARG_STONE;
 				}
 			}
 			placed++;
@@ -870,6 +872,8 @@ static unsigned InitUniqueMonster(int mnum, int uniqindex)
 	mon->_mmaxhp = uniqm->mmaxhp;
 
 	mon->_mAI = uniqm->mAI;
+	if (mon->_mAI.aiType != AI_GARG)
+		mon->_mFlags &= ~MFLAG_GARG_STONE;
 	mon->_mMinDamage = uniqm->mMinDamage;
 	mon->_mMaxDamage = uniqm->mMaxDamage;
 	mon->_mMinDamage2 = uniqm->mMinDamage2;
@@ -2938,6 +2942,9 @@ static void GroupUnity(int mnum)
 				leader->_mlasty = mon->_mlasty; // BUGFIX: use _mlasty instead of _my (fixed)
 				leader->_msquelch = mon->_msquelch - 1;
 			}
+			if (leader->_mFlags & MFLAG_GARG_STONE) {
+				leader->_mFlags &= ~(MFLAG_LOCK_ANIMATION | MFLAG_GARG_STONE);
+			}
 		}
 	}
 	// update squelch value + enemy location of the pack monsters
@@ -2950,6 +2957,9 @@ static void GroupUnity(int mnum)
 					bmon->_mlastx = mon->_mlastx; // BUGFIX: use _mlastx instead of _mx (fixed)
 					bmon->_mlasty = mon->_mlasty; // BUGFIX: use _mlasty instead of _my (fixed)
 					bmon->_msquelch = mon->_msquelch - 1;
+				}
+				if (bmon->_mFlags & MFLAG_GARG_STONE) {
+					bmon->_mFlags &= ~(MFLAG_LOCK_ANIMATION | MFLAG_GARG_STONE);
 				}
 			}
 		}
@@ -3819,12 +3829,8 @@ void MAI_Garg(int mnum)
 	if (mon->_mFlags & MFLAG_GARG_STONE) {
 		if (mon->_mmode != MM_SPSTAND) {
 			// assert(mon->_mmode != MM_STONE);
-			if (mon->_mleaderflag == MLEADER_NONE) {
-				MonStartSpStand(mnum, mon->_mdir);
-				mon->_mFlags |= MFLAG_LOCK_ANIMATION;
-			} else {
-				mon->_mFlags &= ~MFLAG_GARG_STONE;
-			}
+			MonStartSpStand(mnum, mon->_mdir);
+			mon->_mFlags |= MFLAG_LOCK_ANIMATION;
 		}
 		if (MON_HAS_ENEMY) {
 			MonEnemyInfo(mnum, nmInfo);
