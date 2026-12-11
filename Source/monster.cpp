@@ -1866,18 +1866,18 @@ static void MonStartWalk(int mnum, int dir)
 	xvel = offset_x[dir] * vel;
 	yvel = offset_y[dir] * vel;
 
-	mon->_mmode = MM_WALK;
 	mon->_mVar6 = mon->_mVar4 = xvel; // WALK_XVEL_MAX, WALK_XVEL : velocity of the monster in the X-direction
 	mon->_mVar7 = mon->_mVar5 = yvel; // WALK_YVEL_MAX, WALK_YVEL : velocity of the monster in the Y-direction
 	//mon->_mVar8 = 0;                // Value used to measure progress for moving from one tile to another
+	mon->_mmode = MM_WALK;
 
 	mx = mon->_mx;
 	my = mon->_my;
 	assert(dMonster[mx][my] == mnum + 1);
 	mx += offset_x[dir];
 	my += offset_y[dir];
-	mon->_mx = mx;
-	mon->_my = my;
+	mon->_mx = mx; // the Monster's x-coordinate after the movement
+	mon->_my = my; // the Monster's y-coordinate after the movement
 	dMonster[mx][my] = mnum + 1;
 }
 

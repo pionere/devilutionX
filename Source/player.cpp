@@ -1080,20 +1080,23 @@ static void PlrChangeOffset(int pnum)
 static void PlrStartWalk(int pnum, int dir)
 {
 	int vel, xvel, yvel, px, py;
-
 	static_assert(TILE_WIDTH / TILE_HEIGHT == 2, "StartWalk relies on fix width/height ratio of the floor-tile.");
 	assert(PLR_WALK_ANIMLEN < lengthof(MWVel));
 	assert(PLR_WALK_ANIMLEN == 8); // StartWalk relies on fix walk-animation length to calculate the x/y velocity
-	assert(PlrAnimFrameLens[PA_WALK] == 1);
+	// assert(plr._pAnimFrameLen == 1);
 	vel = MWVel[PLR_WALK_ANIMLEN - (plr._pIWalkSpeed == 0 ? 0 : (1 + plr._pIWalkSpeed)) - 1];
 
 	xvel = offset_x[dir] * vel;
 	yvel = offset_y[dir] * vel;
 
-	plr._pmode = PM_WALK;
+	// make the first step (to keep it in sync with MonStartWalk)
+	plr._ppos.x += xvel;
+	plr._ppos.y += yvel;
+
 	plr._pVar6 = plr._pVar4 = xvel; // WALK_XVEL_MAX, WALK_XVEL : velocity of the player in the X-direction
 	plr._pVar7 = plr._pVar5 = yvel; // WALK_YVEL_MAX, WALK_YVEL : velocity of the player in the Y-direction
 	plr._pVar8 = 0;                 // WALK_TICK : speed helper
+	plr._pmode = PM_WALK;
 
 	px = plr._px;
 	py = plr._py;
@@ -1107,13 +1110,13 @@ static void PlrStartWalk(int pnum, int dir)
 
 static void PlrWalkDir(int pnum, int dir)
 {
-	PlrStartWalk(pnum, dir);
-
 	if (!(plr._pGFXLoad & PGF_WALK)) {
 		LoadPlrGFX(pnum, PGF_WALK);
 	}
 
 	NewPlrAnim(pnum, PGX_WALK, dir);
+
+	PlrStartWalk(pnum, dir);
 
 	UpdateScrollInfo(pnum);
 }
