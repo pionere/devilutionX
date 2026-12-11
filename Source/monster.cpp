@@ -247,8 +247,8 @@ static void InitMonsterGFX(int midx)
 		InitMonsterTRN(monAnims, monsterdata[mtype].mTransFile);
 	//}
 
-	cmon->cmWidth = Cl2Width(monAnims[0].maAnimData[0]);
-	// cmon->cmXOffset = (cmon->cmWidth - TILE_WIDTH) >> 1;
+	cmon->cmAnimWidth = Cl2Width(monAnims[0].maAnimData[0]);
+	// cmon->cmXOffset = (cmon->cmAnimWidth - TILE_WIDTH) >> 1;
 }
 
 static void InitMonsterMis(int type, const MonsterAI ai)
@@ -590,7 +590,7 @@ static void InitMonster(int mnum, int dir, int mtidx, POS32 pos)
 	mon->_mMagicRes = cmon->cmMagicRes;
 	mon->_mAlign_1 = cmon->cmAlign_1;
 	mon->_mExp = cmon->cmExp;
-	mon->_mAnimWidth = cmon->cmWidth;
+	mon->_mAnimWidth = cmon->cmAnimWidth;
 	mon->_mAnimXOffset = cmon->cmXOffset;
 	mon->_mAFNum = cmon->cmAFNum;
 	mon->_mAFNum2 = cmon->cmAFNum2;
@@ -614,7 +614,7 @@ static void InitMonster(int mnum, int dir, int mtidx, POS32 pos)
 	static_assert(offsetof(MonsterStruct, _mEvasion) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmEvasion) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XVII.");
 	static_assert(offsetof(MonsterStruct, _mMagicRes) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmMagicRes) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XVIII.");
 	static_assert(offsetof(MonsterStruct, _mExp) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmExp) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XX.");
-	static_assert(offsetof(MonsterStruct, _mAnimWidth) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmWidth) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XXII.");
+	static_assert(offsetof(MonsterStruct, _mAnimWidth) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmAnimWidth) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XXII.");
 	// static_assert(offsetof(MonsterStruct, _mAnimXOffset) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmXOffset) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XXIII.");
 	static_assert(offsetof(MonsterStruct, _mAFNum) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmAFNum) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XXIV.");
 	static_assert(offsetof(MonsterStruct, _mAFNum2) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmAFNum2) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XXV.");
@@ -4972,7 +4972,7 @@ void SyncMonsterAnim(int mnum)
 	}
 	mmdata = &mapMonTypes[mon->_mMTidx];
 	mon->_mType = mmdata->cmType;
-	mon->_mAnimWidth = mmdata->cmWidth;
+	mon->_mAnimWidth = mmdata->cmAnimWidth;
 	// mon->_mAnimXOffset = mmdata->cmXOffset;
 	mon->_mAFNum = mmdata->cmAFNum;
 	mon->_mAFNum2 = mmdata->cmAFNum2;

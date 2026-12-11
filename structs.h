@@ -713,7 +713,7 @@ typedef struct MapMonData {
 	int cmEvasion;       // evasion: used against magic-projectile
 	unsigned cmMagicRes; // resistances of the monster (_monster_resistance)
 	unsigned cmExp;
-	int cmWidth;
+	int cmAnimWidth;
 	int cmAnimXOffset; // unused
 	BYTE cmAFNum;
 	BYTE cmAFNum2;
