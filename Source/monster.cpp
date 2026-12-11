@@ -2400,7 +2400,8 @@ static bool MonDoWalk(int mnum)
 	MonChangeOffset(mnum);
 
 	mon = &monsters[mnum];
-	if (mon->_mAnimFrame == mon->_mAnimLen) {
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
 		// MonStartStand(mnum);
 		RemoveMonFromMap(mnum);
 		mon->_mx = (unsigned)mon->_mpos.x / DUN_WIDTH;
@@ -2563,22 +2564,23 @@ static bool MonDoAttack(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mAnimFrame == mon->_mAFNum) {
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mAnimFrame == mon->_mAFNum/*&& mon->_mAnimCnt == 0*/) {
 		MonTryH2HHit(mnum, MOH_NORMAL);
 		if (mon->_mAI.aiType != AI_SNAKE)
 			PlayMonSfx(mnum, MS_ATTACK);
-	} else if (mon->_mFileNum == MOFILE_MAGMA && mon->_mAnimFrame == 9) {
+	} else if (mon->_mFileNum == MOFILE_MAGMA && mon->_mAnimFrame == 9/*&& mon->_mAnimCnt == 0*/) {
 		// mon->_mType >= MT_NMAGMA && mon->_mType <= MT_WMAGMA
 		MonTryH2HHit(mnum, MOH_QUICK);
 		PlayMonSfx(mnum, MS_ATTACK);
-	} else if (mon->_mFileNum == MOFILE_THIN && mon->_mAnimFrame == 13) {
+	} else if (mon->_mFileNum == MOFILE_THIN && mon->_mAnimFrame == 13/*&& mon->_mAnimCnt == 0*/) {
 		// mon->_mType >= MT_RTHIN && mon->_mType <= MT_GTHIN
 		MonTryH2HHit(mnum, MOH_HEAVY);
 		PlayMonSfx(mnum, MS_ATTACK);
-	} else if (mon->_mFileNum == MOFILE_SNAKE && mon->_mAnimFrame == 1)
+	} else if (mon->_mFileNum == MOFILE_SNAKE && mon->_mAnimFrame == 1/*&& mon->_mAnimCnt == 0*/)
 		PlayMonSfx(mnum, MS_ATTACK);
 
-	if (mon->_mAnimFrame == mon->_mAnimLen) {
+	if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
 		StartStand(mnum);
 		return true;
 	}
@@ -2591,13 +2593,14 @@ static bool MonDoRAttack(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mAnimFrame == mon->_mAFNum) {
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mAnimFrame == mon->_mAFNum/*&& mon->_mAnimCnt == 0*/) {
 		const POS32 dp = { mon->_mVar4, mon->_mVar5 }; // RATTACK_TARGET_X, RATTACK_TARGET_Y
 		AddMissile(mon->_mpos, dp, mon->_mdir, mon->_mVar1, MST_MONSTER, mnum, 0); // RATTACK_SKILL
 		PlayMonSfx(mnum, MS_ATTACK);
 	}
 
-	if (mon->_mAnimFrame == mon->_mAnimLen) {
+	if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
 		StartStand(mnum);
 		return true;
 	}
@@ -2625,8 +2628,8 @@ static bool MonDoRSpAttack(int mnum)
 			}
 		}
 	}
-
-	if (mon->_mAnimFrame == mon->_mAnimLen) {
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
 		StartStand(mnum);
 		return true;
 	}
@@ -2639,10 +2642,11 @@ static bool MonDoSpAttack(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mAnimFrame == mon->_mAFNum2)
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mAnimFrame == mon->_mAFNum2/*&& mon->_mAnimCnt == 0*/)
 		MonTryH2HHit(mnum, MOH_SPECIAL);
 
-	if (mon->_mAnimFrame == mon->_mAnimLen) {
+	if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
 		StartStand(mnum);
 		return true;
 	}
@@ -2655,9 +2659,9 @@ static bool MonDoFadein(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mVar8 != mon->_mAnimFrame) // FADE_END
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mVar8 != mon->_mAnimFrame/*|| mon->_mAnimCnt != mon->_mAnimFrameLen - 1*/) // FADE_END
 		return false;
-
 	mon->_mFlags &= ~MFLAG_REV_ANIMATION;
 	// assert(mon->_mlid == NO_LIGHT);
 	//if (mon->_mlid != NO_LIGHT) { // && !(mon->_mFlags & MFLAG_HIDDEN)) {
@@ -2673,9 +2677,9 @@ static bool MonDoFadeout(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mVar8 != mon->_mAnimFrame) // FADE_END
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mVar8 != mon->_mAnimFrame/*|| mon->_mAnimCnt != mon->_mAnimFrameLen - 1*/) // FADE_END
 		return false;
-
 	mon->_mFlags &= ~MFLAG_REV_ANIMATION;
 	//if (mon->_mType < MT_INCIN || mon->_mType > MT_HELLBURN) {
 		mon->_mFlags |= MFLAG_HIDDEN;
@@ -2697,7 +2701,8 @@ static bool MonDoHeal(int mnum)
 		return false;
 	}*/
 
-	if (mon->_mAnimFrame == 1) {
+	if (mon->_mAnimFrame == 1/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
+		// assert(mon->_mAnimFrameLen == 1);
 		mon->_mFlags &= ~MFLAG_REV_ANIMATION;
 		if (mon->_mVar1 + mon->_mhitpoints < mon->_mmaxhp) { // HEAL_SPEED
 			mon->_mhitpoints = mon->_mVar1 + mon->_mhitpoints;
@@ -2727,7 +2732,8 @@ static bool MonDoTalk(int mnum)
 
 static bool MonDoGotHit(int mnum)
 {
-	if (monsters[mnum]._mAnimFrame == monsters[mnum]._mAnimLen) {
+	// assert(mon->_mAnimFrameLen == 1);
+	if (monsters[mnum]._mAnimFrame == monsters[mnum]._mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
 		StartStand(mnum);
 		return true;
 	}
@@ -2788,7 +2794,8 @@ static bool MonDoDeath(int mnum)
 		}
 		if (--mon->_mVar1 == 0) // DIABLO_TICK
 			PrepDoEnding();
-	} else if (mon->_mAnimFrame == mon->_mAnimLen) {
+	} else if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
+		// assert(mon->_mAnimFrameLen == 1); ! not true for many (hellfire) monsters, but it does not matter because the last frame is the dead 'animation'
 		// TODO: RemoveMonFromGame ?
 		mon->_mAnimCnt = -1;
 		// reset squelch value to simplify MonFallenFear, sync_all_monsters and LevelDeltaExport
@@ -2806,10 +2813,11 @@ static bool MonDoSpStand(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mAnimFrame == mon->_mAFNum2)
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mAnimFrame == mon->_mAFNum2/*&& mon->_mAnimCnt == 0*/)
 		PlayMonSfx(mnum, MS_SPECIAL);
 
-	if (mon->_mAnimFrame == mon->_mAnimLen) {
+	if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
 		StartStand(mnum);
 		return true;
 	}

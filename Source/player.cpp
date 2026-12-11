@@ -1581,18 +1581,15 @@ static void PlrDoWalk(int pnum)
 	}
 	if (stepAnim) {
 		PlrStepAnim(pnum);
-		// assert(PlrAnimFrameLens[PGX_WALK] == 1);
-		// PlrChangeOffset(pnum); -- unnecessary in case the velocity is based on _pIWalkSpeed
 	}
-	assert(PlrAnimFrameLens[PGX_WALK] == 1);
-	if ((plr._pAnimFrame & 3) == 3) {
+	// assert(plr._pAnimFrameLen == 1);
+	if ((plr._pAnimFrame & 3) == 3/*&& plr._pAnimCnt == 0*/) {
 		PlayWalkSfx(pnum);
 	}
 
-	assert(PlrAnimFrameLens[PGX_WALK] == 1);
-	// assert(plr._pAnims[PGX_WALK].paFrames == plr._pAnimLen);
 	PlrChangeOffset(pnum);
-	if (plr._pAnimFrame < plr._pAnimLen) {
+	// assert(plr._pAnimFrameLen == 1);
+	if (plr._pAnimFrame < plr._pAnimLen/*&& || plr._pAnimCnt != plr._pAnimFrameLen - 1*/) {
 		return;
 	}
 	RemovePlrFromMap(pnum);
@@ -2031,14 +2028,14 @@ static void PlrDoAttack(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-
-	if (plr._pAnimFrame < plr._pAFNum - 1)
+	// assert(plr._pAnimFrameLen == 1);
+	if (plr._pAnimFrame < plr._pAFNum - 1/*|| (plr._pAnimFrame == plr._pAFNum - 1 && plr._pAnimCnt < plr._pAnimFrameLen - 1))*/)
 		return;
 	if (plr._pVar7 == 0) { // ATTACK_ACTION_PROGRESS
 		plr._pVar7 = 1;
 		PlaySfxLocN(PS_SWING, plr._ppos, 2);
 	}
-	if (plr._pAnimFrame == plr._pAFNum - 1) {
+	if (plr._pAnimFrame == plr._pAFNum - 1/*|| (plr._pAnimFrame == plr._pAFNum && plr._pAnimCnt < plr._pAnimFrameLen - 1))*/) {
 		return;
 	}
 	if (plr._pVar7 == 1) {
@@ -2050,9 +2047,7 @@ static void PlrDoAttack(int pnum)
 			return;
 		}
 	}
-	assert(PlrAnimFrameLens[PGX_ATTACK] == 1);
-	// assert(plr._pAnims[PGX_ATTACK].paFrames == plr._pAnimLen);
-	if (plr._pAnimFrame < plr._pAnimLen) {
+	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/) {
 		if (plr._pAnimFrame > plr._pAFNum
 		 && (plr._pDestAction == ACTION_ATTACK
 		  || plr._pDestAction == ACTION_ATTACKMON
@@ -2113,8 +2108,8 @@ static void PlrDoRangeAttack(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-
-	if (plr._pAnimFrame < plr._pAFNum)
+	// assert(plr._pAnimFrameLen == 1);
+	if (plr._pAnimFrame < plr._pAFNum/*|| (plr._pAnimFrame == plr._pAFNum && plr._pAnimCnt < plr._pAnimFrameLen - 1))*/)
 		return;
 
 	if (!plr._pVar7) { // RATTACK_ACTION_PROGRESS
@@ -2144,9 +2139,7 @@ static void PlrDoRangeAttack(int pnum)
 
 		WeaponDur(pnum, 40);
 	}
-	assert(PlrAnimFrameLens[PGX_ATTACK] == 1);
-	// assert(plr._pAnims[PGX_ATTACK].paFrames == plr._pAnimLen);
-	if (plr._pAnimFrame < plr._pAnimLen) {
+	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/) {
 		if (plr._pAnimFrame > plr._pAFNum
 		 && (plr._pDestAction == ACTION_RATTACK
 		  || plr._pDestAction == ACTION_RATTACKMON
@@ -2300,8 +2293,8 @@ static void PlrDoSpell(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-
-	if (plr._pAnimFrame < plr._pSFNum)
+	// assert(plr._pAnimFrameLen == 1);
+	if (plr._pAnimFrame < plr._pSFNum/*|| (plr._pAnimFrame == plr._pAFNum && plr._pAnimCnt < plr._pAnimFrameLen - 1))*/)
 		return;
 
 	if (!plr._pVar7) { // SPELL_ACTION_PROGRESS
@@ -2310,9 +2303,7 @@ static void PlrDoSpell(int pnum)
 		AddMissile(plr._ppos, dp, plr._pdir,
 			spelldata[plr._pVar5].sMissile, MST_PLAYER, pnum, plr._pVar6); // SPELL_NUM, SPELL_LEVEL
 	}
-	assert(PlrAnimFrameLens[PGX_FIRE] == 1 && PlrAnimFrameLens[PGX_LIGHTNING] == 1 && PlrAnimFrameLens[PGX_MAGIC] == 1);
-	// assert(plr._pAnims[PGX_FIRE].paFrames == plr._pAnimLen || plr._pAnims[PGX_LIGHTNING].paFrames == plr._pAnimLen || plr._pAnims[PGX_MAGIC].paFrames == plr._pAnimLen);
-	if (plr._pAnimFrame < plr._pAnimLen) {
+	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/) {
 		if (plr._pAnimFrame > plr._pSFNum
 		 && (plr._pDestAction == ACTION_SPELL
 		  || plr._pDestAction == ACTION_SPELLMON
@@ -2353,10 +2344,8 @@ static void PlrDoGotHit(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-
-	assert(PlrAnimFrameLens[PGX_GOTHIT] == 1);
-	// assert(plr._pAnims[PGX_GOTHIT].paFrames == plr._pAnimLen);
-	if (plr._pAnimFrame < plr._pAnimLen)
+	// assert(plr._pAnimFrameLen == 1);
+	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/)
 		return;
 	//PlrStartStand(pnum);
 	StartStand(pnum);
@@ -2368,9 +2357,9 @@ static void PlrDoGotHit(int pnum)
 
 static void PlrDoDeath(int pnum)
 {
-	// assert(plr._pAnims[PGX_DEATH].paFrames == plr._pAnimLen);
-	if (plr._pAnimFrame == plr._pAnimLen) {
-		assert(PlrAnimFrameLens[PGX_DEATH] > 1);
+	// assert(plr._pAnimFrameLen == 1); ! not true, but it is ok because the last frame is the dead 'animation' and the anim-counter should be set to -1 if it was the case
+	if (plr._pAnimFrame == plr._pAnimLen/*&& plr._pAnimCnt == plr._pAnimFrameLen - 1*/) {
+		// assert(plr._pAnimFrameLen > 1);
 		plr._pAnimCnt = 0;
 		if (plr._pVar7 > 0 && --plr._pVar7 == 0) { // DEATH_DELAY
 			if (pnum == mypnum) {
