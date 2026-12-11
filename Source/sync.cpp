@@ -47,7 +47,7 @@ BYTE* sync_all_monsters(BYTE* pbBuf, unsigned size)
 			symon->nmdir = mon->_mdir;
 			symon->nmleaderflag = mon->_mleaderflag;
 			symon->nmhitpoints = mon->_mhitpoints;
-			symon->nmactive = mon->_msquelch;
+			// symon->nmactive = mon->_msquelch; -- do not sync squelch, it is kinda pointless without lastx/y information, and zero squelch is not synced which can cause desync
 
 			pbBuf += sizeof(TSyncMonster);
 			remsize -= sizeof(TSyncMonster);

@@ -588,7 +588,6 @@ static void delta_monster_summon(const TCmdMonstSummon* pCmd)
 	mon->dmSIdx = pCmd->mnSIdx + 1;
 	mon->dmCmd = DCMD_MON_ACTIVE;
 	mon->dmWhoHit = 0;
-	mon->dmactive = static_cast<uint32_t>(0);
 	mon->dmleaderflag = MLEADER_NONE;
 	mon->dmhitpoints = pCmd->mnMaxHp;
 }
@@ -679,7 +678,6 @@ static void delta_sync_monster(const TSyncHeader* pHdr)
 			pD->dmy = pSync->nmy;
 			pD->dmdir = pSync->nmdir;
 			pD->dmleaderflag = pSync->nmleaderflag;
-			pD->dmactive = pSync->nmactive;
 			pD->dmhitpoints = pSync->nmhitpoints;
 		}
 		pbBuf += sizeof(TSyncMonster);
@@ -709,7 +707,6 @@ static void delta_awake_golem(const TCmdGolem* pG, int mnum)
 	pD->dmCmd = DCMD_MON_ACTIVE;
 	pD->dmx = pG->goX;
 	pD->dmy = pG->goY;
-	pD->dmactive = static_cast<uint32_t>(SQUELCH_MAX);
 	// pD->dmdir = DIR_S; -- should not matter
 	static_assert(MLEADER_NONE == 0, "delta_awake_golem expects _mleaderflag to be set by zerofill.");
 	// pD->dmleaderflag = MLEADER_NONE;
@@ -1079,8 +1076,7 @@ void DeltaLoadLevel()
 				if (mstr->dmCmd >= DCMD_MON_DEAD) {
 					// assert(mon->_mhitpoints == 0);
 					// TODO: RemoveMonFromGame ?
-					// reset squelch value to simplify MonFallenFear, sync_all_monsters and LevelDeltaExport
-					mon->_msquelch = 0;
+					// assert(mon->_msquelch == 0);
 					mon->_mmode = i >= MAX_MINIONS ? ((mstr->dmCmd == DCMD_MON_DESTROYED || (mon->_mFlags & MFLAG_NOCORPSE)) ? MM_UNUSED : MM_DEAD) : MM_RESERVED;
 					if (i >= MAX_MINIONS)
 						nummonsters--;
@@ -1089,7 +1085,6 @@ void DeltaLoadLevel()
 					// mon->_mAnimCnt = -1;
 					mon->_mAnimData = mon->_mAnims[MA_DEATH].maAnimData[mon->_mdir];
 				} else {
-					mon->_msquelch = mstr->dmactive;
 					if (mon->_mmode == MM_RESERVED) {
 						mon->_mmode = MM_STAND;
 					}
@@ -3676,7 +3671,6 @@ static unsigned On_DUMP_MONSTERS(const TCmd* pCmd, int pnum)
 		"dmx:%d "
 		"dmy:%d "
 		"dmdir:%d "
-		"dmactive:%d "
 		"dmhitpoints:%d "
 		"dmWhoHit:%d ",
 
@@ -3684,7 +3678,6 @@ static unsigned On_DUMP_MONSTERS(const TCmd* pCmd, int pnum)
 		mstr->dmx,
 		mstr->dmy,
 		mstr->dmdir,
-		mstr->dmactive,
 		(int)mstr->dmhitpoints,
 		mstr->dmWhoHit);
 			// clang-format on

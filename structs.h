@@ -1769,7 +1769,6 @@ typedef struct TSyncMonster {
 	LE_INT32 nmy;
 	BYTE nmdir;
 	BYTE nmleaderflag;
-	LE_UINT32 nmactive;
 	LE_INT32 nmhitpoints;
 } TSyncMonster;
 
@@ -1909,7 +1908,6 @@ typedef struct DDMonster {
 	BYTE dmleaderflag;
 	BYTE dmWhoHit;
 	BYTE dmSIdx;
-	LE_UINT32 dmactive;
 	LE_INT32 dmhitpoints;
 } DDMonster;
 
