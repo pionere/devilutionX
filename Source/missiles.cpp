@@ -1226,7 +1226,7 @@ unsigned CalcPlrDam(int pnum, BYTE mRes, unsigned mindam, unsigned maxdam)
 	}
 
 	dam = RandRange(mindam, maxdam);
-	if (resist != 0)
+	// if (resist != 0)
 		dam -= dam * resist / 100;
 	return dam;
 }

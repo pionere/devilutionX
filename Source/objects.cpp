@@ -1979,7 +1979,7 @@ static void Obj_BCrossDamage(int oi)
 
 		damage = 4 + (currLvl._dLevel >> 2);
 		fire_resist = plr._pFireResist;
-		if (fire_resist > 0)
+		// if (fire_resist != 0)
 			damage -= fire_resist * damage / 100;
 
 		if (!PlrDecHp(pnum, damage, DMGTYPE_NPC))
