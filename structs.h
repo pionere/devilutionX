@@ -693,13 +693,10 @@ static_warning((sizeof(MonFileData) & (sizeof(MonFileData) - 1)) == 0, "Align Mo
 #pragma pack(push, 1)
 typedef struct MapMonData {
 	int cmType;
-	BOOL cmPlaceScatter;
-	BYTE* cmAnimData[NUM_MON_ANIM];
-	MonAnimStruct cmAnims[NUM_MON_ANIM];
-	const char* cmName;
 	uint16_t cmFileNum;
 	BYTE cmLevel;
 	BYTE cmSelFlag;
+	const char* cmName;
 	MonsterAI cmAI;
 	unsigned cmFlags;    // _monster_flag
 	int cmHit;           // hit chance (melee+projectile)
@@ -720,6 +717,9 @@ typedef struct MapMonData {
 	int cmAnimXOffset; // unused
 	int cmMinHP;
 	int cmMaxHP;
+	BOOL cmPlaceScatter;
+	BYTE* cmAnimData[NUM_MON_ANIM];
+	MonAnimStruct cmAnims[NUM_MON_ANIM];
 	ALIGNMENT(40, 1);
 } MapMonData;
 #ifdef X86_32bit_COMP
@@ -774,10 +774,11 @@ typedef struct MonsterStruct {
 	BYTE _mleaderflag; // the status of the monster's leader
 	BYTE _mpacksize;   // the number of 'pack'-monsters close to their leader
 	BYTE _mvid;        // vision id of the monster (for minions only)
-	const char* _mName;
+	int _mType;        // _monster_id
 	uint16_t _mFileNum; // _monster_gfx_id
 	BYTE _mLevel;
 	BYTE _mSelFlag;
+	const char* _mName;
 	MonsterAI _mAI;
 	unsigned _mFlags;    // _monster_flag
 	int _mHit;           // hit chance (melee+projectile)
@@ -796,7 +797,6 @@ typedef struct MonsterStruct {
 	uint16_t _mAlign_0; // unused
 	int _mAnimWidth;
 	int _mAnimXOffset; // unused
-	int _mType; // _monster_id
 	MonAnimStruct* _mAnims;
 	ALIGNMENT(10, 6)
 } MonsterStruct;
@@ -1350,10 +1350,11 @@ typedef struct LSaveMonsterStruct {
 	BYTE vmleaderflag; // the status of the monster's leader
 	BYTE vmpacksize;   // the number of 'pack'-monsters close to their leader
 	BYTE vmvid;        // vision id of the monster (for minions only)
-	INT vmNameAlign;
-	LE_UINT16 vmFileNum;
+	LE_INT32 vmType;   // _monster_id
+	LE_UINT16 vmFileNum; // _monster_gfx_id
 	BYTE vmLevel;
 	BYTE vmSelFlag;
+	INT vmNameAlign;
 	BYTE vmAI_aiType;   // MonsterAI.aiType
 	BYTE vmAI_aiInt;    // MonsterAI.aiInt
 	BYTE vmAI_aiParam1; // MonsterAI.aiParam1
