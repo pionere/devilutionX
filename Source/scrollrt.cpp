@@ -827,9 +827,9 @@ static void DrawSceneMonster(const SceneEntry &entry)
 	const MonsterStruct* mon = &monsters[mnum];
 
 	switch (entry.scType) {
-	case SCT_MONSTER:      color = mnum == pcursmonst ? PAL16_RED + 9 : 0;        break;
-	case SCT_DEAD_MONSTER:/*color = /*mnum == pcursmonst ? PAL16_ORANGE + 9 : 0;*/break;
-	case SCT_TOWNER:       color = mnum == pcursmonst ? PAL16_BEIGE + 6 : 0;      break;
+	case SCT_MONSTER:      color = mnum == pcursmonst ? PAL16_RED + 9 : 0;      break;
+	case SCT_DEAD_MONSTER:/*color = mnum == pcursmonst ? PAL16_ORANGE + 9 : 0;*/break;
+	case SCT_TOWNER:       color = mnum == pcursmonst ? PAL16_BEIGE + 6 : 0;    break;
 	default: ASSUME_UNREACHABLE;
 	}
 
