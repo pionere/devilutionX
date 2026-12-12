@@ -32,8 +32,8 @@ jobs:
         fetch-tags: true
       #  fetch-depth: 0
 
-    - name: Create Build Environment
-      run: brew bundle install
+    #- name: Create Build Environment
+    #  run: brew bundle install
 
     - name: Configure CMake
       # Use a bash shell so we can use the same syntax for environment variable

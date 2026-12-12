@@ -524,15 +524,15 @@ jobs:
           - name: hellfire
             cmakeargs: '-DDEVILUTIONX_SYSTEM_SDL2=OFF -DHELLFIRE=ON'
             artifact: 'hellfire-nightly-mac-arm.dmg'
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
     - uses: actions/checkout@v7
       with:
         fetch-tags: true
       #  fetch-depth: 0
 
-    - name: Create Build Environment
-      run: brew bundle install
+    #- name: Create Build Environment
+    #  run: brew bundle install
 
     #- name: Cache CMake build folder
     #  uses: actions/cache@v4
