@@ -184,7 +184,7 @@ const MonFileData monfiledata[NUM_MOFILE] = {
 /*MOFILE_MAGMA*/    {    1680, "Monsters\\Magma\\Magma%c.CL2",     "Monsters\\Magma\\Magma%c%d.wav",    { 2, 1, 1, 1, 1, 1 }, TRUE,               4,       13,       0,        1, ALIGN },
 /*MOFILE_RHINO*/    {    1630, "Monsters\\Rhino\\Rhino%c.CL2",     "Monsters\\Rhino\\Rhino%c%d.wav",    { 2, 1, 1, 1, 1, 1 }, TRUE,               7,        0,       0,        0, ALIGN },
 /*MOFILE_FIREMAN*///{    1460, "Monsters\\Fireman\\FireM%c.CL2",   "Monsters\\Acid\\Acid%c%d.wav",      { 1, 1, 1, 1, 1, 1 }, FALSE,              8,        0,       0,        0, ALIGN },
-/*MOFILE_THIN*/     {    1740, "Monsters\\Thin\\Thin%c.CL2",       "Monsters\\Thin\\Thin%c%d.wav",      { 3, 1, 1, 1, 1, 1 }, TRUE,               5,        8,       0,        1, ALIGN },
+/*MOFILE_THIN*/     {    1740, "Monsters\\Thin\\Thin%c.CL2",       "Monsters\\Thin\\Thin%c%d.wav",      { 3, 1, 1, 1, 1, 1 }, TRUE,               5,        9,       0,        6, ALIGN },
 /*MOFILE_GARGOYLE*/ {    1650, "Monsters\\Gargoyle\\Gargo%c.CL2",  "Monsters\\Gargoyle\\Gargo%c%d.wav", { 1, 1, 1, 1, 1, 1 }, FALSE,              7,        0,       0,        0, ALIGN },
 /*MOFILE_MEGA*/     {    2220, "Monsters\\Mega\\Mega%c.CL2",       "Monsters\\Mega\\Mega%c%d.wav",      { 3, 1, 1, 0, 2, 1 }, TRUE,               8,        3,       0,       15, ALIGN },
 /*MOFILE_SNAKE*/    {    1270, "Monsters\\Snake\\Snake%c.CL2",     "Monsters\\Snake\\Snake%c%d.wav",    { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
