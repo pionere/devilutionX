@@ -813,8 +813,8 @@ static void PlaceGroup(int mtidx, int num, int leaderf, int leader)
 					monsters[mnum]._mleader = leader;
 					monsters[mnum]._mleaderflag = MLEADER_PRESENT;
 					monsters[mnum]._mAI = monsters[leader]._mAI;
-					if (monsters[mnum]._mAI.aiType != AI_GARG)
-						monsters[mnum]._mBaseFlags = monsters[mnum]._mFlags = monsters[mnum]._mBaseFlags & ~MFLAG_GARG_STONE;
+					//if (monsters[mnum]._mAI.aiType != AI_GARG)
+					//	monsters[mnum]._mBaseFlags = monsters[mnum]._mFlags = monsters[mnum]._mBaseFlags & ~MFLAG_GARG_STONE;
 				}
 			}
 			placed++;
@@ -877,8 +877,8 @@ static unsigned InitUniqueMonster(int mnum, int uniqindex)
 	mon->_mmaxhp = uniqm->mmaxhp;
 
 	mon->_mAI = uniqm->mAI;
-	if (mon->_mAI.aiType != AI_GARG)
-		mon->_mBaseFlags = mon->_mFlags = mon->_mBaseFlags & ~MFLAG_GARG_STONE;
+	//if (mon->_mAI.aiType != AI_GARG)
+	//	mon->_mBaseFlags = mon->_mFlags = mon->_mBaseFlags & ~MFLAG_GARG_STONE;
 	mon->_mMinDamage = uniqm->mMinDamage;
 	mon->_mMaxDamage = uniqm->mMaxDamage;
 	mon->_mMinDamage2 = uniqm->mMinDamage2;
@@ -3851,8 +3851,8 @@ void MAI_Garg(int mnum)
 #ifndef HELLFIRE
 //		if (!(mon->_mFlags & MFLAG_NOHEAL))
 #endif
-			mon->_mgoal = MGOAL_RETREAT;
-	if (mon->_mgoal == MGOAL_RETREAT) {
+			mon->_mgoal = MGOAL_HEALING;
+	if (mon->_mgoal == MGOAL_HEALING) {
 		mon->_msquelch = SQUELCH_MAX;
 		MonEnemyInfo(mnum, nmInfo);
 		if (nmInfo._meRealDist >= mon->_mAI.aiInt + 2) {
@@ -3863,7 +3863,7 @@ void MAI_Garg(int mnum)
 			mon->_mgoal = MGOAL_NORMAL;
 		}
 	}
-	MAI_Round(mnum);
+	AiProc[mon->_mAI.aiParam2](mnum);
 }
 
 /*

@@ -1035,6 +1035,8 @@ void ValidateData()
 			app_fatal("Unique AI_CLEAVER and AI_FAT only check the doors while searching (%s, %d)", um.mName, i);
 		if (um.mAI.aiType == AI_GARG && !(monsterdata[um.mtype].mFlags & MFLAG_NOSTONE))
 			app_fatal("Unique AI_GARG might override stoned state (%s, %d)", um.mName, i); // required by MAI_Garg
+		if ((um.mAI.aiType == AI_GARG) != (monsterdata[um.mtype].mAi.aiType == AI_GARG))
+			app_fatal("Unique monster %s (%d) has a conflicting minion type.", um.mName, i); // required by MAI_Garg (PlaceGroup, InitUniqueMonster can help)
 		if (um.mAI.aiInt > UINT8_MAX - HELL_LEVEL_BONUS / 16) // required by InitUniqueMonster
 			app_fatal("Too high aiInt %d for %s (%d).", um.muLevel, um.mName, i);
 		if (um.muLevel == 0) // required by InitUniqueMonster
