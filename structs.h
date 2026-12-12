@@ -743,10 +743,7 @@ typedef struct MonsterStruct {
 	POS32 _mpos;       // Precise dungeon position of the monster
 	int _mdir;         // Direction faced by monster (direction enum)
 	int _menemy;       // The current target of the monster. An index in to either a player (positive) or a monster (negative)
-	BYTE _menemyx;     // Future (except for teleporting) tile X-coordinate of the enemy (unused)
-	BYTE _menemyy;     // Future (except for teleporting) tile Y-coordinate of the enemy (unused)
-	BYTE _mListener;   // the player to whom the monster is talking to (unused)
-	BOOLEAN _mDelFlag; // unused
+	unsigned _mFlags;  // _monster_flag
 	const BYTE* _mAnimData;
 	int _mAnimFrameLen; // Tick length of each frame in the current animation
 	int _mAnimCnt;   // Increases by one each game tick, counting how close we are to _mAnimFrameLen
@@ -780,8 +777,8 @@ typedef struct MonsterStruct {
 	BYTE _mSelFlag;
 	const char* _mName;
 	MonsterAI _mAI;
-	unsigned _mFlags;    // _monster_flag
-	int _mHit;           // hit chance (melee+projectile)
+	unsigned _mBaseFlags; // _monster_flag
+	int _mHit;            // hit chance (melee+projectile)
 	int _mMinDamage;
 	int _mMaxDamage;
 	int _mHit2;          // hit chance of special melee attacks
@@ -1313,16 +1310,13 @@ typedef struct LSaveMonsterStruct {
 	LE_INT32 vmgoalvar1;
 	LE_INT32 vmgoalvar2;
 	LE_INT32 vmgoalvar3;
-	LE_INT32 vmx;           // (Future) subtile X-position of the monster
-	LE_INT32 vmy;           // (Future) subtile Y-position of the monster
-	LE_INT32 vmdx;          // Precise dungeon X-position of the monster
-	LE_INT32 vmdy;          // Precise dungeon Y-position of the monster
-	LE_INT32 vmdir;         // Direction faced by monster (direction enum)
-	LE_INT32 vmenemy;       // The current target of the monster. An index in to either the plr or monster array depending on _mFlags (MFLAG_TARGETS_MONSTER)
-	BYTE vmenemyx;          // Future (except for teleporting) tile X-coordinate of the enemy (unused)
-	BYTE vmenemyy;          // Future (except for teleporting) tile Y-coordinate of the enemy (unused)
-	BYTE vmListener;        // the player to whom the monster is talking to (unused)
-	BOOLEAN vmDelFlag; // unused
+	LE_INT32 vmx;      // (Future) subtile X-position of the monster
+	LE_INT32 vmy;      // (Future) subtile Y-position of the monster
+	LE_INT32 vmdx;     // Precise dungeon X-position of the monster
+	LE_INT32 vmdy;     // Precise dungeon Y-position of the monster
+	LE_INT32 vmdir;    // Direction faced by monster (direction enum)
+	LE_INT32 vmenemy;  // The current target of the monster. An index in to either the plr or monster array depending on _mFlags (MFLAG_TARGETS_MONSTER)
+	LE_UINT32 vmFlags; // _monster_flag
 	INT vmAnimDataAlign;
 	INT vmAnimFrameLenAlign; // Tick length of each frame in the current animation
 	LE_INT32 vmAnimCnt;   // Increases by one each game tick, counting how close we are to vmAnimFrameLen
@@ -1355,12 +1349,12 @@ typedef struct LSaveMonsterStruct {
 	BYTE vmLevel;
 	BYTE vmSelFlag;
 	INT vmNameAlign;
-	BYTE vmAI_aiType;   // MonsterAI.aiType
-	BYTE vmAI_aiInt;    // MonsterAI.aiInt
-	BYTE vmAI_aiParam1; // MonsterAI.aiParam1
-	BYTE vmAI_aiParam2; // MonsterAI.aiParam2
-	LE_UINT32 vmFlags;
-	LE_INT32 vmHit;    // hit chance (melee+projectile)
+	BYTE vmAI_aiType;      // MonsterAI.aiType
+	BYTE vmAI_aiInt;       // MonsterAI.aiInt
+	BYTE vmAI_aiParam1;    // MonsterAI.aiParam1
+	BYTE vmAI_aiParam2;    // MonsterAI.aiParam2
+	LE_UINT32 vmBaseFlags; // _monster_flag
+	LE_INT32 vmHit;        // hit chance (melee+projectile)
 	LE_INT32 vmMinDamage;
 	LE_INT32 vmMaxDamage;
 	LE_INT32 vmHit2;   // hit chance of special melee attacks
@@ -1840,7 +1834,7 @@ typedef struct TSyncLvlMonster {
 	BYTE smLeaderflag; // the status of the monster's leader
 	//BYTE smPacksize; // the number of 'pack'-monsters close to their leader
 	//BYTE falign_CB;
-	LE_UINT32 smFlags;
+	LE_UINT32 smFlags; // _monster_flag
 } TSyncLvlMonster;
 
 typedef struct TSyncLvlMissile {

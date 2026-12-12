@@ -264,10 +264,7 @@ static BYTE* LoadMonster(BYTE* DVL_RESTRICT src, int mnum, bool full)
 	mon->_mpos.y = savedMon->vmdy;
 	mon->_mdir = savedMon->vmdir;
 	mon->_menemy = savedMon->vmenemy;
-	mon->_menemyx = savedMon->vmenemyx;
-	mon->_menemyy = savedMon->vmenemyy;
-	mon->_mListener = savedMon->vmListener;
-	mon->_mDelFlag = savedMon->vmDelFlag; // unused
+	mon->_mFlags = savedMon->vmFlags;
 	// mon->_mAnimData = savedMon->vmAnimDataAlign;
 	// mon->_mAnimFrameLen = savedMon->vmAnimFrameLenAlign;
 	mon->_mAnimCnt = savedMon->vmAnimCnt;
@@ -311,7 +308,7 @@ static BYTE* LoadMonster(BYTE* DVL_RESTRICT src, int mnum, bool full)
 	mon->_mAI.aiParam1 = savedMon->vmAI_aiParam1;
 	mon->_mAI.aiParam2 = savedMon->vmAI_aiParam2;
 
-	mon->_mFlags = savedMon->vmFlags;
+	mon->_mBaseFlags = savedMon->vmBaseFlags;
 
 	mon->_mHit = savedMon->vmHit;
 	mon->_mMinDamage = savedMon->vmMinDamage;
@@ -332,8 +329,8 @@ static BYTE* LoadMonster(BYTE* DVL_RESTRICT src, int mnum, bool full)
 	mon->_mAFNum2 = savedMon->vmAFNum2;
 	mon->_mAlign_0 = savedMon->vmAlign_0;
 #elif INTPTR_MAX != INT32_MAX
-	static_assert(offsetof(LSaveMonsterStruct, vmAnimDataAlign) == offsetof(MonsterStruct, _mDelFlag) + sizeof(mon->_mDelFlag), "LoadMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct I.");
-	memcpy(mon, savedMon, offsetof(MonsterStruct, _mDelFlag) + sizeof(mon->_mDelFlag));
+	static_assert(offsetof(LSaveMonsterStruct, vmAnimDataAlign) == offsetof(MonsterStruct, _mFlags) + sizeof(mon->_mFlags), "LoadMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct I.");
+	memcpy(mon, savedMon, offsetof(MonsterStruct, _mFlags) + sizeof(mon->_mFlags));
 	static_assert((offsetof(LSaveMonsterStruct, vmSelFlag) + sizeof(savedMon->vmSelFlag)) - offsetof(LSaveMonsterStruct, vmAnimCnt)
 		== (offsetof(MonsterStruct, _mSelFlag) + sizeof(mon->_mSelFlag)) - offsetof(MonsterStruct, _mAnimCnt), "LoadMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct II.");
 	memcpy(&mon->_mAnimCnt, &savedMon->vmAnimCnt, (offsetof(MonsterStruct, _mSelFlag) + sizeof(mon->_mSelFlag)) - offsetof(MonsterStruct, _mAnimCnt));
@@ -1031,10 +1028,7 @@ static BYTE* SaveMonster(BYTE* DVL_RESTRICT dest, int mnum)
 	monSave->vmdy = mon->_mpos.y;
 	monSave->vmdir = mon->_mdir;
 	monSave->vmenemy = mon->_menemy;
-	monSave->vmenemyx = mon->_menemyx;
-	monSave->vmenemyy = mon->_menemyy;
-	monSave->vmListener = mon->_mListener;
-	monSave->vmDelFlag = mon->_mDelFlag; // unused
+	monSave->vmFlags = mon->_mFlags;
 	// monSave->vmAnimDataAlign = mon->_mAnimData;
 	// monSave->vmAnimFrameLenAlign = mon->_mAnimFrameLen;
 	monSave->vmAnimCnt = mon->_mAnimCnt;
@@ -1078,7 +1072,7 @@ static BYTE* SaveMonster(BYTE* DVL_RESTRICT dest, int mnum)
 	monSave->vmAI_aiParam1 = mon->_mAI.aiParam1;
 	monSave->vmAI_aiParam2 = mon->_mAI.aiParam2;
 
-	monSave->vmFlags = mon->_mFlags;
+	monSave->vmBaseFlags = mon->_mBaseFlags;
 
 	monSave->vmHit = mon->_mHit;
 	monSave->vmMinDamage = mon->_mMinDamage;
@@ -1099,8 +1093,8 @@ static BYTE* SaveMonster(BYTE* DVL_RESTRICT dest, int mnum)
 	monSave->vmAFNum2 = mon->_mAFNum2;
 	monSave->vmAlign_0 = mon->_mAlign_0;
 #elif INTPTR_MAX != INT32_MAX
-	static_assert(offsetof(LSaveMonsterStruct, vmAnimDataAlign) == offsetof(MonsterStruct, _mDelFlag) + sizeof(mon->_mDelFlag), "SaveMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct I.");
-	memcpy(monSave, mon, offsetof(MonsterStruct, _mDelFlag) + sizeof(mon->_mDelFlag));
+	static_assert(offsetof(LSaveMonsterStruct, vmAnimDataAlign) == offsetof(MonsterStruct, _mFlags) + sizeof(mon->_mFlags), "SaveMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct I.");
+	memcpy(monSave, mon, offsetof(MonsterStruct, _mFlags) + sizeof(mon->_mFlags));
 	static_assert((offsetof(LSaveMonsterStruct, vmSelFlag) + sizeof(monSave->vmSelFlag)) - offsetof(LSaveMonsterStruct, vmAnimCnt)
 		== (offsetof(MonsterStruct, _mSelFlag) + sizeof(mon->_mSelFlag)) - offsetof(MonsterStruct, _mAnimCnt), "SaveMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct II.");
 	memcpy(&monSave->vmAnimCnt, &mon->_mAnimCnt, (offsetof(MonsterStruct, _mSelFlag) + sizeof(mon->_mSelFlag)) - offsetof(MonsterStruct, _mAnimCnt));
