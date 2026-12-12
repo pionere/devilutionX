@@ -713,11 +713,11 @@ typedef struct MapMonData {
 	int cmEvasion;       // evasion: used against magic-projectile
 	unsigned cmMagicRes; // resistances of the monster (_monster_resistance)
 	unsigned cmExp;
-	int cmAnimWidth;
-	int cmAnimXOffset; // unused
 	BYTE cmAFNum;
 	BYTE cmAFNum2;
 	uint16_t cmAlign_0; // unused
+	int cmAnimWidth;
+	int cmAnimXOffset; // unused
 	int cmMinHP;
 	int cmMaxHP;
 	ALIGNMENT(40, 1);
@@ -791,11 +791,11 @@ typedef struct MonsterStruct {
 	int _mEvasion;       // evasion: used against magic-projectile
 	unsigned _mMagicRes; // resistances of the monster (_monster_resistance)
 	unsigned _mExp;
-	int _mAnimWidth;
-	int _mAnimXOffset; // unused
 	BYTE _mAFNum;  // action frame number of the attack animation
 	BYTE _mAFNum2; // action frame number of the special animation
 	uint16_t _mAlign_0; // unused
+	int _mAnimWidth;
+	int _mAnimXOffset; // unused
 	int _mType; // _monster_id
 	MonAnimStruct* _mAnims;
 	ALIGNMENT(10, 6)
@@ -1370,6 +1370,9 @@ typedef struct LSaveMonsterStruct {
 	LE_INT32 vmEvasion;    // evasion: used against magic-projectile
 	LE_UINT32 vmMagicRes;  // resistances of the monster (_monster_resistance)
 	LE_UINT32 vmExp;
+	BYTE vmAFNum;  // action frame number of the attack animation
+	BYTE vmAFNum2; // action frame number of the special animation
+	LE_UINT16 vmAlign_0; // unused
 } LSaveMonsterStruct;
 
 typedef struct LSaveMissileStruct {
