@@ -190,6 +190,8 @@ static void InitMonsterGFX(int midx)
 	mfdata = &monfiledata[cmon->cmFileNum];
 	cmon->cmAFNum = mfdata->moAFNum;
 	cmon->cmAFNum2 = mfdata->moAFNum2;
+	cmon->cmAFLen = mfdata->moAFLen;
+	cmon->cmAFLen2 = mfdata->moAFLen2;
 
 	mtype = cmon->cmType;
 	auto& monAnims = cmon->cmAnims;
@@ -592,11 +594,11 @@ static void InitMonster(int mnum, int dir, int mtidx, POS32 pos)
 	mon->_mExp = cmon->cmExp;
 	mon->_mAFNum = cmon->cmAFNum;
 	mon->_mAFNum2 = cmon->cmAFNum2;
-	mon->_mAlign_0 = cmon->cmAlign_0;
+	mon->_mAFLen = cmon->cmAFLen;
+	mon->_mAFLen2 = cmon->cmAFLen2;
 	mon->_mAnimWidth = cmon->cmAnimWidth;
 	mon->_mAnimXOffset = cmon->cmXOffset;*/
 	static_assert(offsetof(MapMonData, cmAnimWidth) > offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance I.");
-	static_assert(offsetof(MonsterStruct, _mAlign_0) > offsetof(MonsterStruct, _mType), "InitMonster uses DWORD-memcpy to optimize performance II.");
 	static_assert(((offsetof(MapMonData, cmAnimWidth) - offsetof(MapMonData, cmType) + sizeof(cmon->cmAnimWidth)) % 4) == 0, "InitMonster uses DWORD-memcpy to optimize performance III.");
 	static_assert(offsetof(MonsterStruct, _mFileNum) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmFileNum) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance IV.");
 	static_assert(offsetof(MonsterStruct, _mLevel) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmLevel) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance Va.");
@@ -615,9 +617,10 @@ static void InitMonster(int mnum, int dir, int mtidx, POS32 pos)
 	static_assert(offsetof(MonsterStruct, _mEvasion) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmEvasion) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XVII.");
 	static_assert(offsetof(MonsterStruct, _mMagicRes) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmMagicRes) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XVIII.");
 	static_assert(offsetof(MonsterStruct, _mExp) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmExp) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XX.");
-	static_assert(offsetof(MonsterStruct, _mAFNum) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAFNum) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXIV.");
-	static_assert(offsetof(MonsterStruct, _mAFNum2) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAFNum2) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXV.");
-	static_assert(offsetof(MonsterStruct, _mAlign_0) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAlign_0) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXVI.");
+	static_assert(offsetof(MonsterStruct, _mAFNum) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAFNum) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXIVa.");
+	static_assert(offsetof(MonsterStruct, _mAFNum2) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAFNum2) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXIVb.");
+	static_assert(offsetof(MonsterStruct, _mAFLen) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAFLen) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXVa.");
+	static_assert(offsetof(MonsterStruct, _mAFLen2) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAFLen2) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXVb.");
 	static_assert(offsetof(MonsterStruct, _mAnimWidth) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAnimWidth) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXII.");
 	// static_assert(offsetof(MonsterStruct, _mAnimXOffset) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmXOffset) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXIII.");
 	memcpy(&mon->_mType, &cmon->cmType, offsetof(MapMonData, cmAnimWidth) - offsetof(MapMonData, cmType) + sizeof(cmon->cmAnimWidth));
@@ -1746,8 +1749,7 @@ static void MonStartRAttack(int mnum, int mitype, const MonEnemyStruct &nmInfo)
 
 /*
  * Start the special ranged-attacks of monsters.
- * Used by: Thin(STORM), Acid, Magma, DemonSkeleton,
- *          Mega, Diablo, SpiderLord, HorkDemon, Hellbat, Torchant
+ * Used by: AI_FALLEN(Fallen), (AI_RANGED, AI_MINIONBW), AI_ROUNDRANGED(Acid, Magma, Thin, Moon Clan, Diablo, SpiderLord, Bone Demon), AI_ROUNDRANGED2(Mega), AI_HORKDMN(HorkDemon)
  * Not implemented for Nakrul.
  */
 static void MonStartRSpAttack(int mnum, int mitype, const MonEnemyStruct &nmInfo)
@@ -2626,12 +2628,10 @@ static bool MonDoRSpAttack(int mnum)
 			PlayMonSfx(mnum, MS_SPECIAL);
 		}
 
-		if (mon->_mFileNum == MOFILE_MEGA) {
-			if (mon->_mAnimCnt++ == 0) {
-				mon->_mFlags |= MFLAG_LOCK_ANIMATION;
-			} else if (mon->_mAnimCnt == 15) {
-				mon->_mFlags &= ~MFLAG_LOCK_ANIMATION;
-			}
+		if (++mon->_mAnimCnt < mon->_mAFLen2) {
+			mon->_mFlags |= MFLAG_LOCK_ANIMATION;
+		} else {
+			mon->_mFlags &= ~MFLAG_LOCK_ANIMATION;
 		}
 	}
 	// assert(mon->_mAnimFrameLen == 1);

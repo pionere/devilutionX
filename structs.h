@@ -685,6 +685,8 @@ typedef struct MonFileData {
 	BOOLEAN moSndSpecial;
 	BYTE moAFNum;
 	BYTE moAFNum2;
+	BYTE moAFLen;
+	BYTE moAFLen2;
 	ALIGNMENT(2, 6)
 } MonFileData;
 #if defined(X86_32bit_COMP) || defined(X86_64bit_COMP)
@@ -710,9 +712,10 @@ typedef struct MapMonData {
 	int cmEvasion;       // evasion: used against magic-projectile
 	unsigned cmMagicRes; // resistances of the monster (_monster_resistance)
 	unsigned cmExp;
-	BYTE cmAFNum;
-	BYTE cmAFNum2;
-	uint16_t cmAlign_0; // unused
+	BYTE cmAFNum;  // action frame number of the attack animation
+	BYTE cmAFNum2; // action frame number of the special animation
+	BYTE cmAFLen;  // unused
+	BYTE cmAFLen2; // length of the action frame for the special animation
 	int cmAnimWidth;
 	int cmAnimXOffset; // unused
 	int cmMinHP;
@@ -791,7 +794,8 @@ typedef struct MonsterStruct {
 	unsigned _mExp;
 	BYTE _mAFNum;  // action frame number of the attack animation
 	BYTE _mAFNum2; // action frame number of the special animation
-	uint16_t _mAlign_0; // unused
+	BYTE _mAFLen;  // unused
+	BYTE _mAFLen2; // length of the action frame for the special animation
 	int _mAnimWidth;
 	int _mAnimXOffset; // unused
 	MonAnimStruct* _mAnims;
@@ -1367,7 +1371,8 @@ typedef struct LSaveMonsterStruct {
 	LE_UINT32 vmExp;
 	BYTE vmAFNum;  // action frame number of the attack animation
 	BYTE vmAFNum2; // action frame number of the special animation
-	LE_UINT16 vmAlign_0; // unused
+	BYTE vmAFLen;  // unused
+	BYTE vmAFLen2; // length of the action frame for the special animation
 } LSaveMonsterStruct;
 
 typedef struct LSaveMissileStruct {

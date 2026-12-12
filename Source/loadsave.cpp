@@ -327,24 +327,25 @@ static BYTE* LoadMonster(BYTE* DVL_RESTRICT src, int mnum, bool full)
 
 	mon->_mAFNum = savedMon->vmAFNum;
 	mon->_mAFNum2 = savedMon->vmAFNum2;
-	mon->_mAlign_0 = savedMon->vmAlign_0;
+	mon->_mAFLen = savedMon->vmAFLen;
+	mon->_mAFLen2 = savedMon->vmAFLen2;
 #elif INTPTR_MAX != INT32_MAX
 	static_assert(offsetof(LSaveMonsterStruct, vmAnimDataAlign) == offsetof(MonsterStruct, _mFlags) + sizeof(mon->_mFlags), "LoadMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct I.");
 	memcpy(mon, savedMon, offsetof(MonsterStruct, _mFlags) + sizeof(mon->_mFlags));
 	static_assert((offsetof(LSaveMonsterStruct, vmSelFlag) + sizeof(savedMon->vmSelFlag)) - offsetof(LSaveMonsterStruct, vmAnimCnt)
 		== (offsetof(MonsterStruct, _mSelFlag) + sizeof(mon->_mSelFlag)) - offsetof(MonsterStruct, _mAnimCnt), "LoadMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct II.");
 	memcpy(&mon->_mAnimCnt, &savedMon->vmAnimCnt, (offsetof(MonsterStruct, _mSelFlag) + sizeof(mon->_mSelFlag)) - offsetof(MonsterStruct, _mAnimCnt));
-	static_assert((offsetof(LSaveMonsterStruct, vmAlign_0) + sizeof(savedMon->vmAlign_0)) - offsetof(LSaveMonsterStruct, vmAI_aiType)
-		== (offsetof(MonsterStruct, _mAlign_0) + sizeof(mon->_mAlign_0)) - offsetof(MonsterStruct, _mAI.aiType), "LoadMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct III.");
-	memcpy(&mon->_mAI.aiType, &savedMon->vmAI_aiType, (offsetof(MonsterStruct, _mAlign_0) + sizeof(mon->_mAlign_0)) - offsetof(MonsterStruct, _mAI.aiType));
+	static_assert((offsetof(LSaveMonsterStruct, vmAFLen2) + sizeof(savedMon->vmAFLen2)) - offsetof(LSaveMonsterStruct, vmAI_aiType)
+		== (offsetof(MonsterStruct, _mAFLen2) + sizeof(mon->_mAFLen2)) - offsetof(MonsterStruct, _mAI.aiType), "LoadMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct III.");
+	memcpy(&mon->_mAI.aiType, &savedMon->vmAI_aiType, (offsetof(MonsterStruct, _mAFLen2) + sizeof(mon->_mAFLen2)) - offsetof(MonsterStruct, _mAI.aiType));
 #else
 	// preserve AnimData, AnimFrameLen and Name members for towners to prevent the need for SyncTownerAnim
 	const BYTE* tmpAnimData = mon->_mAnimData;
 	int tmpAnimFrameLen = mon->_mAnimFrameLen;
 	const char* tmpName = mon->_mName;
 
-	static_assert(sizeof(LSaveMonsterStruct) == offsetof(LSaveMonsterStruct, vmAlign_0) + sizeof(savedMon->vmAlign_0)
-	 && offsetof(MonsterStruct, _mAlign_0) == offsetof(LSaveMonsterStruct, vmAlign_0), "LoadMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct.");
+	static_assert(sizeof(LSaveMonsterStruct) == offsetof(LSaveMonsterStruct, vmAFLen2) + sizeof(savedMon->vmAFLen2)
+	 && offsetof(MonsterStruct, _mAFLen2) == offsetof(LSaveMonsterStruct, vmAFLen2), "LoadMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct.");
 	memcpy(mon, savedMon, sizeof(LSaveMonsterStruct));
 
 	mon->_mAnimData = tmpAnimData;
@@ -1091,19 +1092,20 @@ static BYTE* SaveMonster(BYTE* DVL_RESTRICT dest, int mnum)
 
 	monSave->vmAFNum = mon->_mAFNum;
 	monSave->vmAFNum2 = mon->_mAFNum2;
-	monSave->vmAlign_0 = mon->_mAlign_0;
+	monSave->vmAFLen = mon->_mAFLen;
+	monSave->vmAFLen2 = mon->_mAFLen2;
 #elif INTPTR_MAX != INT32_MAX
 	static_assert(offsetof(LSaveMonsterStruct, vmAnimDataAlign) == offsetof(MonsterStruct, _mFlags) + sizeof(mon->_mFlags), "SaveMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct I.");
 	memcpy(monSave, mon, offsetof(MonsterStruct, _mFlags) + sizeof(mon->_mFlags));
 	static_assert((offsetof(LSaveMonsterStruct, vmSelFlag) + sizeof(monSave->vmSelFlag)) - offsetof(LSaveMonsterStruct, vmAnimCnt)
 		== (offsetof(MonsterStruct, _mSelFlag) + sizeof(mon->_mSelFlag)) - offsetof(MonsterStruct, _mAnimCnt), "SaveMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct II.");
 	memcpy(&monSave->vmAnimCnt, &mon->_mAnimCnt, (offsetof(MonsterStruct, _mSelFlag) + sizeof(mon->_mSelFlag)) - offsetof(MonsterStruct, _mAnimCnt));
-	static_assert((offsetof(LSaveMonsterStruct, vmAlign_0) + sizeof(monSave->vmAlign_0)) - offsetof(LSaveMonsterStruct, vmAI_aiType)
-		== (offsetof(MonsterStruct, _mAlign_0) + sizeof(mon->_mAlign_0)) - offsetof(MonsterStruct, _mAI.aiType), "SaveMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct III.");
-	memcpy(&monSave->vmAI_aiType, &mon->_mAI.aiType, (offsetof(MonsterStruct, _mAlign_0) + sizeof(mon->_mAlign_0)) - offsetof(MonsterStruct, _mAI.aiType));
+	static_assert((offsetof(LSaveMonsterStruct, vmAFLen2) + sizeof(monSave->vmAFLen2)) - offsetof(LSaveMonsterStruct, vmAI_aiType)
+		== (offsetof(MonsterStruct, _mAFLen2) + sizeof(mon->_mAFLen2)) - offsetof(MonsterStruct, _mAI.aiType), "SaveMonster uses memcpy to load the LSaveMonsterStruct in MonsterStruct III.");
+	memcpy(&monSave->vmAI_aiType, &mon->_mAI.aiType, (offsetof(MonsterStruct, _mAFLen2) + sizeof(mon->_mAFLen2)) - offsetof(MonsterStruct, _mAI.aiType));
 #else
-	static_assert(sizeof(LSaveMonsterStruct) == offsetof(LSaveMonsterStruct, vmAlign_0) + sizeof(monSave->vmAlign_0)
-	 && offsetof(MonsterStruct, _mAlign_0) == offsetof(LSaveMonsterStruct, vmAlign_0), "SaveMonster uses memcpy to store the MonsterStruct in LSaveMonsterStruct.");
+	static_assert(sizeof(LSaveMonsterStruct) == offsetof(LSaveMonsterStruct, vmAFLen2) + sizeof(monSave->vmAFLen2)
+	 && offsetof(MonsterStruct, _mAFLen2) == offsetof(LSaveMonsterStruct, vmAFLen2), "SaveMonster uses memcpy to store the MonsterStruct in LSaveMonsterStruct.");
 	memcpy(monSave, mon, sizeof(LSaveMonsterStruct));
 #endif // SDL_BYTEORDER == SDL_BIG_ENDIAN || INT_MAX != INT32_MAX
 	dest += sizeof(LSaveMonsterStruct);

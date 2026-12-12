@@ -163,66 +163,66 @@ const MonsterData monsterdata[NUM_MTYPES] = {
 
 const MonFileData monfiledata[NUM_MOFILE] = {
 	// clang-format off
-//                    moImage, moGfxFile,                          moSndFile,                           moAnimFrameLen[6],    moSndSpecial, moAFNum, moAFNum2
-/*MOFILE_ZOMBIE*/   {     799, "Monsters\\Zombie\\Zombie%c.CL2",   "Monsters\\Zombie\\Zombie%c%d.wav",  { 4, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_FALLSP*/   {     543, "Monsters\\FalSpear\\Phall%c.CL2",  "Monsters\\FalSpear\\Phall%c%d.wav", { 3, 1, 1, 1, 1, 1 }, TRUE,               7,        5, ALIGN },
-/*MOFILE_SKELAX*/   {     553, "Monsters\\SkelAxe\\SklAx%c.CL2",   "Monsters\\SkelAxe\\SklAx%c%d.wav",  { 3, 1, 1, 1, 1, 1 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_FALLSD*/   {     623, "Monsters\\FalSword\\Fall%c.CL2",   "Monsters\\FalSword\\Fall%c%d.wav",  { 3, 1, 1, 1, 1, 1 }, TRUE,               8,        5, ALIGN },
-/*MOFILE_SCAV*/     {     410, "Monsters\\Scav\\Scav%c.CL2",       "Monsters\\Scav\\Scav%c%d.wav",      { 2, 1, 1, 1, 1, 1 }, FALSE,              7,        0, ALIGN },
-/*MOFILE_SKELBW*/   {     567, "Monsters\\SkelBow\\SklBw%c.CL2",   "Monsters\\SkelBow\\SklBw%c%d.wav",  { 3, 1, 1, 1, 1, 1 }, FALSE,             12,        0, ALIGN },
-/*MOFILE_SKELSD*/   {     575, "Monsters\\SkelSd\\SklSr%c.CL2",    "Monsters\\SkelSd\\SklSr%c%d.wav",   { 4, 1, 1, 1, 1, 1 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_TSNEAK*/// {     800, "Monsters\\TSneak\\TSneak%c.CL2",   "Monsters\\TSneak\\Sneakl%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_SNEAK*/    {     992, "Monsters\\Sneak\\Sneak%c.CL2",     "Monsters\\Sneak\\Sneak%c%d.wav",    { 2, 1, 1, 1, 1, 1 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_GOATMC*/   {    1030, "Monsters\\GoatMace\\Goat%c.CL2",   "Monsters\\GoatMace\\Goat%c%d.wav",  { 2, 1, 1, 1, 1, 1 }, FALSE,              8,        9, ALIGN },
-/*MOFILE_BAT*/      {     364, "Monsters\\Bat\\Bat%c.CL2",         "Monsters\\Bat\\Bat%c%d.wav",        { 1, 1, 1, 1, 1, 0 }, FALSE,              5,        0, ALIGN },
-/*MOFILE_GOATBW*/   {    1040, "Monsters\\GoatBow\\GoatB%c.CL2",   "Monsters\\GoatBow\\GoatB%c%d.wav",  { 3, 1, 1, 1, 1, 0 }, FALSE,             13,        0, ALIGN },
-/*MOFILE_ACID*/     {     716, "Monsters\\Acid\\Acid%c.CL2",       "Monsters\\Acid\\Acid%c%d.wav",      { 1, 1, 1, 1, 1, 1 }, TRUE,               8,        8, ALIGN },
-/*MOFILE_SKING*/    {    1010, "Monsters\\SKing\\SKing%c.CL2",     "Monsters\\SKing\\SKing%c%d.wav",    { 2, 1, 1, 1, 1, 2 }, TRUE,               8,        0, ALIGN },
-/*MOFILE_CLEAVER*/  {     980, "Monsters\\FatC\\FatC%c.CL2",       "Monsters\\FatC\\FatC%c%d.wav",      { 1, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_FAT*/      {    1130, "Monsters\\Fat\\Fat%c.CL2",         "Monsters\\Fat\\Fat%c%d.wav",        { 4, 1, 1, 1, 1, 1 }, FALSE,              8,        6, ALIGN },
-/*MOFILE_WORM*///   {    2420, "Monsters\\Worm\\Worm%c.CL2",       "Monsters\\Fat\\Fat%c%d.wav",        { 1, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_MAGMA*/    {    1680, "Monsters\\Magma\\Magma%c.CL2",     "Monsters\\Magma\\Magma%c%d.wav",    { 2, 1, 1, 1, 1, 1 }, TRUE,               4,       13, ALIGN },
-/*MOFILE_RHINO*/    {    1630, "Monsters\\Rhino\\Rhino%c.CL2",     "Monsters\\Rhino\\Rhino%c%d.wav",    { 2, 1, 1, 1, 1, 1 }, TRUE,               7,        0, ALIGN },
-/*MOFILE_FIREMAN*///{    1460, "Monsters\\Fireman\\FireM%c.CL2",   "Monsters\\Acid\\Acid%c%d.wav",      { 1, 1, 1, 1, 1, 1 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_THIN*/     {    1740, "Monsters\\Thin\\Thin%c.CL2",       "Monsters\\Thin\\Thin%c%d.wav",      { 3, 1, 1, 1, 1, 1 }, TRUE,               5,        8, ALIGN },
-/*MOFILE_GARGOYLE*/ {    1650, "Monsters\\Gargoyle\\Gargo%c.CL2",  "Monsters\\Gargoyle\\Gargo%c%d.wav", { 1, 1, 1, 1, 1, 1 }, FALSE,              7,        0, ALIGN },
-/*MOFILE_MEGA*/     {    2220, "Monsters\\Mega\\Mega%c.CL2",       "Monsters\\Mega\\Mega%c%d.wav",      { 3, 1, 1, 0, 2, 1 }, TRUE,               8,        3, ALIGN },
-/*MOFILE_SNAKE*/    {    1270, "Monsters\\Snake\\Snake%c.CL2",     "Monsters\\Snake\\Snake%c%d.wav",    { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_BLACK*/    {    2120, "Monsters\\Black\\Black%c.CL2",     "Monsters\\Black\\Black%c%d.wav",    { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_SUCC*/     {     980, "Monsters\\Succ\\Scbs%c.CL2",       "Monsters\\Succ\\Scbs%c%d.wav",      { 1, 1, 1, 1, 1, 0 }, FALSE,             10,        0, ALIGN },
-/*MOFILE_MAGE*/     {    2000, "Monsters\\Mage\\Mage%c.CL2",       "Monsters\\Mage\\Mage%c%d.wav",      { 1, 1, 1, 1, 1, 1 }, FALSE,              8,        0, ALIGN }, // moImage = 1311 ?
-/*MOFILE_GOLEM*/    {     386, "Monsters\\Golem\\Golem%c.CL2",     "Monsters\\Golem\\Golm%c%d.wav",     { 1, 1, 1, 0, 1, 1 }, FALSE,              7,        0, ALIGN },
-/*MOFILE_DIABLO*/   {    2000, "Monsters\\Diablo\\Diablo%c.CL2",   "Monsters\\Diablo\\Diablo%c%d.wav",  { 1, 1, 1, 1, 1, 1 }, TRUE,               4,       11, ALIGN }, // moImage = 3389 ?
-/*MOFILE_DARKMAGE*///{    1060, "Monsters\\DarkMage\\Dmage%c.CL2",  "Monsters\\DarkMage\\Dmag%c%d.wav",  { 1, 1, 1, 1, 1, 1 }, FALSE,              8,        0, ALIGN },
+//                    moImage, moGfxFile,                          moSndFile,                           moAnimFrameLen[6],    moSndSpecial, moAFNum, moAFNum2, moAFLen, moAFLen2
+/*MOFILE_ZOMBIE*/   {     799, "Monsters\\Zombie\\Zombie%c.CL2",   "Monsters\\Zombie\\Zombie%c%d.wav",  { 4, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_FALLSP*/   {     543, "Monsters\\FalSpear\\Phall%c.CL2",  "Monsters\\FalSpear\\Phall%c%d.wav", { 3, 1, 1, 1, 1, 1 }, TRUE,               7,        5,       0,        1, ALIGN },
+/*MOFILE_SKELAX*/   {     553, "Monsters\\SkelAxe\\SklAx%c.CL2",   "Monsters\\SkelAxe\\SklAx%c%d.wav",  { 3, 1, 1, 1, 1, 1 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_FALLSD*/   {     623, "Monsters\\FalSword\\Fall%c.CL2",   "Monsters\\FalSword\\Fall%c%d.wav",  { 3, 1, 1, 1, 1, 1 }, TRUE,               8,        5,       0,        1, ALIGN },
+/*MOFILE_SCAV*/     {     410, "Monsters\\Scav\\Scav%c.CL2",       "Monsters\\Scav\\Scav%c%d.wav",      { 2, 1, 1, 1, 1, 1 }, FALSE,              7,        0,       0,        0, ALIGN },
+/*MOFILE_SKELBW*/   {     567, "Monsters\\SkelBow\\SklBw%c.CL2",   "Monsters\\SkelBow\\SklBw%c%d.wav",  { 3, 1, 1, 1, 1, 1 }, FALSE,             12,        0,       0,        0, ALIGN },
+/*MOFILE_SKELSD*/   {     575, "Monsters\\SkelSd\\SklSr%c.CL2",    "Monsters\\SkelSd\\SklSr%c%d.wav",   { 4, 1, 1, 1, 1, 1 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_TSNEAK*/// {     800, "Monsters\\TSneak\\TSneak%c.CL2",   "Monsters\\TSneak\\Sneakl%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_SNEAK*/    {     992, "Monsters\\Sneak\\Sneak%c.CL2",     "Monsters\\Sneak\\Sneak%c%d.wav",    { 2, 1, 1, 1, 1, 1 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_GOATMC*/   {    1030, "Monsters\\GoatMace\\Goat%c.CL2",   "Monsters\\GoatMace\\Goat%c%d.wav",  { 2, 1, 1, 1, 1, 1 }, FALSE,              8,        9,       0,        1, ALIGN },
+/*MOFILE_BAT*/      {     364, "Monsters\\Bat\\Bat%c.CL2",         "Monsters\\Bat\\Bat%c%d.wav",        { 1, 1, 1, 1, 1, 0 }, FALSE,              5,        0,       0,        0, ALIGN },
+/*MOFILE_GOATBW*/   {    1040, "Monsters\\GoatBow\\GoatB%c.CL2",   "Monsters\\GoatBow\\GoatB%c%d.wav",  { 3, 1, 1, 1, 1, 0 }, FALSE,             13,        0,       0,        0, ALIGN },
+/*MOFILE_ACID*/     {     716, "Monsters\\Acid\\Acid%c.CL2",       "Monsters\\Acid\\Acid%c%d.wav",      { 1, 1, 1, 1, 1, 1 }, TRUE,               8,        8,       0,        1, ALIGN },
+/*MOFILE_SKING*/    {    1010, "Monsters\\SKing\\SKing%c.CL2",     "Monsters\\SKing\\SKing%c%d.wav",    { 2, 1, 1, 1, 1, 2 }, TRUE,               8,        0,       0,        0, ALIGN },
+/*MOFILE_CLEAVER*/  {     980, "Monsters\\FatC\\FatC%c.CL2",       "Monsters\\FatC\\FatC%c%d.wav",      { 1, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_FAT*/      {    1130, "Monsters\\Fat\\Fat%c.CL2",         "Monsters\\Fat\\Fat%c%d.wav",        { 4, 1, 1, 1, 1, 1 }, FALSE,              8,        6,       0,        0, ALIGN },
+/*MOFILE_WORM*///   {    2420, "Monsters\\Worm\\Worm%c.CL2",       "Monsters\\Fat\\Fat%c%d.wav",        { 1, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_MAGMA*/    {    1680, "Monsters\\Magma\\Magma%c.CL2",     "Monsters\\Magma\\Magma%c%d.wav",    { 2, 1, 1, 1, 1, 1 }, TRUE,               4,       13,       0,        1, ALIGN },
+/*MOFILE_RHINO*/    {    1630, "Monsters\\Rhino\\Rhino%c.CL2",     "Monsters\\Rhino\\Rhino%c%d.wav",    { 2, 1, 1, 1, 1, 1 }, TRUE,               7,        0,       0,        0, ALIGN },
+/*MOFILE_FIREMAN*///{    1460, "Monsters\\Fireman\\FireM%c.CL2",   "Monsters\\Acid\\Acid%c%d.wav",      { 1, 1, 1, 1, 1, 1 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_THIN*/     {    1740, "Monsters\\Thin\\Thin%c.CL2",       "Monsters\\Thin\\Thin%c%d.wav",      { 3, 1, 1, 1, 1, 1 }, TRUE,               5,        8,       0,        1, ALIGN },
+/*MOFILE_GARGOYLE*/ {    1650, "Monsters\\Gargoyle\\Gargo%c.CL2",  "Monsters\\Gargoyle\\Gargo%c%d.wav", { 1, 1, 1, 1, 1, 1 }, FALSE,              7,        0,       0,        0, ALIGN },
+/*MOFILE_MEGA*/     {    2220, "Monsters\\Mega\\Mega%c.CL2",       "Monsters\\Mega\\Mega%c%d.wav",      { 3, 1, 1, 0, 2, 1 }, TRUE,               8,        3,       0,       15, ALIGN },
+/*MOFILE_SNAKE*/    {    1270, "Monsters\\Snake\\Snake%c.CL2",     "Monsters\\Snake\\Snake%c%d.wav",    { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_BLACK*/    {    2120, "Monsters\\Black\\Black%c.CL2",     "Monsters\\Black\\Black%c%d.wav",    { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_SUCC*/     {     980, "Monsters\\Succ\\Scbs%c.CL2",       "Monsters\\Succ\\Scbs%c%d.wav",      { 1, 1, 1, 1, 1, 0 }, FALSE,             10,        0,       0,        0, ALIGN },
+/*MOFILE_MAGE*/     {    2000, "Monsters\\Mage\\Mage%c.CL2",       "Monsters\\Mage\\Mage%c%d.wav",      { 1, 1, 1, 1, 1, 1 }, FALSE,              8,        0,       0,        0, ALIGN }, // moImage = 1311 ?
+/*MOFILE_GOLEM*/    {     386, "Monsters\\Golem\\Golem%c.CL2",     "Monsters\\Golem\\Golm%c%d.wav",     { 1, 1, 1, 0, 1, 1 }, FALSE,              7,        0,       0,        0, ALIGN },
+/*MOFILE_DIABLO*/   {    2000, "Monsters\\Diablo\\Diablo%c.CL2",   "Monsters\\Diablo\\Diablo%c%d.wav",  { 1, 1, 1, 1, 1, 1 }, TRUE,               4,       11,       0,        1, ALIGN }, // moImage = 3389 ?
+/*MOFILE_DARKMAGE*///{    1060, "Monsters\\DarkMage\\Dmage%c.CL2",  "Monsters\\DarkMage\\Dmag%c%d.wav",  { 1, 1, 1, 1, 1, 1 }, FALSE,              8,        0,       0,        0, ALIGN },
 #ifdef HELLFIRE
-/*MOFILE_FORK*/     {    1300, "Monsters\\Fork\\Fork%c.CL2",       "Monsters\\newsfx\\HBoar%c%d.wav",   { 2, 1, 1, 1, 1, 0 }, FALSE,              7,        0, ALIGN }, // moImage = 1210 ?
-/*MOFILE_SCORP*/    {     400, "Monsters\\Scorp\\Scorp%c.CL2",     "Monsters\\newsfx\\Stingr%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN }, // moImage = 301 ?
-/*MOFILE_EYE*/      {    1200, "Monsters\\Eye\\Eye%c.CL2",         "Monsters\\newsfx\\Psyco%c%d.wav",   { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN }, // moImage = 1123 ?
-/*MOFILE_SPIDER*/   {    1080, "Monsters\\Spider\\Spider%c.CL2",   "Monsters\\newsfx\\SLord%c%d.wav",   { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_TSNEAK*/   {     800, "Monsters\\TSneak\\TSneak%c.CL2",   "Monsters\\newsfx\\FTwin%c%d.wav",   { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN }, // moImage = 675 ?
-/*MOFILE_UNRAV*/    {     484, "Monsters\\Unrav\\Unrav%c.CL2",     "Monsters\\newsfx\\Shred%c%d.wav",   { 1, 1, 1, 1, 1, 0 }, FALSE,              7,        0, ALIGN },
-/*MOFILE_SPAWN*/    {     520, "Monsters\\Spawn\\Spawn%c.CL2",     "Monsters\\newsfx\\HSpawn%c%d.wav",  { 1, 1, 1, 1, 1, 0 }, TRUE,               8,        0, ALIGN },
-/*MOFILE_WSCORP*/   {     430, "Monsters\\WScorp\\WScorp%c.CL2",   "Monsters\\newsfx\\Stingr%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_EYE2*/     {    1400, "Monsters\\Eye2\\Eye2%c.CL2",       "Monsters\\newsfx\\Psyco%c%d.wav",   { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_BSPIDR*/   {    1200, "Monsters\\bSpidr\\bSpidr%c.CL2",   "Monsters\\newsfx\\SLord%c%d.wav",   { 2, 1, 1, 1, 1, 1 }, TRUE,               8,        8, ALIGN },
-/*MOFILE_CLASP*/    {     800, "Monsters\\Clasp\\Clasp%c.CL2",     "Monsters\\newsfx\\Lworm%c%d.wav",   { 1, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN }, // moImage = 687 ?
-/*MOFILE_ANTWORM*/  {    1080, "Monsters\\AntWorm\\Worm%c.CL2",    "Monsters\\newsfx\\TchAnt%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_HORKD*/    {    1000, "Monsters\\HorkD\\HorkD%c.CL2",     "Monsters\\newsfx\\HDemon%c%d.wav",  { 2, 1, 1, 1, 1, 2 }, TRUE,               8,        8, ALIGN }, // moImage = 1803 ?
-/*MOFILE_HELLBUG*/  {    1000, "Monsters\\Hellbug\\Hellbg%c.CL2",  "Monsters\\newsfx\\Defile%c%d.wav",  { 1, 1, 1, 1, 1, 1 }, TRUE,               8,        8, ALIGN }, // moImage = 1840 ?
-/*MOFILE_GOATLORD*/ {    1240, "Monsters\\GoatLord\\GoatL%c.CL2",  "Monsters\\newsfx\\Satyr%c%d.wav",   { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_GRAVDG*/   {     980, "Monsters\\Gravdg\\Gravdg%c.CL2",   "Monsters\\newsfx\\GDiggr%c%d.wav",  { 2, 1, 1, 1, 1, 1 }, TRUE,               6,        0, ALIGN },
-/*MOFILE_BIGFALL*/  {     800, "Monsters\\BigFall\\Fallg%c.CL2",   "Monsters\\newsfx\\KBrute%c%d.wav",  { 1, 1, 1, 1, 2, 0 }, FALSE,              6,        0, ALIGN }, // moImage = 613 ?
-/*MOFILE_RAT*/      {     550, "Monsters\\Rat\\Rat%c.CL2",         "Monsters\\newsfx\\TmbRat%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_HELLBAT*/  {     850, "Monsters\\Hellbat\\Helbat%c.CL2",  "Monsters\\newsfx\\HelBat%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_LICH*/     {     800, "Monsters\\Lich\\Lich%c.CL2",       "Monsters\\newsfx\\Lich%c%d.wav",    { 2, 1, 1, 1, 2, 0 }, FALSE,              8,        0, ALIGN }, // moImage = 1087 ?
-/*MOFILE_BUBBA*/    {     800, "Monsters\\Bubba\\Bubba%c.CL2",     "Monsters\\newsfx\\Crypt%c%d.wav",   { 3, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN }, // moImage = 1096 ?
-/*MOFILE_HELLBAT2*/ {     800, "Monsters\\Hellbat2\\bhelbt%c.CL2", "Monsters\\newsfx\\HelBat%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN },
-/*MOFILE_DEMSKEL*/  {    1740, "Monsters\\Demskel\\Demskl%c.CL2",  "Monsters\\newsfx\\SWing%c%d.wav",   { 3, 1, 1, 1, 1, 1 }, TRUE,               7,       12, ALIGN }, // moImage = 1673 ?
-/*MOFILE_LICH2*/    {     800, "Monsters\\Lich2\\Lich2%c.CL2",     "Monsters\\newsfx\\Lich%c%d.wav",    { 2, 1, 1, 1, 2, 0 }, FALSE,              8,        0, ALIGN }, // moImage = 1040 ? moSndSpecial was TRUE, but unused
-/*MOFILE_BYCLPS*/   {     800, "Monsters\\Byclps\\Byclps%c.CL2",   "Monsters\\newsfx\\Biclop%c%d.wav",  { 2, 1, 1, 1, 2, 0 }, FALSE,              8,        0, ALIGN }, // moImage = 974 ?
-/*MOFILE_FLESH*/    {     800, "Monsters\\Flesh\\Flesh%c.CL2",     "Monsters\\newsfx\\FleshT%c%d.wav",  { 1, 1, 1, 1, 1, 0 }, TRUE,               8,        0, ALIGN }, // moImage = 1711 ?
-/*MOFILE_REAPER*/   {     800, "Monsters\\Reaper\\Reap%c.CL2",     "Monsters\\newsfx\\Reaper%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0, ALIGN }, // moImage = 1546 ?
-/*MOFILE_NKR*/      {    1200, "Monsters\\Nkr\\Nkr%c.CL2",         "Monsters\\newsfx\\Nakrul%c%d.wav",  { 1, 1, 1, 1, 1, 0 }, FALSE,              7,        0, ALIGN }, // moImage = 2763 ? moSndSpecial was TRUE, but unused
+/*MOFILE_FORK*/     {    1300, "Monsters\\Fork\\Fork%c.CL2",       "Monsters\\newsfx\\HBoar%c%d.wav",   { 2, 1, 1, 1, 1, 0 }, FALSE,              7,        0,       0,        0, ALIGN }, // moImage = 1210 ?
+/*MOFILE_SCORP*/    {     400, "Monsters\\Scorp\\Scorp%c.CL2",     "Monsters\\newsfx\\Stingr%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN }, // moImage = 301 ?
+/*MOFILE_EYE*/      {    1200, "Monsters\\Eye\\Eye%c.CL2",         "Monsters\\newsfx\\Psyco%c%d.wav",   { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN }, // moImage = 1123 ?
+/*MOFILE_SPIDER*/   {    1080, "Monsters\\Spider\\Spider%c.CL2",   "Monsters\\newsfx\\SLord%c%d.wav",   { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_TSNEAK*/   {     800, "Monsters\\TSneak\\TSneak%c.CL2",   "Monsters\\newsfx\\FTwin%c%d.wav",   { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN }, // moImage = 675 ?
+/*MOFILE_UNRAV*/    {     484, "Monsters\\Unrav\\Unrav%c.CL2",     "Monsters\\newsfx\\Shred%c%d.wav",   { 1, 1, 1, 1, 1, 0 }, FALSE,              7,        0,       0,        0, ALIGN },
+/*MOFILE_SPAWN*/    {     520, "Monsters\\Spawn\\Spawn%c.CL2",     "Monsters\\newsfx\\HSpawn%c%d.wav",  { 1, 1, 1, 1, 1, 0 }, TRUE,               8,        0,       0,        0, ALIGN },
+/*MOFILE_WSCORP*/   {     430, "Monsters\\WScorp\\WScorp%c.CL2",   "Monsters\\newsfx\\Stingr%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_EYE2*/     {    1400, "Monsters\\Eye2\\Eye2%c.CL2",       "Monsters\\newsfx\\Psyco%c%d.wav",   { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_BSPIDR*/   {    1200, "Monsters\\bSpidr\\bSpidr%c.CL2",   "Monsters\\newsfx\\SLord%c%d.wav",   { 2, 1, 1, 1, 1, 1 }, TRUE,               8,        8,       0,        1, ALIGN },
+/*MOFILE_CLASP*/    {     800, "Monsters\\Clasp\\Clasp%c.CL2",     "Monsters\\newsfx\\Lworm%c%d.wav",   { 1, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN }, // moImage = 687 ?
+/*MOFILE_ANTWORM*/  {    1080, "Monsters\\AntWorm\\Worm%c.CL2",    "Monsters\\newsfx\\TchAnt%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_HORKD*/    {    1000, "Monsters\\HorkD\\HorkD%c.CL2",     "Monsters\\newsfx\\HDemon%c%d.wav",  { 2, 1, 1, 1, 1, 2 }, TRUE,               8,        8,       0,        1, ALIGN }, // moImage = 1803 ?
+/*MOFILE_HELLBUG*/  {    1000, "Monsters\\Hellbug\\Hellbg%c.CL2",  "Monsters\\newsfx\\Defile%c%d.wav",  { 1, 1, 1, 1, 1, 1 }, TRUE,               8,        8,       0,        0, ALIGN }, // moImage = 1840 ?
+/*MOFILE_GOATLORD*/ {    1240, "Monsters\\GoatLord\\GoatL%c.CL2",  "Monsters\\newsfx\\Satyr%c%d.wav",   { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_GRAVDG*/   {     980, "Monsters\\Gravdg\\Gravdg%c.CL2",   "Monsters\\newsfx\\GDiggr%c%d.wav",  { 2, 1, 1, 1, 1, 1 }, TRUE,               6,        0,       0,        0, ALIGN },
+/*MOFILE_BIGFALL*/  {     800, "Monsters\\BigFall\\Fallg%c.CL2",   "Monsters\\newsfx\\KBrute%c%d.wav",  { 1, 1, 1, 1, 2, 0 }, FALSE,              6,        0,       0,        0, ALIGN }, // moImage = 613 ?
+/*MOFILE_RAT*/      {     550, "Monsters\\Rat\\Rat%c.CL2",         "Monsters\\newsfx\\TmbRat%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_HELLBAT*/  {     850, "Monsters\\Hellbat\\Helbat%c.CL2",  "Monsters\\newsfx\\HelBat%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_LICH*/     {     800, "Monsters\\Lich\\Lich%c.CL2",       "Monsters\\newsfx\\Lich%c%d.wav",    { 2, 1, 1, 1, 2, 0 }, FALSE,              8,        0,       0,        0, ALIGN }, // moImage = 1087 ?
+/*MOFILE_BUBBA*/    {     800, "Monsters\\Bubba\\Bubba%c.CL2",     "Monsters\\newsfx\\Crypt%c%d.wav",   { 3, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN }, // moImage = 1096 ?
+/*MOFILE_HELLBAT2*/ {     800, "Monsters\\Hellbat2\\bhelbt%c.CL2", "Monsters\\newsfx\\HelBat%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN },
+/*MOFILE_DEMSKEL*/  {    1740, "Monsters\\Demskel\\Demskl%c.CL2",  "Monsters\\newsfx\\SWing%c%d.wav",   { 3, 1, 1, 1, 1, 1 }, TRUE,               7,       12,       0,        1, ALIGN }, // moImage = 1673 ?
+/*MOFILE_LICH2*/    {     800, "Monsters\\Lich2\\Lich2%c.CL2",     "Monsters\\newsfx\\Lich%c%d.wav",    { 2, 1, 1, 1, 2, 0 }, FALSE,              8,        0,       0,        0, ALIGN }, // moImage = 1040 ? moSndSpecial was TRUE, but unused
+/*MOFILE_BYCLPS*/   {     800, "Monsters\\Byclps\\Byclps%c.CL2",   "Monsters\\newsfx\\Biclop%c%d.wav",  { 2, 1, 1, 1, 2, 0 }, FALSE,              8,        0,       0,        0, ALIGN }, // moImage = 974 ?
+/*MOFILE_FLESH*/    {     800, "Monsters\\Flesh\\Flesh%c.CL2",     "Monsters\\newsfx\\FleshT%c%d.wav",  { 1, 1, 1, 1, 1, 0 }, TRUE,               8,        0,       0,        0, ALIGN }, // moImage = 1711 ?
+/*MOFILE_REAPER*/   {     800, "Monsters\\Reaper\\Reap%c.CL2",     "Monsters\\newsfx\\Reaper%c%d.wav",  { 2, 1, 1, 1, 1, 0 }, FALSE,              8,        0,       0,        0, ALIGN }, // moImage = 1546 ?
+/*MOFILE_NKR*/      {    1200, "Monsters\\Nkr\\Nkr%c.CL2",         "Monsters\\newsfx\\Nakrul%c%d.wav",  { 1, 1, 1, 1, 1, 0 }, FALSE,              7,        0,       0,        0, ALIGN }, // moImage = 2763 ? moSndSpecial was TRUE, but unused
 #endif
 	// clang-format on
 };
