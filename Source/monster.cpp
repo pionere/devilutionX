@@ -1662,6 +1662,8 @@ static void StartStand(int mnum)
 	MonsterStruct* mon = &monsters[mnum];
 
 	AssertFixMonLocation(mnum);
+	mon->_mVar4 = mon->_mAnimFrame; // WALK_LAST_FRAME
+	mon->_mVar5 = mon->_mAnimCnt;   // WALK_LAST_CNT
 	NewMonsterAnim(mnum, MA_STAND, mon->_mdir);
 	mon->_mVar1 = mon->_mmode; // STAND_PREV_MODE : previous mode of the monster
 	mon->_mVar2 = 0;           // STAND_TICK : the time spent on standing
@@ -1839,12 +1841,26 @@ static void MonStartDelay(int mnum, int len)
 static void MonStartWalk(int mnum, int dir)
 {
 	MonsterStruct* mon = &monsters[mnum];
-	int vel, xvel, yvel, mx, my;
+	int animlen, vel, xvel, yvel, mx, my;
 
+	animlen = mon->_mAnimLen;
 	vel = mon->_mMaxVelo;
 
 	xvel = offset_x[dir] * vel;
 	yvel = offset_y[dir] * vel;
+
+	// if (offset_x[dir] * offset_y[dir] != 0) {
+	if (animlen > 1) {
+		if (!(dir & 1)) {
+			xvel = xvel * 181 / 256;
+			yvel = yvel * 181 / 256;
+			animlen = ((unsigned)animlen * 362 + 128) / 256;
+		}
+	} else {
+		animlen = 0;
+	}
+	mon->_mVar1 = xvel * (animlen + 1); // WALK_XDIST
+	mon->_mVar2 = yvel * (animlen + 1); // WALK_YDIST
 
 	mon->_mVar6 = mon->_mVar4 = xvel; // WALK_XVEL_MAX, WALK_XVEL : velocity of the monster in the X-direction
 	mon->_mVar7 = mon->_mVar5 = yvel; // WALK_YVEL_MAX, WALK_YVEL : velocity of the monster in the Y-direction
@@ -2362,6 +2378,9 @@ static void MonChangeOffset(int mnum)
 	mon->_mpos.x += mon->_mVar4; // WALK_XVEL
 	mon->_mpos.y += mon->_mVar5; // WALK_YVEL
 
+	mon->_mVar1 -= mon->_mVar4; // WALK_XDIST
+	mon->_mVar2 -= mon->_mVar5; // WALK_YDIST
+
 	mon->_mVar4 = mon->_mVar6; // WALK_XVEL <- WALK_XVEL_MAX
 	mon->_mVar5 = mon->_mVar7; // WALK_YVEL <- WALK_YVEL_MAX
 
@@ -2381,7 +2400,11 @@ static bool MonDoWalk(int mnum)
 
 	mon = &monsters[mnum];
 	// assert(mon->_mAnimFrameLen == 1);
-	if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
+#ifdef HELLFIRE
+	if (mon->_mType == MT_FLESTHNG && mon->_mAnimFrame == 1/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/)
+		PlayMonSfx(mnum, MS_SPECIAL);
+#endif
+	if (mon->_mVar1 == 0 && mon->_mVar2 == 0) { // WALK_XDIST, WALK_YDIST
 		// MonStartStand(mnum);
 		RemoveMonFromMap(mnum);
 		mon->_mx = (unsigned)mon->_mpos.x / DUN_WIDTH;
@@ -2866,12 +2889,24 @@ static bool MonDoStone(int mnum)
 
 static void MonWalkDir(int mnum, int md)
 {
+	MonsterStruct* mon;
+	int walkFrame = 0;
+	int walkFrameCnt/* = 0*/;
+
+	mon = &monsters[mnum];
+	if (MON_JUST_WALKED) {
+		walkFrame = mon->_mVar4;    // WALK_LAST_FRAME
+		walkFrameCnt = mon->_mVar5; // WALK_LAST_CNT
+	}
+
 	NewMonsterAnim(mnum, MA_WALK, md);
-#ifdef HELLFIRE
-	if (monsters[mnum]._mType == MT_FLESTHNG)
-		PlayMonSfx(mnum, MS_SPECIAL);
-#endif
+
 	MonStartWalk(mnum, md);
+
+	if (walkFrame != 0) {
+		mon->_mAnimFrame = walkFrame;
+		mon->_mAnimCnt = walkFrameCnt;
+	}
 }
 
 void ActivateSpawn(int mnum, POS32 pos, int dir)

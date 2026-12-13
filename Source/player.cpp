@@ -1058,8 +1058,14 @@ void PlrStartStand(int pnum)
 
 static void PlrChangeOffset(int pnum)
 {
-	plr._ppos.x += plr._pVar4; // WALK_XVEL
-	plr._ppos.y += plr._pVar5; // WALK_YVEL
+	int xoff = plr._pVar4; // WALK_XVEL
+	int yoff = plr._pVar5; // WALK_YVEL
+
+	plr._ppos.x += xoff;
+	plr._ppos.y += yoff;
+
+	plr._pVar2 -= xoff; // WALK_XDIST
+	plr._pVar3 -= yoff; // WALK_YDIST
 
 	plr._pVar4 = plr._pVar6; // WALK_XVEL <- WALK_XVEL_MAX
 	plr._pVar5 = plr._pVar7; // WALK_YVEL <- WALK_YVEL_MAX
@@ -1075,12 +1081,22 @@ static void PlrChangeOffset(int pnum)
  */
 static void PlrStartWalk(int pnum, int dir)
 {
-	int vel, xvel, yvel, px, py;
+	int animlen, vel, xvel, yvel, px, py;
 
 	vel = plr._pMaxVelo;
 
 	xvel = offset_x[dir] * vel;
 	yvel = offset_y[dir] * vel;
+
+	animlen = DUN_WIDTH / vel;
+	// if (offset_x[dir] * offset_y[dir] != 0) {
+	if (!(dir & 1)) {
+		xvel = xvel * 181 / 256;
+		yvel = yvel * 181 / 256;
+		animlen = ((unsigned)animlen * 362 + 128) / 256;
+	}
+	plr._pVar2 = xvel * animlen; // WALK_XDIST
+	plr._pVar3 = yvel * animlen; // WALK_YDIST
 
 	// make the first step (to keep it in sync with MonStartWalk)
 	plr._ppos.x += xvel;
@@ -1107,9 +1123,21 @@ static void PlrWalkDir(int pnum, int dir)
 		LoadPlrGFX(pnum, PGF_WALK);
 	}
 
+	int walkFrame = 0;
+	int walkFrameCnt/* = 0*/;
+	if (plr._pVar1 == PM_WALK) { // STAND_PREV_MODE
+		walkFrame = plr._pAnimFrame;
+		walkFrameCnt = plr._pAnimCnt;
+	}
+
 	NewPlrAnim(pnum, PGX_WALK, dir);
 
 	PlrStartWalk(pnum, dir);
+
+	if (walkFrame != 0) {
+		plr._pAnimFrame = walkFrame;
+		plr._pAnimCnt = walkFrameCnt;
+	}
 
 	UpdateScrollInfo(pnum);
 }
@@ -1581,8 +1609,8 @@ static void PlrDoWalk(int pnum)
 	}
 
 	PlrChangeOffset(pnum);
-	// assert(plr._pAnimFrameLen == 1);
-	if (plr._pAnimFrame < plr._pAnimLen/*&& || plr._pAnimCnt != plr._pAnimFrameLen - 1*/) {
+
+	if (plr._pVar2 != 0 || plr._pVar3 != 0) { // WALK_XDIST, WALK_YDIST
 		return;
 	}
 	RemovePlrFromMap(pnum);
@@ -1593,9 +1621,15 @@ static void PlrDoWalk(int pnum)
 	plr._py = py;
 	dPlayer[px][py] = pnum + 1;
 	PlrPlace(pnum);
-	//PlrStartStand(pnum);
-	StartStand(pnum);
-	//ClearPlrPVars(pnum);
+	if (plr._pDestAction != ACTION_NONE) {
+		// assert(plr._pmode == PM_WALK);
+		plr._pVar1 = PM_WALK; // STAND_PREV_MODE
+		plr._pmode = PM_STAND;
+	} else {
+		//PlrStartStand(pnum);
+		StartStand(pnum);
+		//ClearPlrPVars(pnum);
+	}
 }
 
 static void ReduceItemDur(ItemStruct* pi, BYTE iLoc, int pnum)
@@ -2419,6 +2453,10 @@ static void CheckNewPath(int pnum)
 		if (plr._pVar1 == PM_STAND) { // STAND_PREV_MODE
 			// inaccessible after the last action is finished -> skip the action
 			plr._pDestAction = ACTION_NONE;
+		} else if (plr._pVar1 == PM_WALK) { // STAND_PREV_MODE
+			// inaccessible after walking is finished -> skip the action
+			plr._pDestAction = ACTION_NONE;
+			StartStand(pnum);
 		} else {
 			// inaccessible while trying to repeat an action -> restore the mode
 			plr._pmode = plr._pVar1; // STAND_PREV_MODE
@@ -2426,7 +2464,7 @@ static void CheckNewPath(int pnum)
 		return;
 	}
 	if (dir != DIR_NONE) {
-		if (plr._pVar1 == PM_STAND) { // STAND_PREV_MODE
+		if (plr._pVar1 == PM_STAND || plr._pVar1 == PM_WALK) { // STAND_PREV_MODE
 			// walk is necessary after the last action is finished -> start walking
 			if (plr._pDestAction == ACTION_WALKDIR) { // || (plr._pDestAction == ACTION_WALK && path[1] == DIR_NONE)) {
 				plr._pDestAction = ACTION_NONE;
@@ -2437,6 +2475,10 @@ static void CheckNewPath(int pnum)
 			plr._pmode = plr._pVar1; // STAND_PREV_MODE
 		}
 		return;
+	}
+
+	if (plr._pVar1 == PM_WALK) { // STAND_PREV_MODE
+		StartStand(pnum);
 	}
 
 	switch (plr._pDestAction) {
