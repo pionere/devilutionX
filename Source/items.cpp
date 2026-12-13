@@ -614,7 +614,8 @@ void CalcPlrItemVals(int pnum, bool Loadgfx)
 	plr._pIWalkSpeed = WalkSpeed(iflgs);
 	// assert(plr._pAnims[PGX_WALK].paFrames == PLR_WALK_ANIMLEN); -- might not be loaded yet...
 	// assert(PlrAnimFrameLens[PGX_WALK] == 1);
-	plr._pMaxVelo = MWVel[(PLR_WALK_ANIMLEN - (plr._pIWalkSpeed == 0 ? 0 : (1 + plr._pIWalkSpeed))) - 1];
+	i = PLR_WALK_ANIMLEN - (plr._pIWalkSpeed == 0 ? 0 : (1 + plr._pIWalkSpeed));
+	plr._pMaxVelo = /*i != 0 ? 0 : */DUN_WIDTH / i;
 
 	// calculate (hit-)recovery speed
 	plr._pIRecoverySpeed = RecoverySpeed(iflgs);

@@ -74,36 +74,6 @@ static_assert(MAXMONSTERS <= UCHAR_MAX, "Leader of monsters are stored in a BYTE
 
 /* data */
 
-/** Maps from monster walk animation length to monster velocity. */
-// MWVel[animLen - 1] = DUN_WIDTH / animLen;
-const int MWVel[24] = {
-	// clang-format off
-	DUN_WIDTH / 1,
-	DUN_WIDTH / 2,
-	DUN_WIDTH / 3,
-	DUN_WIDTH / 4,
-	DUN_WIDTH / 5,
-	DUN_WIDTH / 6,
-	DUN_WIDTH / 7,
-	DUN_WIDTH / 8,
-	DUN_WIDTH / 9,
-	DUN_WIDTH / 10,
-	DUN_WIDTH / 11,
-	DUN_WIDTH / 12,
-	DUN_WIDTH / 13,
-	DUN_WIDTH / 14,
-	DUN_WIDTH / 15,
-	DUN_WIDTH / 16,
-	DUN_WIDTH / 17,
-	DUN_WIDTH / 18,
-	DUN_WIDTH / 19,
-	DUN_WIDTH / 20,
-	DUN_WIDTH / 21,
-	DUN_WIDTH / 22,
-	DUN_WIDTH / 23,
-	DUN_WIDTH / 24,
-	// clang-format on
-};
 /** Maps from monster action to monster animation letter. */
 static const char animletter[NUM_MON_ANIM] = { 'n', 'w', 'a', 'h', 'd', 's' };
 /** Maps from direction to delta X-offset. */
@@ -248,8 +218,9 @@ static void InitMonsterGFX(int midx)
 	//if (monsterdata[mtype].mTransFile != NULL) {
 		InitMonsterTRN(monAnims, monsterdata[mtype].mTransFile);
 	//}
-	// assert(monAnims[anim].maFrameLen == 1);
-	cmon->cmMaxVelo = MWVel[monAnims[MA_WALK].maFrames - 1];
+	// assert(monAnims[MA_WALK].maFrameLen == 1);
+	i = monAnims[MA_WALK].maFrames;
+	cmon->cmMaxVelo = i != 0 ? DUN_WIDTH / i : 0;
 	cmon->cmAnimWidth = Cl2Width(monAnims[0].maAnimData[0]);
 	// cmon->cmXOffset = (cmon->cmAnimWidth - TILE_WIDTH) >> 1;
 }
@@ -1871,7 +1842,6 @@ static void MonStartWalk(int mnum, int dir)
 	int vel, xvel, yvel, mx, my;
 
 	vel = mon->_mMaxVelo;
-	static_assert(TILE_WIDTH / TILE_HEIGHT == 2, "MonStartWalk relies on fix width/height ratio of the floor-tile.");
 
 	xvel = offset_x[dir] * vel;
 	yvel = offset_y[dir] * vel;

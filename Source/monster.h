@@ -86,7 +86,6 @@ void MonCallToArms(int mnum, POS32 pos);
 
 extern const int offset_x[NUM_DIRS];
 extern const int offset_y[NUM_DIRS];
-extern const int MWVel[24];
 //extern const int8_t walk2dir[9];
 
 #ifdef __cplusplus
