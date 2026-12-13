@@ -716,8 +716,8 @@ typedef struct MapMonData {
 	BYTE cmAFNum2; // action frame number of the special animation
 	BYTE cmAFLen;  // unused
 	BYTE cmAFLen2; // length of the action frame for the special animation
+	int cmMaxVelo; // maximum velocity of the monster (precise dungeon units per tick)
 	int cmAnimWidth;
-	int cmAnimXOffset; // unused
 	int cmMinHP;
 	int cmMaxHP;
 	BOOL cmPlaceScatter;
@@ -796,8 +796,8 @@ typedef struct MonsterStruct {
 	BYTE _mAFNum2; // action frame number of the special animation
 	BYTE _mAFLen;  // unused
 	BYTE _mAFLen2; // length of the action frame for the special animation
+	int _mMaxVelo; // maximum velocity of the monster (precise dungeon units per tick)
 	int _mAnimWidth;
-	int _mAnimXOffset; // unused
 	MonAnimStruct* _mAnims;
 	ALIGNMENT(10, 6)
 } MonsterStruct;
@@ -1373,6 +1373,7 @@ typedef struct LSaveMonsterStruct {
 	BYTE vmAFNum2; // action frame number of the special animation
 	BYTE vmAFLen;  // unused
 	BYTE vmAFLen2; // length of the action frame for the special animation
+	LE_INT32 vmMaxVelo; // maximum velocity of the monster (precise dungeon units per tick)
 } LSaveMonsterStruct;
 
 typedef struct LSaveMissileStruct {

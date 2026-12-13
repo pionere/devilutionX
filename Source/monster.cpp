@@ -248,7 +248,8 @@ static void InitMonsterGFX(int midx)
 	//if (monsterdata[mtype].mTransFile != NULL) {
 		InitMonsterTRN(monAnims, monsterdata[mtype].mTransFile);
 	//}
-
+	// assert(monAnims[anim].maFrameLen == 1);
+	cmon->cmMaxVelo = MWVel[monAnims[MA_WALK].maFrames - 1];
 	cmon->cmAnimWidth = Cl2Width(monAnims[0].maAnimData[0]);
 	// cmon->cmXOffset = (cmon->cmAnimWidth - TILE_WIDTH) >> 1;
 }
@@ -596,6 +597,7 @@ static void InitMonster(int mnum, int dir, int mtidx, POS32 pos)
 	mon->_mAFNum2 = cmon->cmAFNum2;
 	mon->_mAFLen = cmon->cmAFLen;
 	mon->_mAFLen2 = cmon->cmAFLen2;
+	mon->_mMaxVelo = cmon->cmMaxVelo;
 	mon->_mAnimWidth = cmon->cmAnimWidth;
 	mon->_mAnimXOffset = cmon->cmXOffset;*/
 	static_assert(offsetof(MapMonData, cmAnimWidth) > offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance I.");
@@ -1867,8 +1869,8 @@ static void MonStartWalk(int mnum, int dir)
 {
 	MonsterStruct* mon = &monsters[mnum];
 	int vel, xvel, yvel, mx, my;
-	// assert(mon->_mAnimFrameLen == 1);
-	vel = MWVel[mon->_mAnimLen - 1];
+
+	vel = mon->_mMaxVelo;
 	static_assert(TILE_WIDTH / TILE_HEIGHT == 2, "MonStartWalk relies on fix width/height ratio of the floor-tile.");
 
 	xvel = offset_x[dir] * vel;
