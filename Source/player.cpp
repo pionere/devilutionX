@@ -8,8 +8,6 @@
 
 DEVILUTION_BEGIN_NAMESPACE
 
-#define PLR_WALK_ANIMLEN 8
-
 NONETCONST int mypnum = 0;
 PlayerStruct players[MAX_PLRS];
 /* Whether the current player is changing the level. */
@@ -320,8 +318,6 @@ if (plr._pClass != PC_MONK || prefix[1] == 'A' || prefix[1] == 'B')
 		}
 #endif
 #if DEBUG_MODE
-		assert(gfxIdx != PGX_WALK || plr._pAnims[gfxIdx].paFrames == PLR_WALK_ANIMLEN);
-
 		assert(gfxIdx != PGX_ATTACK || plr._pAnims[gfxIdx].paFrames >= PlrActFrames[plr._pClass][plr._pgfxnum & 0xF]);
 		assert(szCel[1] != 'M' || plr._pAnims[gfxIdx].paFrames >= PlrSplFrames[plr._pClass]);
 #endif
@@ -1080,11 +1076,8 @@ static void PlrChangeOffset(int pnum)
 static void PlrStartWalk(int pnum, int dir)
 {
 	int vel, xvel, yvel, px, py;
-	static_assert(TILE_WIDTH / TILE_HEIGHT == 2, "StartWalk relies on fix width/height ratio of the floor-tile.");
-	assert(PLR_WALK_ANIMLEN < lengthof(MWVel));
-	assert(PLR_WALK_ANIMLEN == 8); // StartWalk relies on fix walk-animation length to calculate the x/y velocity
-	// assert(plr._pAnimFrameLen == 1);
-	vel = MWVel[PLR_WALK_ANIMLEN - (plr._pIWalkSpeed == 0 ? 0 : (1 + plr._pIWalkSpeed)) - 1];
+
+	vel = plr._pMaxVelo;
 
 	xvel = offset_x[dir] * vel;
 	yvel = offset_y[dir] * vel;

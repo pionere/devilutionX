@@ -9,6 +9,7 @@
 DEVILUTION_BEGIN_NAMESPACE
 
 #define ITEM_ANIM_DELAY 1
+#define PLR_WALK_ANIMLEN 8
 
 int itemactive[MAXITEMS];
 /** Contains the items on ground in the current game. */
@@ -611,6 +612,9 @@ void CalcPlrItemVals(int pnum, bool Loadgfx)
 
 	// calculate walk speed
 	plr._pIWalkSpeed = WalkSpeed(iflgs);
+	// assert(plr._pAnims[PGX_WALK].paFrames == PLR_WALK_ANIMLEN); -- might not be loaded yet...
+	// assert(PlrAnimFrameLens[PGX_WALK] == 1);
+	plr._pMaxVelo = MWVel[(PLR_WALK_ANIMLEN - (plr._pIWalkSpeed == 0 ? 0 : (1 + plr._pIWalkSpeed))) - 1];
 
 	// calculate (hit-)recovery speed
 	plr._pIRecoverySpeed = RecoverySpeed(iflgs);
