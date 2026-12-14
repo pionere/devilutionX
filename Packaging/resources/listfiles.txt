@@ -956,7 +956,7 @@ Monsters\Mage\Magen.CL2
 Monsters\Mage\Mages.CL2
 _Monsters\Mage\Mages1.wav
 _Monsters\Mage\Mages2.wav
-Monsters\Mage\Magew.CL2
+_Monsters\Mage\Magew.CL2
 Monsters\Magma\Blue.TRN
 Monsters\Magma\Magmaa.CL2
 Monsters\Magma\Magmaa1.wav

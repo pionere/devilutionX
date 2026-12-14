@@ -221,6 +221,7 @@ static void InitMonsterGFX(int midx)
 	// assert(monAnims[MA_WALK].maFrameLen == 1);
 	i = monAnims[MA_WALK].maFrames;
 	cmon->cmMaxVelo = i != 0 ? DUN_WIDTH / i : 0;
+	// assert(monAnims[0].maFrameLen != 0);
 	cmon->cmAnimWidth = Cl2Width(monAnims[0].maAnimData[0]);
 	// cmon->cmXOffset = (cmon->cmAnimWidth - TILE_WIDTH) >> 1;
 }
@@ -1846,17 +1847,17 @@ static void MonStartWalk(int mnum, int dir)
 	animlen = mon->_mAnimLen;
 	vel = mon->_mMaxVelo;
 
-	xvel = offset_x[dir] * vel;
-	yvel = offset_y[dir] * vel;
-
-	// if (offset_x[dir] * offset_y[dir] != 0) {
-	if (animlen > 1) {
+	if (vel != 0) {
+		xvel = offset_x[dir] * vel;
+		yvel = offset_y[dir] * vel;
 		if (!(dir & 1)) {
 			xvel = xvel * 181 / 256;
 			yvel = yvel * 181 / 256;
 			animlen = ((unsigned)animlen * 362 + 128) / 256;
 		}
 	} else {
+		xvel = offset_x[dir] * DUN_WIDTH;
+		yvel = offset_y[dir] * DUN_WIDTH;
 		animlen = 0;
 	}
 	mon->_mVar1 = xvel * (animlen + 1); // WALK_XDIST

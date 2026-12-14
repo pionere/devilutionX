@@ -783,11 +783,11 @@ void ValidateData()
 		if (lengthof(monfiledata) <= md.moFileNum)
 			app_fatal("Invalid moFileNum %d for %s (%d). Must not be more than %d.", md.mLevel, md.mName, i, lengthof(monfiledata));
 		const MonFileData& mfd = monfiledata[md.moFileNum];
+		if (mfd.moAnimFrameLen[0] == 0) {
+			app_fatal("Missing animation for %s (%d).", md.mName, i); // required by InitMonsterGFX
+		}
 		if (mfd.moAnimFrameLen[MA_STAND] == 0) {
 			app_fatal("Missing stand animation for %s (%d).", md.mName, i); // required by InitMonster, etc...
-		}
-		if (mfd.moAnimFrameLen[MA_WALK] == 0) {
-			app_fatal("Missing walk animation for %s (%d).", md.mName, i); // required by MAI_*, etc...
 		}
 		if (mfd.moAnimFrameLen[MA_ATTACK] == 0) {
 			app_fatal("Missing attack animation for %s (%d).", md.mName, i); // required by MAI_*, etc...
