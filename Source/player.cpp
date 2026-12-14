@@ -2402,11 +2402,14 @@ static void PlrDoDeath(int pnum)
 	}
 }
 
-static int MakePlrPath(int pnum, int xx, int yy, bool endspace)
+static int MakePlrPath(int pnum, POS32 pos, bool endspace)
 {
+	int xx, yy;
 	int md = -1;
 	int8_t walkdir;
 
+	xx = (unsigned)pos.x / DUN_WIDTH;
+	yy = (unsigned)pos.y / DUN_WIDTH;
 	if (!endspace || PosOkPlayer(pnum, xx, yy))
 		md = FindPath(PosOkPlayer, pnum, plr._px, plr._py, xx, yy, &walkdir);
 	if (md < 0) {
@@ -2429,24 +2432,24 @@ static void CheckNewPath(int pnum)
 		return;
 	}
 	if (plr._pDestAction == ACTION_WALK) {
-		dir = MakePlrPath(pnum, (unsigned)plr._pDestParam1 / DUN_WIDTH, (unsigned)plr._pDestParam2 / DUN_WIDTH, true);
+		dir = MakePlrPath(pnum, { plr._pDestParam1, plr._pDestParam2 }, true);
 	} else if (plr._pDestAction == ACTION_WALKDIR) {
 		if (PathWalkable(plr._px, plr._py, dir2pdir[plr._pDestParam1])) // Don't start backtrack around obstacles
-			dir = MakePlrPath(pnum, plr._px + offset_x[plr._pDestParam1], plr._py + offset_y[plr._pDestParam1], true);
+			dir = MakePlrPath(pnum, { plr._ppos.x + offset_x[plr._pDestParam1] * DUN_WIDTH, plr._ppos.y + offset_y[plr._pDestParam1] * DUN_WIDTH }, true);
 		else
 			dir = -1;
 	} else if (plr._pDestAction == ACTION_ATTACKMON || plr._pDestAction == ACTION_TALK) {
 		if (!(monsters[plr._pDestParam1]._mFlags & MFLAG_HIDDEN))
-			dir = MakePlrPath(pnum, monsters[plr._pDestParam1]._mx, monsters[plr._pDestParam1]._my, false);
+			dir = MakePlrPath(pnum, monsters[plr._pDestParam1]._mpos, false);
 		else
 			dir = -1;
 	} else if (plr._pDestAction == ACTION_ATTACKPLR) {
-		dir = MakePlrPath(pnum, plx(plr._pDestParam1)._px, plx(plr._pDestParam1)._py, false);
+		dir = MakePlrPath(pnum, plx(plr._pDestParam1)._ppos, false);
 	} else if (plr._pDestAction == ACTION_PICKUPITEM) {
-		dir = MakePlrPath(pnum, (unsigned)plr._pDestParam1 / DUN_WIDTH, (unsigned)plr._pDestParam2 / DUN_WIDTH, false);
+		dir = MakePlrPath(pnum, { plr._pDestParam1, plr._pDestParam2 }, false);
 	} else if (plr._pDestAction == ACTION_OPERATE || (plr._pDestAction == ACTION_SPELL && plr._pDestParam3 == SPL_DISARM)) {
 		static_assert((int)ODT_NONE == 0, "BitOr optimization of CheckNewPath expects ODT_NONE to be zero.");
-		dir = MakePlrPath(pnum, (unsigned)plr._pDestParam1 / DUN_WIDTH, (unsigned)plr._pDestParam2 / DUN_WIDTH, !(objects[plr._pDestParam4]._oSolidFlag | objects[plr._pDestParam4]._oDoorFlag));
+		dir = MakePlrPath(pnum, { plr._pDestParam1, plr._pDestParam2 }, !(objects[plr._pDestParam4]._oSolidFlag | objects[plr._pDestParam4]._oDoorFlag));
 	}
 	static_assert((int)DIR_NONE >= 0, "CheckNewPath uses negative value to define an invalid path.");
 	if (dir < 0) {
