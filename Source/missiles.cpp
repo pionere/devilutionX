@@ -724,20 +724,27 @@ static void PutMissileH(const MissileStruct* mis)
 	//}
 }
 
-static void GetMissileVel(MissileStruct* mis, POS32 dp, int v)
+POS32 GetVelo(POS32 sp, POS32 dp, int v)
 {
 	int dx, dy;
 	double dr;
-	POS32 sp;
 
-	sp = mis->_mipos;
-	dx = dp.x - sp.x;
-	dy = dp.y - sp.y;
-	assert(dx != 0 || dy != 0);
+	dp.x -= sp.x;
+	dp.y -= sp.y;
+	assert(dp.x != 0 || dp.y != 0);
+	dx = dp.x;
+	dy = dp.y;
 	dr = sqrt((int64_t)dx * dx + (int64_t)dy * dy);
-	v <<= MIS_VELO_SHIFT;
-	mis->_mixvel = (int)(((int64_t)dx * v) / dr);
-	mis->_miyvel = (int)(((int64_t)dy * v) / dr);
+	return { (int)(((int64_t)dx * v) * dr), (int)(((int64_t)dy * v) * dr) };
+}
+
+static void GetMissileVel(MissileStruct* mis, POS32 dp, int v)
+{
+	POS32 vp;
+
+	vp = GetVelo(mis->_mipos, dp, v << MIS_VELO_SHIFT);
+	mis->_mixvel = vp.x;
+	mis->_miyvel = vp.y;
 }
 
 static void SetMissileLoc(MissileStruct* mis, int x, int y)
@@ -765,18 +772,6 @@ static void MisSetPlayerPos(const MissileStruct* mis, int pnum)
 
 	ChangeLightXY(plr._plid, plr._ppos);
 	ChangeVisionXY(plr._pvid, plr._ppos);
-}
-
-static void MisSetMonsterPos(const MissileStruct* mis, MonsterStruct* mon)
-{
-	mon->_mx = (unsigned)mis->_mipos.x / DUN_WIDTH;
-	mon->_my = (unsigned)mis->_mipos.y / DUN_WIDTH;
-	mon->_mpos = mis->_mipos;
-
-	// assert(mon->_mvid == NO_VISION);
-	// assert(mon->_mlid == NO_LIGHT);
-	// ChangeLightXY(mon->_mlid, mon->_mpos);
-	// ChangeVisionXY(mon->_mvid, mon->_mpos);
 }
 
 /**
@@ -2092,25 +2087,6 @@ static void SyncMissAnim(int mi)
 	}
 }
 
-static void SyncRhinoAnim(MissileStruct* mis)
-{
-	MonsterStruct* mon;
-	MonAnimStruct* anim;
-
-	assert(mis->_miAnimFlag);
-
-	mon = &monsters[mis->_miSource];
-	anim = &mon->_mAnims[
-		(mon->_mFileNum == MOFILE_RHINO) ? MA_SPECIAL :
-		(mon->_mFileNum == MOFILE_SNAKE) ? MA_ATTACK : MA_WALK];
-
-	mis->_miAnimData = anim->maAnimData[mis->_miDir];
-	mis->_miAnimFrameLen = anim->maFrameLen;
-	mis->_miAnimLen = anim->maFrames;
-	mis->_miAnimWidth = mon->_mAnimWidth;
-	mis->_miAnimAdd = mon->_mFileNum == MOFILE_SNAKE ? 2 : 1;
-}
-
 static void SyncChargeAnim(MissileStruct* mis)
 {
 	int pnum;
@@ -3175,22 +3151,6 @@ int AddChain(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl
 	//	mindam = 1 << 6;
 	//	maxdam = currLvl._dLevel << (1 + 6);
 	//}
-	return MIRES_DONE;
-}
-
-int AddRhino(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl)
-{
-	MissileStruct* mis;
-	int sx, sy;
-	// assert(micaster == MST_MONSTER);
-	// assert((unsigned)misource < MAXMONSTERS);
-	mis = &missile[mi];
-	sx = (unsigned)mis->_misrcpos.x / DUN_WIDTH;
-	sy = (unsigned)mis->_misrcpos.y / DUN_WIDTH;
-	assert(dMonster[sx][sy] == misource + 1);
-	monsters[misource]._mmode = MM_CHARGE;
-	mis->_miDir = midir;
-	SyncRhinoAnim(mis);
 	return MIRES_DONE;
 }
 
@@ -5040,41 +5000,6 @@ void MI_Shroud(int mi)
 	mis->_miDelFlag = TRUE;
 }
 
-void MI_Rhino(int mi)
-{
-	MissileStruct* mis;
-	int mx, my, mnum;
-
-	mis = &missile[mi];
-	mnum = mis->_miSource;
-	if (monsters[mnum]._mmode != MM_CHARGE) {
-		mis->_miDelFlag = TRUE;
-		return;
-	}
-	// restore the real coordinates
-	//ShiftMissilePos(mis, -1);
-	mx = (unsigned)mis->_mipos.x / DUN_WIDTH;
-	my = (unsigned)mis->_mipos.y / DUN_WIDTH;
-	//assert(dMonster[mx][my] == mnum + 1);
-	dMonster[mx][my] = 0;
-	MoveMissile(mi, 1);
-	mx = (unsigned)mis->_mipos.x / DUN_WIDTH;
-	my = (unsigned)mis->_mipos.y / DUN_WIDTH;
-	// assert(monsters[mnum]._mFileNum != MOFILE_SNAKE || (monsters[mnum]._mAnims[MA_ATTACK].maFrames == 13 && monsters[mnum]._mAnims[MA_ATTACK].maFrameLen == 1));
-	// assert(monfiledata[MOFILE_SNAKE].moAnimFrameLen[MA_ATTACK] == 1);
-	if (!PosOkActor(mx, my) || (mis->_miAnimFrame == 13 && monsters[mnum]._mFileNum == MOFILE_SNAKE)) {
-		MissToMonst(mi);
-		mis->_miDelFlag = TRUE;
-		return;
-	}
-	MisSetMonsterPos(mis, &monsters[mnum]);
-	//assert(dMonster[mx][my] == 0);
-	//assert(dPlayer[mx][my] == 0);
-	dMonster[mx][my] = mnum + 1;
-	monsters[mnum]._msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
-	//ShiftMissilePos(mis, 1);
-}
-
 void MI_Charge(int mi)
 {
 	MissileStruct* mis;
@@ -5428,9 +5353,7 @@ void SyncMissilesAnim()
 		mi = missileactive[i];
 		SyncMissAnim(mi);
 		mis = &missile[mi];
-		if (mis->_miType == MIS_RHINO) {
-			SyncRhinoAnim(mis);
-		} else if (mis->_miType == MIS_CHARGE) {
+		if (mis->_miType == MIS_CHARGE) {
 			SyncChargeAnim(mis);
 		} else if (mis->_miType == MIS_FIREWALL || mis->_miType == MIS_FIREWAVE) {
 			PutMissileH(mis);

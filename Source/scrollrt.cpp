@@ -752,7 +752,7 @@ static void DrawSceneMissile(const SceneEntry &entry)
 	}
 	nCel = mis->_miAnimFrame;
 #if DEBUG_MODE
-	int frames = (mis->_miType == MIS_RHINO || mis->_miType == MIS_CHARGE) ? LOAD_LE32(pCelBuff) : reinterpret_cast<const CelAnimBuf*>(pCelBuff)->caFrameCnt;
+	int frames = mis->_miType == MIS_CHARGE ? LOAD_LE32(pCelBuff) : reinterpret_cast<const CelAnimBuf*>(pCelBuff)->caFrameCnt;
 	if (nCel < 1 || frames > 50 || nCel > frames) {
 		dev_fatal("Draw Missile frame %d of %d, type %d", nCel, frames, mis->_miType);
 	}
@@ -1919,7 +1919,6 @@ void scene_insertEntries(unsigned numCells)
 	for (int mnum = 0; mnum < MAXMONSTERS; mnum++) {
 		const MonsterStruct* mon = &monsters[mnum];
 		if (mon->_mmode > MM_INGAME_LAST && mon->_mmode != MM_DEAD) continue;
-		if (mon->_mmode == MM_CHARGE) continue;
 		const unsigned zorder = SubtileZOrder(mon->_mpos) | ((mon->_mmode != MM_DEAD ? ZOR_MONSTER : ZOR_DEAD_MONSTER) << ZOR_SHIFT) | OffsetZOrder(mon->_mpos);
 		SceneEntry* entry = scene_placeEntry(area, mon->_mpos, mon->_mAnimWidth, numCells, zorder);
 		if (entry == NULL) continue;

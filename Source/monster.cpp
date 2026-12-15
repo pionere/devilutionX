@@ -1748,8 +1748,7 @@ static void MonStartRSpAttack(int mnum, int mitype, const MonEnemyStruct &nmInfo
  * Goat with maces: roundkick
  * Toad(AI_FAT): punch
  * Defiler: scorpion-hit
- *
- * Rhino: running effect - handled by MIS_RHINO and MM_CHARGE
+ * Rhino: running effect
  */
 static void MonStartSpAttack(int mnum, const MonEnemyStruct &nmInfo)
 {
@@ -2855,15 +2854,52 @@ static bool monster_posok(int mnum, int x, int y)
 static bool MonDoCharge(int mnum)
 {
 	MonsterStruct* mon;
-	int dir;
+	int mx, my;
+	POS32 np;
 
 	mon = &monsters[mnum];
-	dir = mon->_mdir;
-	if (!monster_posok(mnum, mon->_mx + offset_x[dir], mon->_my + offset_y[dir])) {
-		assert(dMonster[mon->_mx][mon->_my] == mnum + 1);
-		FixMonLocation(mnum);
-		StartStand(mnum);
-		return true;
+	mx = (unsigned)mon->_mpos.x / DUN_WIDTH;
+	my = (unsigned)mon->_mpos.y / DUN_WIDTH;
+
+	assert(dMonster[mx][my] == mnum + 1);
+	dMonster[mx][my] = 0;
+	np = mon->_mpos;
+	np.x += mon->_mVar7; // CHARGE_VELO_X
+	np.y += mon->_mVar8; // CHARGE_VELO_Y
+	mx = (unsigned)np.x / DUN_WIDTH;
+	my = (unsigned)np.y / DUN_WIDTH;
+	// assert(monsters[mnum]._mFileNum != MOFILE_SNAKE || (monsters[mnum]._mAnims[MA_ATTACK].maFrames == 13 && monsters[mnum]._mAnims[MA_ATTACK].maFrameLen == 1));
+	// assert(monfiledata[MOFILE_SNAKE].moAnimFrameLen[MA_ATTACK] == 1);
+	if (!PosOkMonst(mnum, mx, my) || (mon->_mAnimFrame == 13 && mon->_mFileNum == MOFILE_SNAKE)) {
+		// assert(!(mon->_mFlags & MFLAG_HIDDEN));
+		MonStartStand(mnum);
+		/*if (mon->_mType >= MT_INCIN && mon->_mType <= MT_HELLBURN) {
+			MonStartFadein(mnum, false);
+			return;
+		}*/
+		PlayMonSfx(mnum, MS_GOTHIT);
+		if (mon->_mType != MT_GBAT) { /* mon->_mAI.aiType == AI_BAT Foulwing? */
+			// assert(mon->_mHit != 0);
+			// assert(mon->_mMaxDamage2 != 0);
+
+			RECT32 rect = { mx * DUN_WIDTH, my * DUN_WIDTH, DUN_WIDTH, DUN_WIDTH };
+			CheckHRectAreaHit(rect, MonHitCallback, (MOH_CHARGE << 16) | mnum);
+		}
+	} else {
+		SetMonsterPos(mnum, np);
+		// assert(mon->_mvid == NO_VISION);
+		// assert(mon->_mlid == NO_LIGHT);
+		// ChangeLightXY(mon->_mlid, mon->_mpos);
+		// ChangeVisionXY(mon->_mvid, mon->_mpos);
+
+		//assert(dMonster[mx][my] == 0);
+		//assert(dPlayer[mx][my] == 0);
+		dMonster[mx][my] = mnum + 1;
+		mon->_msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
+		// assert(mon->_mAnimFrameLen == 1);
+		mon->_mAnimFrame += mon->_mVar6; // CHARGE_ANIM_ADD
+		if (mon->_mAnimFrame > mon->_mAnimLen)
+			mon->_mAnimFrame = 1;
 	}
 	return false;
 }
@@ -3181,6 +3217,31 @@ void MAI_SkelSd(int mnum)
 	}
 }
 
+static void MonStartCharge(int mnum, const MonEnemyStruct &nmInfo)
+{
+	MonsterStruct* mon = &monsters[mnum];
+	int dir, anim, chv;
+
+	dir = nmInfo._meLastDir;
+	anim = (mon->_mFileNum == MOFILE_RHINO) ? MA_SPECIAL :
+			(mon->_mFileNum == MOFILE_SNAKE) ? MA_ATTACK : MA_WALK;
+	NewMonsterAnim(mnum, anim, dir);
+
+	MonLeaveLeader(mnum);
+
+	mon->_mVar6 = mon->_mFileNum == MOFILE_SNAKE ? 1 : 0; // CHARGE_ANIM_ADD
+	// mon->_mVar4 = nmInfo._mePos.x; // CHARGE_TARGET_X
+	// mon->_mVar5 = nmInfo._mePos.y; // CHARGE_TARGET_Y
+
+	chv = 3 * (DUN_WIDTH / 8); // 3 * mon->_mMaxVelo;
+
+	POS32 v = GetVelo(mon->_mpos, nmInfo._mePos, chv);
+	mon->_mVar7 = v.x; // CHARGE_VELO_X
+	mon->_mVar8 = v.y; // CHARGE_VELO_Y
+	// assert(dMonster[(unsigned)mon->_mpos.x / DUN_WIDTH][(unsigned)mon->_mpos.y / DUN_WIDTH] == mnum + 1);
+	mon->_mmode = MM_CHARGE;
+}
+
 void MAI_Snake(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
@@ -3196,10 +3257,8 @@ void MAI_Snake(int mnum)
 	dist = nmInfo._meRealDist;
 	if (dist >= 2) { // STAND_PREV_MODE
 		if (dist == 2 && EnemyInLineMon(mnum, nmInfo) && mon->_mVar1 != MM_CHARGE) {
-			if (AddMissile(mon->_mpos, nmInfo._mePos, mon->_mdir, MIS_RHINO, MST_MONSTER, mnum, 0) != -1) {
-				PlayMonSfx(mnum, MS_ATTACK);
-				MonLeaveLeader(mnum);
-			}
+			PlayMonSfx(mnum, MS_ATTACK);
+			MonStartCharge(mnum, nmInfo);
 		} else if (mon->_mVar1 == MM_DELAY || random_(106, 100) >= 35 - 2 * mon->_mAI.aiInt) {
 			// calculate the desired direction
 			md = mon->_mdir + pattern[mon->_mgoalvar1]; // SNAKE_DIRECTION_DELTA
@@ -3271,9 +3330,7 @@ void MAI_Bat(int mnum)
 	 && dist >= 5
 	 && v < 4 * mon->_mAI.aiInt + 33
 	 && EnemyInLineMon(mnum, nmInfo)) {
-		if (AddMissile(mon->_mpos, nmInfo._mePos, mon->_mdir, MIS_RHINO, MST_MONSTER, mnum, 0) != -1) {
-			MonLeaveLeader(mnum);
-		}
+		MonStartCharge(mnum, nmInfo);
 	} else if (dist >= 2) {
 		if (((unsigned)mon->_mVar2 > MON_WALK_DELAY && v < mon->_mAI.aiInt + 13) // STAND_TICK
 		 || (MON_JUST_WALKED && v < mon->_mAI.aiInt + 63)) {
@@ -4224,11 +4281,8 @@ void MAI_Rhino(int mnum)
 	if (mon->_mgoal == MGOAL_NORMAL) {
 		if (dist >= 5 && v < 2 * mon->_mAI.aiInt + 43
 		 && EnemyInLineMon(mnum, nmInfo)) {
-			mon->_mdir = nmInfo._meLastDir;
-			if (AddMissile(mon->_mpos, nmInfo._mePos, mon->_mdir, MIS_RHINO, MST_MONSTER, mnum, 0) != -1) {
-				PlayMonSfx(mnum, MS_SPECIAL);
-				MonLeaveLeader(mnum);
-			}
+			PlayMonSfx(mnum, MS_SPECIAL);
+			MonStartCharge(mnum, nmInfo);
 		} else if (dist < 2) {
 			if (v < 2 * mon->_mAI.aiInt + 28) {
 				MonStartAttack(mnum, nmInfo);
@@ -5017,9 +5071,12 @@ void SyncMonsterAnim(int mnum)
 	case MM_HEAL:
 		anim = MA_SPECIAL;
 		break;
+	case MM_CHARGE:
+		anim = (mon->_mFileNum == MOFILE_RHINO) ? MA_SPECIAL :
+			(mon->_mFileNum == MOFILE_SNAKE) ? MA_ATTACK : MA_WALK;
+		break;
 	case MM_STAND:
 	case MM_DELAY:
-	case MM_CHARGE:
 	case MM_TALK:
 	case MM_UNUSED:
 	case MM_RESERVED:
@@ -5060,37 +5117,6 @@ void MonHinder(int mnum, int spllvl, unsigned tick)
 			StartStand(mnum);
 		}
 	}
-}
-
-void MissToMonst(int mi)
-{
-	MissileStruct* mis;
-	MonsterStruct* mon;
-	int mnum;
-
-	if ((unsigned)mi >= MAXMISSILES) {
-		dev_fatal("MissToMonst: Invalid missile %d", mi);
-	}
-	mis = &missile[mi];
-	mnum = mis->_miSource;
-	if ((unsigned)mnum >= MAXMONSTERS) {
-		dev_fatal("MissToMonst: Invalid monster %d", mnum);
-	}
-	mon = &monsters[mnum];
-	// assert(!(mon->_mFlags & MFLAG_HIDDEN));
-	MonStartStand(mnum);
-	/*if (mon->_mType >= MT_INCIN && mon->_mType <= MT_HELLBURN) {
-		MonStartFadein(mnum, false);
-		return;
-	}*/
-	PlayMonSfx(mnum, MS_GOTHIT);
-	if (mon->_mType == MT_GBAT) /* mon->_mAI.aiType == AI_BAT Foulwing? */
-		return;
-
-	int mx = (unsigned)mis->_mipos.x / DUN_WIDTH;
-	int my = (unsigned)mis->_mipos.y / DUN_WIDTH;
-	RECT32 rect = { mx * DUN_WIDTH, my * DUN_WIDTH, DUN_WIDTH, DUN_WIDTH };
-	CheckHRectAreaHit(rect, MonHitCallback, (MOH_CHARGE << 16) | mnum);
 }
 
 bool PosOkMonster(int mnum, int x, int y)

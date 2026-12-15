@@ -43,7 +43,6 @@ int AddFlash(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl
 int AddFireWave(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl);
 int AddMeteor(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl);
 int AddChain(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl);
-int AddRhino(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl);
 int AddCharge(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl);
 //int AddFireman(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl);
 //int AddFlare(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl);
@@ -114,7 +113,6 @@ void MI_ExtExp(int mi);
 void MI_Acidsplat(int mi);
 void MI_Stone(int mi);
 void MI_Shroud(int mi);
-void MI_Rhino(int mi);
 void MI_Charge(int mi);
 //void MI_Fireman(int mi);
 void MI_WallC(int mi);

@@ -2101,7 +2101,6 @@ typedef enum missile_id {
 	//MIS_BLODSTAR,	// TODO: Check beta
 	//MIS_BONE,		// TODO: Check beta
 	//MIS_METLHIT,	// TODO: Check beta
-	MIS_RHINO,
 	MIS_CHARGE,
 	MIS_TELEPORT,
 	MIS_RNDTELEPORT,

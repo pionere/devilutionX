@@ -818,7 +818,7 @@ void ValidateData()
 		if ((md.mAI.aiType == AI_FALLEN || md.mAI.aiType == AI_GOLUM || IsSkel(i)) && mfd.moSndSpecial) { // required for MonStartSpStand
 			afnumReq |= 2;
 		}
-		if (md.mAI.aiType == AI_RHINO || md.mAI.aiType == AI_SNAKE) { // required for MissToMonst
+		if (md.mAI.aiType == AI_RHINO || md.mAI.aiType == AI_SNAKE) { // required for MonDoCharge
 			altDamReq |= 1; // requires mMaxDamage2
 		}
 		if (afnumReq != 0) {
