@@ -9,7 +9,6 @@
 DEVILUTION_BEGIN_NAMESPACE
 
 #define ITEM_ANIM_DELAY 1
-#define PLR_WALK_ANIMLEN 8
 
 int itemactive[MAXITEMS];
 /** Contains the items on ground in the current game. */

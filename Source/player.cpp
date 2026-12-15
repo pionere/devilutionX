@@ -632,6 +632,13 @@ void SetPlayerLoc(int pnum, int x, int y)
 	plr._ppos = DungeonToDunPos(x, y);
 }
 
+static void SetPlayerPos(int pnum, POS32 pos)
+{
+	plr._ppos = pos;
+	plr._px = (unsigned)pos.x / DUN_WIDTH;
+	plr._py = (unsigned)pos.y / DUN_WIDTH;
+}
+
 static void FixPlayerLocation(int pnum)
 {
 	SetPlayerLoc(pnum, plr._px, plr._py);
@@ -2012,6 +2019,83 @@ static void PlrTryHit(int pnum)
 	}
 }
 
+void PlrStartCharge(int pnum, POS32 dp, int spllvl)
+{
+	int dir, chv, aa;
+	// assert((unsigned)pnum < MAX_PLRS);
+	dir = GetDirection(plr._ppos, dp);
+	NewPlrAnim(pnum, PA_WALK, dir);
+
+	chv = 2 * plr._pMaxVelo;
+	aa = plr._pMaxVelo / (DUN_WIDTH / PLR_WALK_ANIMLEN / 2);
+
+	POS32 v = GetVelo(plr._ppos, dp, chv);
+	plr._pVar7 = v.x; // CHARGE_VELO_X
+	plr._pVar8 = v.y; // CHARGE_VELO_Y
+
+	plr._pVar1 = (int)(sqrt(GetDunDistance2(plr._ppos, dp)) * (1 << DUN_SHIFT)) / chv; // CHARGE_MAX_DIST
+	plr._pVar2 = 0;      // CHARGE_DIST
+	plr._pVar3 = spllvl; // CHARGE_LEVEL
+	plr._pVar4 = aa;     // CHARGE_ANIM_ADD
+	// assert(dPlayer[(unsigned)plr._ppos.x / DUN_WIDTH][(unsigned)plr._ppos.y / DUN_WIDTH] == pnum + 1);
+	plr._pmode = PM_CHARGE;
+}
+
+static void PlrDoCharge(int pnum)
+{
+	int mx, my, dist, spllvl;
+	POS32 np;
+	bool hit = true;
+
+	plr._pVar2 += plr._pVar4; // CHARGE_DIST += CHARGE_ANIM_ADD
+	mx = (unsigned)plr._ppos.x / DUN_WIDTH;
+	my = (unsigned)plr._ppos.y / DUN_WIDTH;
+	dPlayer[mx][my] = 0;
+	np = plr._ppos;
+	np.x += plr._pVar7; // CHARGE_VELO_X
+	np.y += plr._pVar8; // CHARGE_VELO_Y
+	mx = (unsigned)np.x / DUN_WIDTH;
+	my = (unsigned)np.y / DUN_WIDTH;
+	if (PosOkActor(mx, my)) {
+		SetPlayerPos(pnum, np);
+		//assert(dMonster[mx][my] == 0);
+		//assert(dPlayer[mx][my] == 0);
+		dPlayer[mx][my] = pnum + 1;
+		plr._pVar1--; // CHARGE_MAX_DIST
+		if (plr._pVar1 > 0) {
+			// assert(plr._pAnimFrameLen == 1);
+			plr._pAnimFrame += plr._pVar4 - 1; // CHARGE_ANIM_ADD
+			assert(plr._pAnimLen == PLR_WALK_ANIMLEN);
+			if (plr._pAnimFrame > PLR_WALK_ANIMLEN)
+				plr._pAnimFrame -= PLR_WALK_ANIMLEN;
+			ChangeLightXY(plr._plid, plr._ppos);
+			ChangeVisionXY(plr._pvid, plr._ppos);
+
+			UpdateScrollInfo(pnum);
+			return;
+		}
+		hit = false;
+	}
+
+	dist = plr._pVar2;   // CHARGE_DIST
+	spllvl = plr._pVar3; // CHARGE_LEVEL
+	// assert(plr._pHitPoints != 0);
+	if (!hit) {
+		PlrStartStand(pnum);
+		return;
+	}
+	//if (spllvl < 10)
+		PlrHitByAny(pnum, -1, 0, ISPL_FAKE_FORCE_STUN, OPPOSITE(plr._pdir));
+	//else
+	//	PlaySfxLoc(IS_BHIT, plr._ppos);
+	dist = dist + 40;
+	if (dist > 96)
+		dist = 96;
+
+	RECT32 rect = { mx * DUN_WIDTH, my * DUN_WIDTH, DUN_WIDTH, DUN_WIDTH };
+	CheckHRectAreaHit(rect, PlrChargeCallback, (dist << 24) | (spllvl << 16) | pnum);
+}
+
 static void PlrDoAttack(int pnum)
 {
 	bool stepAnim = false;
@@ -2715,6 +2799,7 @@ void ProcessPlayers()
 				PlrDoWalk(pnum);
 				break;
 			case PM_CHARGE:
+				PlrDoCharge(pnum);
 				break;
 			case PM_ATTACK:
 				PlrDoAttack(pnum);
@@ -2775,38 +2860,6 @@ void PlrHinder(int pnum, int spllvl, unsigned tick)
 			PlrStartStand(pnum);
 		}
 	}
-}
-
-void MissToPlr(int mi, bool hit)
-{
-	MissileStruct* mis;
-	int pnum, dist;
-
-	if ((unsigned)mi >= MAXMISSILES) {
-		dev_fatal("MissToPlr: illegal missile %d", mi);
-	}
-	mis = &missile[mi];
-	pnum = mis->_miSource;
-	if ((unsigned)pnum >= MAX_PLRS) {
-		dev_fatal("MissToPlr: illegal player %d", pnum);
-	}
-	// assert(plr._pHitPoints != 0);
-	if (!hit) {
-		PlrStartStand(pnum);
-		return;
-	}
-	//if (mis->_miSpllvl < 10)
-		PlrHitByAny(pnum, -1, 0, ISPL_FAKE_FORCE_STUN, OPPOSITE(plr._pdir));
-	//else
-	//	PlaySfxLoc(IS_BHIT, plr._ppos);
-	dist = (int)mis->_miRange + 40; // MISRANGE
-	if (dist > 96)
-		dist = 96;
-
-	int mx = (unsigned)mis->_mipos.x / DUN_WIDTH;
-	int my = (unsigned)mis->_mipos.y / DUN_WIDTH;
-	RECT32 rect = { mx * DUN_WIDTH, my * DUN_WIDTH, DUN_WIDTH, DUN_WIDTH };
-	CheckHRectAreaHit(rect, PlrChargeCallback, (dist << 24) | (mis->_miSpllvl << 16) | pnum);
 }
 
 bool PosOkActor(int x, int y)

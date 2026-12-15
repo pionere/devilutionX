@@ -752,7 +752,7 @@ static void DrawSceneMissile(const SceneEntry &entry)
 	}
 	nCel = mis->_miAnimFrame;
 #if DEBUG_MODE
-	int frames = mis->_miType == MIS_CHARGE ? LOAD_LE32(pCelBuff) : reinterpret_cast<const CelAnimBuf*>(pCelBuff)->caFrameCnt;
+	int frames = reinterpret_cast<const CelAnimBuf*>(pCelBuff)->caFrameCnt;
 	if (nCel < 1 || frames > 50 || nCel > frames) {
 		dev_fatal("Draw Missile frame %d of %d, type %d", nCel, frames, mis->_miType);
 	}
@@ -1943,7 +1943,6 @@ void scene_insertEntries(unsigned numCells)
 	// insert players
 	for (int pnum = 0; pnum < MAX_PLRS; pnum++) {
 		if (!plr._pActive || plr._pLvlChanging || plr._pDunLevel != currLvl._dLevelIdx) continue;
-		if (plr._pmode == PM_CHARGE) continue;
 		const unsigned zorder = SubtileZOrder(plr._ppos) | (((plr._pHitPoints != 0) ? ZOR_PLAYER : ZOR_DEAD_PLAYER) << ZOR_SHIFT) | OffsetZOrder(plr._ppos);
 		SceneEntry* entry = scene_placeEntry(area, plr._ppos, plr._pAnimWidth, numCells, zorder);
 		if (entry == NULL) continue;

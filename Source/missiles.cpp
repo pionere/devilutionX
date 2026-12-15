@@ -764,16 +764,6 @@ static void MonSetMissilePos(const MonsterStruct* mon, MissileStruct* mis)
 	mis->_mipos = mon->_mpos;
 }
 
-static void MisSetPlayerPos(const MissileStruct* mis, int pnum)
-{
-	plr._px = (unsigned)mis->_mipos.x / DUN_WIDTH;
-	plr._py = (unsigned)mis->_mipos.y / DUN_WIDTH;
-	plr._ppos = mis->_mipos;
-
-	ChangeLightXY(plr._plid, plr._ppos);
-	ChangeVisionXY(plr._pvid, plr._ppos);
-}
-
 /**
  * Shift the missiles coordinates using its velocity.
  * @param mi the missile to be shifted
@@ -2087,22 +2077,6 @@ static void SyncMissAnim(int mi)
 	}
 }
 
-static void SyncChargeAnim(MissileStruct* mis)
-{
-	int pnum;
-	PlrAnimStruct* anim;
-
-	assert(mis->_miAnimFlag);
-
-	pnum = mis->_miSource;
-	anim = &plr._pAnims[PGX_WALK];
-
-	mis->_miAnimData = anim->paAnimData[mis->_miDir];
-	mis->_miAnimFrameLen = PlrAnimFrameLens[PGX_WALK];
-	mis->_miAnimLen = anim->paFrames;
-	mis->_miAnimWidth = anim->paAnimWidth;
-}
-
 static void SetMissAnim(int mi, int dir)
 {
 	missile[mi]._miDir = dir;
@@ -3154,40 +3128,10 @@ int AddChain(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl
 	return MIRES_DONE;
 }
 
-/**
- * Var1: number of ticks till the missile reaches its target
- */
 int AddCharge(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl)
 {
-	MissileStruct* mis;
-	int sx, sy, pnum = misource, chv, aa;
-	// assert(micaster & MST_PLAYER);
-	// assert((unsigned)pnum < MAX_PLRS);
-	mis = &missile[mi];
-	sx = (unsigned)mis->_misrcpos.x / DUN_WIDTH;
-	sy = (unsigned)mis->_misrcpos.y / DUN_WIDTH;
-	assert(dPlayer[sx][sy] == pnum + 1);
-	chv = missiledata[MIS_CHARGE].mdPrSpeed;
-	aa = 2;
-	if (plr._pIWalkSpeed != 0) {
-		if (plr._pIWalkSpeed == 3) {
-			// ISPL_FASTESTWALK
-			chv *= 2;
-			aa = 4;
-		} else {
-			// (ISPL_FASTERWALK | ISPL_FASTWALK)
-			chv = 3 * chv / 2;
-			aa = 3;
-		}
-		GetMissileVel(mis, dp, chv);
-	}
-	plr._pmode = PM_CHARGE;
-	mis->_miDir = midir;
-	mis->_miVar1 = (int)(sqrt(GetDunDistance2(mis->_mipos, dp)) / chv);
-	mis->_miAnimAdd = aa;
-	SyncChargeAnim(mis);
-	//mis->_miLid = mon->_mlid;
-	return MIRES_DONE;
+	PlrStartCharge(misource, dp, spllvl);
+	return MIRES_DELETE;
 }
 
 /**
@@ -5000,45 +4944,6 @@ void MI_Shroud(int mi)
 	mis->_miDelFlag = TRUE;
 }
 
-void MI_Charge(int mi)
-{
-	MissileStruct* mis;
-	int mx, my, pnum;
-
-	mis = &missile[mi];
-	pnum = mis->_miSource;
-	if (plr._pmode != PM_CHARGE) {
-		mis->_miDelFlag = TRUE;
-		return;
-	}
-	mis->_miRange += mis->_miAnimAdd; // MISRANGE (used in MissToPlr)
-	// restore the real coordinates
-	//ShiftMissilePos(mis, -1);
-	mx = (unsigned)mis->_mipos.x / DUN_WIDTH;
-	my = (unsigned)mis->_mipos.y / DUN_WIDTH;
-	dPlayer[mx][my] = 0;
-	MoveMissile(mi, 1);
-	mx = (unsigned)mis->_mipos.x / DUN_WIDTH;
-	my = (unsigned)mis->_mipos.y / DUN_WIDTH;
-	if (!PosOkActor(mx, my)) {
-		MissToPlr(mi, true);
-		mis->_miDelFlag = TRUE;
-		return;
-	}
-	MisSetPlayerPos(mis, pnum);
-	//assert(dMonster[mx][my] == 0);
-	//assert(dPlayer[mx][my] == 0);
-	dPlayer[mx][my] = pnum + 1;
-	mis->_miVar1--;
-	if (mis->_miVar1 <= 0) {
-		MissToPlr(mi, false);
-		mis->_miDelFlag = TRUE;
-		return;
-	}
-	UpdateScrollInfo(pnum);
-	//ShiftMissilePos(mis, 1);
-}
-
 /*void MI_Fireman(int mi)
 {
 	MissileStruct* mis;
@@ -5353,9 +5258,7 @@ void SyncMissilesAnim()
 		mi = missileactive[i];
 		SyncMissAnim(mi);
 		mis = &missile[mi];
-		if (mis->_miType == MIS_CHARGE) {
-			SyncChargeAnim(mis);
-		} else if (mis->_miType == MIS_FIREWALL || mis->_miType == MIS_FIREWAVE) {
+		if (mis->_miType == MIS_FIREWALL || mis->_miType == MIS_FIREWAVE) {
 			PutMissileH(mis);
 		}
 	}

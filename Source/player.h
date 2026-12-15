@@ -8,6 +8,7 @@
 
 DEVILUTION_BEGIN_NAMESPACE
 
+#define PLR_WALK_ANIMLEN 8
 #define myplr          players[mypnum]
 #define plr            players[pnum]
 #define plx(x)         players[x]
@@ -38,6 +39,7 @@ void RemoveLvlPlayer(int pnum);
 //void PlrClrTrans(int x, int y);
 //void PlrDoTrans(int x, int y);
 void PlrStartStand(int pnum);
+void PlrStartCharge(int pnum, POS32 dp, int spllvl);
 void RemovePlrFromMap(int pnum);
 bool PlrCheckBlock(int pnum, int bmod, int dir);
 void PlrHitByAny(int pnum, int mpnum, int dam, unsigned hitflags, int dir);
@@ -56,7 +58,6 @@ bool PlrDecHp(int pnum, int hp, int dmgtype);
 void PlrDecMana(int pnum, int mana);
 void ProcessPlayers();
 void PlrHinder(int pnum, int spllvl, unsigned tick);
-void MissToPlr(int mi, bool hit);
 bool PosOkActor(int x, int y);
 bool PosOkPlayer(int pnum, int x, int y);
 void SyncPlrAnim(int pnum);
