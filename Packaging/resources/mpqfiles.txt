@@ -148,6 +148,7 @@ Monsters\Diablo\Diablod2.WAV
 Monsters\Golem\Golemd.CL2
 Monsters\Golem\Golemn.CL2
 Monsters\Golem\Golems.CL2
+Monsters\Monsters\PMR.TRN
 Monsters\Monsters\TWH.TRN
 NLevels\L5Data\L5.SLA
 NLevels\L5Data\L5.TLA
