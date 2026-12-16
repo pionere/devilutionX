@@ -2356,6 +2356,34 @@ typedef enum _monster_class {
 	MC_ANIMAL,
 } _monster_class;
 
+// this enum contains indexes from UniqMonst array for special unique monsters (usually quest related)
+typedef enum _uniq_monsterid {
+	UMT_GARBUD,
+	UMT_SKELKING,
+	UMT_ZHAR,
+	UMT_SNOTSPIL,
+	UMT_LAZARUS,
+	UMT_RED_VEX,
+	UMT_BLACKJADE,
+	UMT_LACHDAN,
+	UMT_WARLORD,
+	UMT_BUTCHER,
+	UMT_DIABLO,
+	UMT_ZAMPHIR,
+#ifdef HELLFIRE
+	UMT_HORKDMN,
+	UMT_DEFILER,
+	UMT_NAKRUL,
+	UMT_STEELMACE = 46,
+	UMT_BARON     = 49,
+	NUM_UMTYPES   = 91
+#else
+	UMT_STEELMACE = 43,
+	UMT_BARON     = 46,
+	NUM_UMTYPES   = 83
+#endif
+} _uniq_monsterid;
+
 typedef enum _monster_id {
 	MT_NZOMBIE,
 	MT_BZOMBIE,
@@ -2503,7 +2531,8 @@ typedef enum _monster_id {
 	MT_REAPER,
 	MT_NAKRUL,
 #endif
-	NUM_MTYPES, /// BUGFIX the count is off by one (fixed)
+	MT_UNIQUE_FIRST,
+	NUM_MTYPES = MT_UNIQUE_FIRST + NUM_UMTYPES, /// BUGFIX the count is off by one (fixed)
 	MT_INVALID = 0xFF
 } _monster_id;
 
@@ -2570,32 +2599,6 @@ typedef enum _monster_gfx_id {
 #endif
 	NUM_MOFILE
 } _monster_gfx_id;
-
-// this enum contains indexes from UniqMonst array for special unique monsters (usually quest related)
-typedef enum _uniq_monsterid {
-	UMT_GARBUD,
-	UMT_SKELKING,
-	UMT_ZHAR,
-	UMT_SNOTSPIL,
-	UMT_LAZARUS,
-	UMT_RED_VEX,
-	UMT_BLACKJADE,
-	UMT_LACHDAN,
-	UMT_WARLORD,
-	UMT_BUTCHER,
-	UMT_DIABLO,
-	UMT_ZAMPHIR,
-#ifdef HELLFIRE
-	UMT_HORKDMN,
-	UMT_DEFILER,
-	UMT_NAKRUL,
-	UMT_STEELMACE = 46,
-	UMT_BARON     = 49,
-#else
-	UMT_STEELMACE = 43,
-	UMT_BARON     = 46,
-#endif
-} _uniq_monsterid;
 
 typedef enum _minion_monsterid {
 	MMT_GOLEM,

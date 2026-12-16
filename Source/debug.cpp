@@ -616,6 +616,155 @@ void ValidateData()
 			app_fatal("Monsters with low complexity on level %d: total:%d, monster-types(%d):%s", i, imgtot, k, tempstr);
 		}
 
+		int n = 0;
+		// add unique monsters from set-pieces/levels
+		if (i == SL_SKELKING)
+			n++; // UMT_SKELKING
+		if (i == DLV_CATHEDRAL4)
+			n++; // UMT_SNOTSPIL
+		if (i == DLV_CATHEDRAL2)
+			n++; // UMT_BUTCHER
+		if (i == DLV_HELL1)
+			n++; // UMT_WARLORD
+		if (i == DLV_HELL3 || i == SL_VILEBETRAYER) {
+			n++; // UMT_LAZARUS
+			n++; // UMT_RED_VEX
+			n++; // UMT_BLACKJADE
+		}
+		if (i == DLV_HELL4)
+			n++; // UMT_DIABLO
+#ifdef HELLFIRE
+		if (i == DLV_CRYPT4)
+			n++; // UMT_NAKRUL
+#endif
+		int maxnn = n;
+		assert(j < sizeof(j) * 8);
+		int mask = (1 << j) - 1;
+		if (mask == 0 && i != DLV_TOWN)
+			mask = 1;
+		for (int k = 0; k < mask; k++) {
+			imgtot = 0;
+			int nn = n;
+			// check base types
+			std::set<int> bms;
+#ifdef HELLFIRE
+			if (i == uniqMonData[UMT_HORKDMN].muLevelIdx - 1)
+				bms.insert(MT_HORKSPWN);
+			if (i == uniqMonData[UMT_HORKDMN].muLevelIdx) {
+				bms.insert(MT_HORKSPWN);
+			}
+#endif
+			if (i == uniqMonData[UMT_LACHDAN].muLevelIdx && quests[Q_VEIL]._qactive != QUEST_NOTAVAIL)
+				bms.insert(uniqMonData[UMT_LACHDAN].mtype);
+			if (i == questlist[Q_WARLORD]._qdlvl && quests[Q_WARLORD]._qactive != QUEST_NOTAVAIL)
+				bms.insert(uniqMonData[UMT_WARLORD].mtype);
+			if (i == DLV_HELL4) {
+				bms.insert(MT_BMAGE);
+				bms.insert(MT_GBLACK);
+			}
+#ifdef HELLFIRE
+			if (i == DLV_CRYPT4) {
+				bms.insert(MT_ARCHLICH);
+			}
+#endif
+			for (int m : bms) {
+				nn++;
+				imgtot += monfiledata[monsterdata[m].moFileNum].moImage;
+			}
+			for (int midx = 0; midx < j; midx++) {
+				if (!(k & (1 << midx)) || bms.count(mintypes[midx]) != 0) {
+					continue;
+				}
+				nn++;
+				imgtot += monfiledata[monsterdata[mintypes[midx]].moFileNum].moImage;
+			}
+			if (k != 0 && imgtot > MAX_LVLMIMAGE) {
+				continue; // base selection does not fit -> skip
+			}
+			// check dynamic uniques
+			for (int u = MT_UNIQUE_FIRST; u < NUM_MTYPES; u++) {
+				const UniqMonData &um = uniqMonData[u - MT_UNIQUE_FIRST];
+				if (um.muLevelIdx != i) continue;
+				if (um.mtype != MT_INVALID && um.mQuestId == Q_INVALID && bms.count(um.mtype) == 0) {
+					int midx = 0;
+					for ( ; midx < j; midx++) {
+						if (mintypes[midx] == um.mtype) {
+							break;
+						}
+					}
+					if (midx >= j) {
+						app_fatal("Useless unique monster %s (%d)", um.mName, u - MT_UNIQUE_FIRST);
+					}
+					if (!(k & (1 << midx))) {
+						continue;
+					}
+				}
+				nn++;
+			}
+			// add base types from set-pieces
+			std::set<int> msp;
+			if (i == questlist[Q_PWATER]._qslvl) {
+				msp.insert(MT_DFALLSP);
+				msp.insert(MT_YFALLSD);
+				msp.insert(MT_NGOATMC);
+				msp.insert(MT_NGOATBW);
+			}
+			if (i == questlist[Q_SKELKING]._qslvl) {
+				const int mskk[] = { MT_RSKELAX, MT_TSKELBW, MT_RSKELBW, MT_XSKELBW, MT_RSKELSD };
+				for (int m = 0; m < lengthof(mskk); m++) {
+					msp.insert(mskk[m]);
+				}
+			}
+			if (i == questlist[Q_BCHAMB]._qslvl) {
+				msp.insert(MT_NRHINO);
+				msp.insert(MT_XSKELSD);
+				msp.insert(MT_BSNEAK);
+			}
+			if (i == questlist[Q_BANNER]._qdlvl) {
+				msp.insert(MT_BFALLSD);
+				msp.insert(MT_NFAT);
+			}
+			if (i == questlist[Q_BLIND]._qdlvl) {
+				msp.insert(MT_YSNEAK);
+			}
+			if (i == questlist[Q_BLOOD]._qdlvl) {
+				msp.insert(MT_NRHINO);
+			}
+			if (i == questlist[Q_WARLORD]._qdlvl) {
+				msp.insert(MT_BBLACK);
+			}
+			if (i == questlist[Q_ANVIL]._qdlvl) {
+				msp.insert(MT_GGOATBW);
+				msp.insert(MT_DRHINO);
+			}
+			if (i == questlist[Q_DIABLO]._qdlvl) {
+				msp.insert(MT_NBLACK);
+			}
+			if (i == questlist[Q_BETRAYER]._qdlvl || i == questlist[Q_BETRAYER]._qslvl) {
+				msp.insert(MT_RSUCC);
+				msp.insert(MT_BMAGE);
+			}
+			{
+				for (int m : msp) {
+					if (bms.count(m) != 0) continue;
+					int midx = 0;
+					for ( ; midx < j; midx++) {
+						if (mintypes[midx] == m) {
+							break;
+						}
+					}
+					if (midx >= j || !(k & (1 << midx))) {
+						nn++;
+					}
+				}
+			}
+			if (nn > MAX_LVLMTYPES - MAX_MINIONS)
+				app_fatal("Too many monster types (%d) on level %s (%d)", nn, AllLevels[i].dLevelName, i);
+			if (nn > maxnn)
+				maxnn = nn;
+		}
+		// LogErrorF("Max number of monster types on level %d : %d", i, maxnn);
+
 		if (j == lengthof(AllLevels[i].dMonTypes))
 			app_fatal("Missing closing MT_INVALID on level %s (%d)", AllLevels[i].dLevelName, i);
 		if (i != DLV_TOWN && AllLevels[i].dLevel == 0) // required by GetItemAttrs
@@ -712,7 +861,7 @@ void ValidateData()
 					app_fatal("Missile %d animation for monster %s (%d) is no longer optional.", mm, md.mName, i); // required by InitMonsterGFX
 				if (mm != MIS_MAGE) // MFILE_MAGEEXP ?
 					app_fatal("Explosion for Missile %d animation for monster %s (%d) is no longer necessary.", MIS_MAGE, md.mName, i); // required by InitMonsterGFX
-			} else if (i == MT_DIABLO) {
+			} else if (i == MT_UNIQUE_FIRST + UMT_DIABLO) {
 				if (missiledata[mm].mFileNum != MFILE_FIREPLAR)
 					app_fatal("Missile %d animation for monster %s (%d) might not be loaded.", mm, md.mName, i); // required by InitMonsterGFX
 				else if (!hiddenAnim)
@@ -764,7 +913,7 @@ void ValidateData()
 			}
 #ifdef HELLFIRE
 		} else if (md.mAI.aiType == AI_HORKDMN) {
-			if (i != MT_HORKDMN)
+			if (i != MT_UNIQUE_FIRST + UMT_HORKDMN)
 				app_fatal("Missile %d animation for monster %s (%d) might not be loaded.", MFILE_SPAWNS, md.mName, i); // required by InitMonsterGFX
 #endif
 		}
@@ -936,7 +1085,7 @@ void ValidateData()
 				spUsed = true;
 			}
 		}
-		for (int n = 0; uniqMonData[n].mtype != MT_INVALID; n++) {
+		for (int n = 0; uniqMonData[n].mName != NULL; n++) {
 			const UniqMonData& um = uniqMonData[n];
 			if (monsterdata[um.mtype].moFileNum != i) continue;
 			if (MonsterAiSpecial(um.mAI, i)) {
@@ -967,21 +1116,8 @@ void ValidateData()
 	}
 #endif
 	// umt checks for GetLevelMTypes
-#ifdef HELLFIRE
-	assert(uniqMonData[UMT_HORKDMN].mtype == MT_HORKDMN);
-	assert(uniqMonData[UMT_DEFILER].mtype == MT_DEFILER);
-	assert(uniqMonData[UMT_NAKRUL].mtype == MT_NAKRUL);
-#endif
-	assert(uniqMonData[UMT_BUTCHER].mtype == MT_CLEAVER);
-	assert(uniqMonData[UMT_GARBUD].mtype == MT_NGOATMC);
-	assert(uniqMonData[UMT_ZHAR].mtype == MT_NMAGE);
-	assert(uniqMonData[UMT_SNOTSPIL].mtype == MT_BFALLSP);
 	assert(uniqMonData[UMT_LACHDAN].mtype == MT_GBLACK);
 	assert(uniqMonData[UMT_WARLORD].mtype == MT_BBLACK);
-	// umt checks for PlaceQuestMonsters
-	assert(uniqMonData[UMT_LAZARUS].mtype == MT_BMAGE);
-	assert(uniqMonData[UMT_BLACKJADE].mtype == MT_RSUCC);
-	assert(uniqMonData[UMT_RED_VEX].mtype == MT_RSUCC);
 #ifdef HELLFIRE
 	{  // umt checks for WakeNakrul
 		constexpr int targetRes = MORS_SLASH_PROTECTED | MORS_BLUNT_PROTECTED | MORS_PUNCTURE_PROTECTED | MORS_MAGIC_RESIST | MORS_FIRE_RESIST | MORS_LIGHTNING_RESIST | MORS_ACID_RESIST;
@@ -998,7 +1134,7 @@ void ValidateData()
 #endif
 #ifdef DEBUG_DATA
 	bool sklwingBoned = false;
-	for (i = 0; uniqMonData[i].mtype != MT_INVALID; i++) {
+	for (i = 0; uniqMonData[i].mName != NULL; i++) {
 		const UniqMonData& um = uniqMonData[i];
 		if (um.mtype >= NUM_MTYPES)
 			app_fatal("Invalid unique monster type %d for %s (%d)", um.mtype, um.mName, i);
@@ -1013,8 +1149,8 @@ void ValidateData()
 #ifdef HELLFIRE
 		 && ((lvl != DLV_NEST2 && lvl != DLV_NEST3) || (um.mtype != MT_HORKSPWN))
 		 && (lvl != DLV_CRYPT4 || (um.mtype != MT_ARCHLICH))
-		 && (lvl != DLV_NEST3 || um.mtype != MT_HORKDMN)
-		 && (lvl != DLV_NEST4 || um.mtype != MT_DEFILER)
+		 && (lvl != DLV_NEST3 || i != UMT_HORKDMN)
+		 && (lvl != DLV_NEST4 || i != UMT_DEFILER)
 #endif
 		 ) {
 			for (j = 0; AllLevels[lvl].dMonTypes[j] != MT_INVALID; j++)
@@ -1279,10 +1415,6 @@ void ValidateData()
 		app_fatal("No medium armor for OperateArmorStand. Current minimum is level %d", minMediumArmor);
 	if (minHeavyArmor > 24)
 		app_fatal("No heavy armor for OperateArmorStand. Current minimum is level %d", minHeavyArmor);
-#ifdef HELLFIRE
-	if (uniqMonData[UMT_HORKDMN].muLevel < minAmu)
-		app_fatal("No amulet for THEODORE. Current minimum is level %d, while the monster level is %d.", minAmu, uniqMonData[UMT_HORKDMN].muLevel);
-#endif
 	memset(rnddrops, 0, sizeof(rnddrops));
 	i = 0;
 	for (const AffixData* pres = PL_Prefix; pres->PLRnd != 0; pres++, i++) {

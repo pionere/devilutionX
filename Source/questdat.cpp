@@ -78,7 +78,7 @@ const LevelData AllLevels[NUM_FIXLVLS] = {
 					},
 /*DLV_HELL4*/		{      32, FALSE,   DTYPE_HELL,      DGT_HELL,      TMUSIC_L4,   LFILE_L4,           12,      16, "Diablo",
 						"Levels\\L4Data\\L4_%d.pal",     "gendata\\Cutgate.CEL",  "gendata\\Cutgate.pal",          FALSE,            43, 46,          30,          0,             0,                        WRPT_NONE,    SPT_NONE,
-						{ MT_INVALID }, /* MT_GBLACK, MT_BMAGE, MT_NBLACK, MT_DIABLO */
+						{ MT_INVALID }, /* MT_GBLACK, MT_BMAGE, MT_NBLACK, UMT_DIABLO */
 					},
 #ifdef HELLFIRE
 /*DLV_NEST1*/		{      18, FALSE,   DTYPE_NEST,      DGT_CAVES,     TMUSIC_L6,   LFILE_L6,           10,      10, "Nest 1",
@@ -91,11 +91,11 @@ const LevelData AllLevels[NUM_FIXLVLS] = {
 					},
 /*DLV_NEST3*/		{      22, FALSE,   DTYPE_NEST,      DGT_CAVES,     TMUSIC_L6,   LFILE_L6,           10,      10, "Nest 3",
 						"NLevels\\L6Data\\L6Base%d.pal", "NLevels\\Cutl6.CEL",    "NLevels\\Cutl6.pal",            FALSE,            43, 50,          32,          0,             0,                        WRPT_NONE,    SPT_NONE,
-						{ MT_VENMTAIL, MT_NECRMORB, MT_SPIDLORD, MT_LASHWORM, MT_TORCHANT, MT_INVALID }, /* MT_HORKSPWN, MT_HORKDMN */
+						{ MT_VENMTAIL, MT_NECRMORB, MT_SPIDLORD, MT_LASHWORM, MT_TORCHANT, MT_INVALID }, /* MT_HORKSPWN, UMT_HORKDMN */
 					},
 /*DLV_NEST4*/		{      24, FALSE,   DTYPE_NEST,      DGT_CAVES,     TMUSIC_L6,   LFILE_L6,           10,      10, "Nest 4",
 						"NLevels\\L6Data\\L6Base%d.pal", "NLevels\\Cutl6.CEL",    "NLevels\\Cutl6.pal",            FALSE,            43, 50,          32,          0,             0,                        WRPT_NONE,    SPT_NONE,
-						{ MT_VENMTAIL, MT_NECRMORB, MT_SPIDLORD, MT_LASHWORM, MT_TORCHANT, MT_INVALID }, /* MT_DEFILER */
+						{ MT_VENMTAIL, MT_NECRMORB, MT_SPIDLORD, MT_LASHWORM, MT_TORCHANT, MT_INVALID }, /* UMT_DEFILER */
 					},
 /*DLV_CRYPT1*/		{      26, FALSE,   DTYPE_CRYPT,     DGT_CATHEDRAL, TMUSIC_L5,   LFILE_L5,           10,      10, "Crypt 1",
 						"NLevels\\L5Data\\L5Base.pal",   "NLevels\\Cutl5.CEL",    "NLevels\\Cutl5.pal",            FALSE,            43, 48,          32,          0,             0,                        WRPT_NONE,    SPT_NONE,
@@ -111,7 +111,7 @@ const LevelData AllLevels[NUM_FIXLVLS] = {
 					},
 /*DLV_CRYPT4*/		{      32, FALSE,   DTYPE_CRYPT,     DGT_CATHEDRAL, TMUSIC_L5,   LFILE_L5,           10,      10, "Crypt 4",
 						"NLevels\\L5Data\\L5Base.pal",   "NLevels\\Cutl5.CEL",    "NLevels\\Cutl5.pal",            FALSE,            43, 48,          32,          0,             0,                        WRPT_NONE,    SPT_NONE,
-						{ MT_HELLBAT, MT_BICLOPS, MT_FLESTHNG, MT_REAPER, MT_INVALID }, /* MT_ARCHLICH, MT_NAKRUL */
+						{ MT_HELLBAT, MT_BICLOPS, MT_FLESTHNG, MT_REAPER, MT_INVALID }, /* MT_ARCHLICH, UMT_NAKRUL */
 					},
 #endif
 					// dLevel, dSetLvl, dType,           dDunType,      dMusic,      dfindex, dMicroTileLen, dBlocks, dLevelName,

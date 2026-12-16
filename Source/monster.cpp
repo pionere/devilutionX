@@ -8,8 +8,6 @@
 
 DEVILUTION_BEGIN_NAMESPACE
 
-#define WORK_LVLMTYPE (MAX_LVLMTYPES - 1)
-
 /* Limit the number of monsters to be placed. */
 int totalmonsters;
 /* Limit the number of (scattered) monster-types on the current level by the required resources (In CRYPT the values are not valid). */
@@ -36,12 +34,6 @@ BYTE mapScaTypes[MAX_LVLMTYPES];
 BYTE mapSkelTypes[MAX_LVLMTYPES];
 /* Goat-monster types on the current level. */
 BYTE mapGoatTypes[MAX_LVLMTYPES];
-
-/* The animations of the unique monsters on the current level. */
-static BYTE* uniqAnimData[MAX_LVLMUNIQS][NUM_MON_ANIM];
-static MonAnimStruct uniqAnims[MAX_LVLMUNIQS][NUM_MON_ANIM];
-/* The number of unique monsters on the current level. */
-static BYTE numUniqAnims;
 
 /** 'leader' of monsters without leaders. */
 static_assert(MAXMONSTERS <= UCHAR_MAX, "Leader of monsters are stored in a BYTE field.");
@@ -214,10 +206,12 @@ static void InitMonsterGFX(int midx)
 #endif
 		}
 	}
-
-	//if (monsterdata[mtype].mTransFile != NULL) {
-		InitMonsterTRN(monAnims, monsterdata[mtype].mTransFile);
-	//}
+	if (mtype >= MT_UNIQUE_FIRST) {
+		int minionType = uniqMonData[mtype - MT_UNIQUE_FIRST].mtype;
+		if (minionType != MT_INVALID)
+			InitMonsterTRN(monAnims, monsterdata[minionType].mTransFile);
+	}
+	InitMonsterTRN(monAnims, monsterdata[mtype].mTransFile);
 	// assert(monAnims[MA_WALK].maFrameLen == 1);
 	i = monAnims[MA_WALK].maFrames;
 	cmon->cmMaxVelo = i != 0 ? DUN_WIDTH / i : 0;
@@ -401,7 +395,6 @@ void InitLvlMonsters()
 	numScaTypes = 0;
 	numSkelTypes = 0;
 	numGoatTypes = 0;
-	numUniqAnims = 0;
 	monstimgtot = MAX_LVLMIMAGE;
 	totalmonsters = MAXMONSTERS;
 
@@ -449,22 +442,21 @@ void GetLevelMTypes()
 			AddMonsterType(MT_HORKSPWN, TRUE);
 		if (lvl == uniqMonData[UMT_HORKDMN].muLevelIdx) {
 			AddMonsterType(MT_HORKSPWN, TRUE);
-			AddMonsterType(uniqMonData[UMT_HORKDMN].mtype, FALSE);
+			// AddMonsterType(MT_UNIQUE_FIRST + UMT_HORKDMN, FALSE);
 		}
-		if (lvl == uniqMonData[UMT_DEFILER].muLevelIdx)
-			AddMonsterType(uniqMonData[UMT_DEFILER].mtype, FALSE);
-		if (lvl == DLV_CRYPT4) {
-			// AddMonsterType(uniqMonData[UMT_NAKRUL].mtype, FALSE);
-		}
+		//if (lvl == uniqMonData[UMT_DEFILER].muLevelIdx)
+		//	AddMonsterType(MT_UNIQUE_FIRST + UMT_DEFILER, FALSE);
+		//if (lvl == DLV_CRYPT4)
+		//	AddMonsterType(MT_UNIQUE_FIRST + UMT_NAKRUL, FALSE);
 #endif
 		//if (QuestStatus(Q_BUTCHER))
 		//	AddMonsterType(uniqMonData[UMT_BUTCHER].mtype, FALSE);
-		if (lvl == uniqMonData[UMT_GARBUD].muLevelIdx && quests[Q_GARBUD]._qactive != QUEST_NOTAVAIL)
-			AddMonsterType(uniqMonData[UMT_GARBUD].mtype, FALSE);
-		if (lvl == uniqMonData[UMT_ZHAR].muLevelIdx && quests[Q_ZHAR]._qactive != QUEST_NOTAVAIL)
-			AddMonsterType(uniqMonData[UMT_ZHAR].mtype, FALSE);
-		if (lvl == uniqMonData[UMT_ZAMPHIR].muLevelIdx && quests[Q_MUSHROOM]._qactive != QUEST_NOTAVAIL)
-			AddMonsterType(uniqMonData[UMT_ZAMPHIR].mtype, FALSE);
+		//if (lvl == uniqMonData[UMT_GARBUD].muLevelIdx && quests[Q_GARBUD]._qactive != QUEST_NOTAVAIL)
+		//	AddMonsterType(uniqMonData[UMT_GARBUD].mtype, FALSE);
+		//if (lvl == uniqMonData[UMT_ZHAR].muLevelIdx && quests[Q_ZHAR]._qactive != QUEST_NOTAVAIL)
+		//	AddMonsterType(uniqMonData[UMT_ZHAR].mtype, FALSE);
+		//if (lvl == uniqMonData[UMT_ZAMPHIR].muLevelIdx && quests[Q_MUSHROOM]._qactive != QUEST_NOTAVAIL)
+		//	AddMonsterType(uniqMonData[UMT_ZAMPHIR].mtype, FALSE);
 		//if (QuestStatus(Q_BANNER)) {
 		//	AddMonsterType(uniqMonData[UMT_SNOTSPIL].mtype, FALSE);
 		//	// AddMonsterType(MT_NFAT, FALSE);
@@ -494,7 +486,7 @@ void GetLevelMTypes()
 			AddMonsterType(MT_BMAGE, TRUE);
 			AddMonsterType(MT_GBLACK, TRUE);
 			// AddMonsterType(MT_NBLACK, FALSE);
-			// AddMonsterType(uniqMonData[UMT_DIABLO].mtype, FALSE);
+			// AddMonsterType(MT_UNIQUE_FIRST + UMT_DIABLO, FALSE);
 			// return;
 		}
 #ifdef HELLFIRE
@@ -641,6 +633,22 @@ static void InitMonster(int mnum, int dir, int mtidx, POS32 pos)
 	mon->_mleaderflag = MLEADER_NONE;
 	mon->_mpacksize = 0;
 	mon->_mvid = NO_VISION;
+
+	if (mon->_mType >= MT_UNIQUE_FIRST) {
+		mon->_muniqtype = mon->_mType - MT_UNIQUE_FIRST + 1;
+		mon->_mNameColor = COL_GOLD;
+
+		const UniqMonData* uniqm = &uniqMonData[mon->_muniqtype - 1];
+		if (uniqm->mtalkmsg != TEXT_NONE) {
+			mon->_mgoal = MGOAL_TALKING;
+			mon->_mgoalvar1 = FALSE;           // TALK_INQUIRING
+			mon->_mgoalvar2 = uniqm->mtalkmsg; // TALK_MESSAGE
+		}
+		static_assert(MAX_LIGHT_RAD >= MON_LIGHTRAD, "Light-radius of unique monsters are too high.");
+		if (uniqm->mUnqFlags & UMF_LIGHT) {
+			mon->_mlid = AddLight(mon->_mpos, MON_LIGHTRAD);
+		}
+	}
 }
 
 /**
@@ -662,7 +670,7 @@ void WakeNakrul()
 	if (!deltaload)
 		PlayMonSfx(MAX_MINIONS, MS_DEATH);
 	mon = &monsters[MAX_MINIONS];
-	// assert(mon->_mType == MT_NAKRUL);
+	// assert(mon->_mType == MT_UNIQUE_FIRST + MT_NAKRUL);
 	constexpr int targetRes = MORS_SLASH_PROTECTED | MORS_BLUNT_PROTECTED | MORS_PUNCTURE_PROTECTED | MORS_MAGIC_RESIST | MORS_FIRE_RESIST | MORS_LIGHTNING_RESIST | MORS_ACID_RESIST;
 	if (mon->_mMagicRes == targetRes) {
 		return;
@@ -805,128 +813,6 @@ static void PlaceGroup(int mtidx, int num, int leaderf, int leader)
 	}
 }
 
-static unsigned InitUniqueMonster(int mnum, int uniqindex)
-{
-	const UniqMonData* uniqm;
-	MonsterStruct* mon;
-	unsigned baseLvl, lvlBonus, monLvl;
-	int anim;
-
-	mon = &monsters[mnum];
-	mon->_mNameColor = COL_GOLD;
-	mon->_muniqtype = uniqindex + 1;
-
-	uniqm = &uniqMonData[uniqindex];
-	// initialize unique-gfx
-	if (uniqm->muTrans != TRN_NONE) {
-		mapMonTypes[WORK_LVLMTYPE].cmFileNum = mon->_mFileNum;
-		mapMonTypes[WORK_LVLMTYPE].cmType = mon->_mType;
-		InitMonsterGFX(WORK_LVLMTYPE);
-		InitMonsterTRN(mapMonTypes[WORK_LVLMTYPE].cmAnims, uniqm->muTrans);
-	} else {
-		for (anim = 0; anim < NUM_MON_ANIM; anim++)
-			mapMonTypes[WORK_LVLMTYPE].cmAnimData[anim] = mapMonTypes[mon->_mMTidx].cmAnimData[anim];
-	}
-
-	anim = numUniqAnims++;
-	mon->_muniqanim = anim;
-	BYTE* (&umAnimData)[NUM_MON_ANIM] = uniqAnimData[anim];
-	MonAnimStruct* uam = uniqAnims[anim];
-
-	for (anim = 0; anim < NUM_MON_ANIM; anim++) {
-		BYTE* celBuf = mapMonTypes[WORK_LVLMTYPE].cmAnimData[anim];
-		mapMonTypes[WORK_LVLMTYPE].cmAnimData[anim] = NULL;
-		umAnimData[anim] = celBuf;
-		uam[anim].maFrameLen = mon->_mAnims[anim].maFrameLen;
-		uam[anim].maFrames = mon->_mAnims[anim].maFrames;
-		if (celBuf != NULL)
-			LoadFrameGroups(celBuf, const_cast<const BYTE*(&)[8]>(uam[anim].maAnimData));
-	}
-	mon->_mAnims = uam;
-	// initialize unique-stats
-	mon->_mLevel = uniqm->muLevel;
-
-	mon->_mExp *= 2;
-	mon->_mName = uniqm->mName;
-	mon->_mmaxhp = uniqm->mmaxhp;
-
-	mon->_mAI = uniqm->mAI;
-	//if (mon->_mAI.aiType != AI_GARG)
-	//	mon->_mBaseFlags = mon->_mFlags = mon->_mBaseFlags & ~MFLAG_GARG_STONE;
-	mon->_mMinDamage = uniqm->mMinDamage;
-	mon->_mMaxDamage = uniqm->mMaxDamage;
-	mon->_mMinDamage2 = uniqm->mMinDamage2;
-	mon->_mMaxDamage2 = uniqm->mMaxDamage2;
-	mon->_mMagicRes = uniqm->mMagicRes;
-	if (uniqm->mtalkmsg != TEXT_NONE) {
-		mon->_mgoal = MGOAL_TALKING;
-		mon->_mgoalvar1 = FALSE;           // TALK_INQUIRING
-		mon->_mgoalvar2 = uniqm->mtalkmsg; // TALK_MESSAGE
-	}
-
-	mon->_mHit += uniqm->mUnqHit;
-	mon->_mHit2 += uniqm->mUnqHit2;
-	mon->_mMagic += uniqm->mUnqMag;
-	mon->_mEvasion += uniqm->mUnqEva;
-	mon->_mArmorClass += uniqm->mUnqAC;
-
-	lvlBonus = currLvl._dLevelBonus;
-	mon->_mAI.aiInt += lvlBonus / 16;
-
-	/*mon->_mHit += lvlBonus * 5 / 2;
-	mon->_mHit2 += lvlBonus * 5 / 2;
-	mon->_mMagic += lvlBonus * 5 / 2;
-	mon->_mEvasion += lvlBonus * 5 / 2;
-	mon->_mArmorClass += lvlBonus * 5 / 2;*/
-
-	baseLvl = mon->_mLevel;
-	monLvl = baseLvl + lvlBonus;
-	mon->_mLevel = monLvl;
-	mon->_mmaxhp = monLvl * mon->_mmaxhp / baseLvl;
-	// mon->_mExp = monLvl * mon->_mExp / baseLvl;
-	mon->_mMinDamage = monLvl * mon->_mMinDamage / baseLvl;
-	mon->_mMaxDamage = monLvl * mon->_mMaxDamage / baseLvl;
-	mon->_mMinDamage2 = monLvl * mon->_mMinDamage2 / baseLvl;
-	mon->_mMaxDamage2 = monLvl * mon->_mMaxDamage2 / baseLvl;
-
-	if (gnDifficulty == DIFF_NIGHTMARE) {
-		/*mon->_mmaxhp = 3 * mon->_mmaxhp / 2;
-		mon->_mMinDamage = 3 * mon->_mMinDamage / 2;
-		mon->_mMaxDamage = 3 * mon->_mMaxDamage / 2;
-		mon->_mMinDamage2 = 3 * mon->_mMinDamage2 / 2;
-		mon->_mMaxDamage2 = 3 * mon->_mMaxDamage2 / 2;*/
-	} else if (gnDifficulty == DIFF_HELL) {
-		/*mon->_mmaxhp *= 2;
-		mon->_mMinDamage *= 2;
-		mon->_mMaxDamage *= 2;
-		mon->_mMinDamage2 *= 2;
-		mon->_mMaxDamage2 *= 2;*/
-		mon->_mMagicRes = uniqm->mMagicRes2;
-	}
-
-	int mpl = currLvl._dLevelPlyrs;
-	// assert(mpl != 0);
-	mpl++;
-	/*mon->_mmaxhp = (mon->_mmaxhp * mpl) >> 1;
-	// mon->_mExp = (mon->_mExp * mpl) >> 1;
-
-	mon->_mmaxhp <<= 6;*/
-	mon->_mmaxhp = (mon->_mmaxhp * mpl) << (6 - 1);
-
-	mon->_mhitpoints = mon->_mmaxhp;
-
-	unsigned flags = uniqm->mUnqFlags;
-	if (flags & UMF_NODROP)
-		mon->_mBaseFlags = mon->_mFlags = mon->_mBaseFlags | MFLAG_NODROP;
-	static_assert(MAX_LIGHT_RAD >= MON_LIGHTRAD, "Light-radius of unique monsters are too high.");
-	if (flags & UMF_LIGHT) {
-		mon->_mlid = AddLight(mon->_mpos, MON_LIGHTRAD);
-	}
-
-	InitMonsterMis(mon->_mType, mon->_mAI);
-	return flags;
-}
-
 #define MON_PACK_AREA (1 + 2 * MON_PACK_DISTANCE)
 #define MON_PACK_SPACE 8
 static_assert(MON_PACK_AREA <= MON_PACK_SPACE, "Not enough space to search for monster placement.");
@@ -951,7 +837,7 @@ static int MonPackSpace(int dx, int dy, int px, int py, bool (&visited)[MON_PACK
 	return result;
 }
 
-static void PlaceUniqueMonst(int uniqindex, int mtidx)
+static void PlaceUniqueMonst(int uniqindex)
 {
 	int xp, yp;
 	int count2;
@@ -982,9 +868,11 @@ static void PlaceUniqueMonst(int uniqindex, int mtidx)
 		}
 	}
 	// assert(nummonsters < MAXMONSTERS);
+	int mtidx = AddMonsterType(MT_UNIQUE_FIRST + uniqindex, FALSE);
 	mnum = PlaceMonster(mtidx, xp, yp);
-	unsigned flags = InitUniqueMonster(mnum, uniqindex);
+	unsigned flags = uniqMonData[uniqindex].mUnqFlags;
 	if (flags & UMF_GROUP) {
+		mtidx = AddMonsterType(uniqMonData[uniqindex].mtype, FALSE);
 		PlaceGroup(mtidx, MON_PACK_SIZE - 1, flags, mnum);
 	}
 }
@@ -993,9 +881,7 @@ static void PlaceUniques()
 {
 	int u, mt;
 
-	for (u = 0; uniqMonData[u].mtype != MT_INVALID; u++) {
-		if (numUniqAnims >= MAX_LVLMUNIQS)
-			continue;
+	for (u = 0; uniqMonData[u].mName != NULL; u++) {
 		/*if (uniqMonData[u].muLevelIdx != currLvl._dLevelIdx)
 			continue;
 		if (uniqMonData[u].mQuestId != Q_INVALID
@@ -1005,12 +891,15 @@ static void PlaceUniques()
 			continue;
 		if (uniqMonData[u].mQuestId != Q_INVALID && !QuestStatus(uniqMonData[u].mQuestId))
 			continue;
-		for (mt = 0; mt < nummtypes; mt++) {
-			if (mapMonTypes[mt].cmType == uniqMonData[u].mtype) {
-				PlaceUniqueMonst(u, mt);
-				break;
+		if (uniqMonData[u].mQuestId == Q_INVALID && uniqMonData[u].mtype != MT_INVALID) {
+			for (mt = 0; mt < nummtypes; mt++) {
+				if (mapMonTypes[mt].cmType == uniqMonData[u].mtype) {
+					break;
+				}
 			}
+			if (mt >= nummtypes) continue;
 		}
+		PlaceUniqueMonst(u);
 	}
 }
 
@@ -1043,15 +932,13 @@ static void SetMapMonsters(int idx)
 				// assert(nummonsters < MAXMONSTERS);
 				posOk = PosOkActor(i, j);
 				if ((mtype & (1 << 15)) == 0) {
-					mtidx = AddMonsterType(MonstConvTbl[mtype], FALSE);
-					mnum = PlaceMonster(mtidx, i, j);
+					mtidx = MonstConvTbl[mtype];
 				} else {
 					mtype = (mtype & INT16_MAX) - 1;
-					mtidx = AddMonsterType(uniqMonData[mtype].mtype, FALSE);
-					// assert(numUniqAnims < MAX_LVLMUNIQS);
-					mnum = PlaceMonster(mtidx, i, j);
-					InitUniqueMonster(mnum, mtype);
+					mtidx = MT_UNIQUE_FIRST + mtype;
 				}
+				mtidx = AddMonsterType(mtidx, FALSE);
+				mnum = PlaceMonster(mtidx, i, j);
 				if (!posOk) {
 					dMonster[i][j] = 0;
 					monsters[mnum]._mmode = MM_RESERVED;
@@ -2288,7 +2175,7 @@ static void MonInitKill(int mnum, int mpnum, bool sendmsg)
 		NetSendCmdMonstKill(mnum, mpnum);
 	}
 
-	if (mon->_mType == MT_DIABLO)
+	if (mon->_mType == MT_UNIQUE_FIRST + UMT_DIABLO)
 		MonDiabloDeath(mnum);
 	else
 		PlayMonSfx(mnum, MS_DEATH);
@@ -2770,7 +2657,7 @@ static bool MonDoDeath(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mType == MT_DIABLO) {
+	if (mon->_mType == MT_UNIQUE_FIRST + UMT_DIABLO) {
 		int dx = mon->_mpos.x - myview.dun.x;
 		if (dx != 0) {
 			if (dx < 0) {
@@ -4862,12 +4749,12 @@ void ProcessMonsters()
 		if (alert) {
 			if (MON_HAS_ENEMY) {
 				if (mon->_msquelch == 0) {
-					if (mon->_mType == MT_CLEAVER)
+					if (mon->_mType == MT_UNIQUE_FIRST + UMT_BUTCHER)
 						PlaySfxLoc(USFX_CLEAVER, mon->_mpos);
 #ifdef HELLFIRE
-					else if (mon->_mType == MT_NAKRUL)
+					else if (mon->_mType == MT_UNIQUE_FIRST + UMT_NAKRUL)
 						PlaySfxLoc(quests[Q_NAKRUL]._qvar1 == QV_NAKRUL_BOOKOPEN ? USFX_NAKRUL4 : USFX_NAKRUL5, mon->_mpos);
-					else if (mon->_mType == MT_DEFILER)
+					else if (mon->_mType == MT_UNIQUE_FIRST + UMT_DEFILER)
 						PlaySfxLoc(USFX_DEFILER8, mon->_mpos);
 #endif
 				}
@@ -4986,20 +4873,10 @@ void ProcessMonsters()
 
 static void FreeMonsterGFX()
 {
-	int i, anim, j;
+	int i, anim;
 	for (i = 0; i < nummtypes; i++) {
 		for (anim = 0; anim < NUM_MON_ANIM; anim++) {
-			for (j = 0; j < numUniqAnims; j++) {
-				if (uniqAnimData[j][anim] == mapMonTypes[i].cmAnimData[anim]) {
-					uniqAnimData[j][anim] = NULL;
-				}
-			}
 			MemFreeDbg(mapMonTypes[i].cmAnimData[anim]);
-		}
-	}
-	for (i = 0; i < numUniqAnims; i++) {
-		for (anim = 0; anim < NUM_MON_ANIM; anim++) {
-			MemFreeDbg(uniqAnimData[i][anim]);
 		}
 	}
 
@@ -5007,7 +4884,6 @@ static void FreeMonsterGFX()
 	// numScaTypes = 0;
 	// numSkelTypes = 0;
 	// numGoatTypes = 0;
-	// numUniqAnims = 0;
 }
 
 void FreeMonsters()
@@ -5039,11 +4915,10 @@ void SyncMonsterAnim(int mnum)
 	// mon->_mAnimXOffset = mmdata->cmXOffset;
 	if (mon->_muniqtype != 0) {
 		mon->_mName = uniqMonData[mon->_muniqtype - 1].mName;
-		mon->_mAnims = uniqAnims[mon->_muniqanim];
 	} else {
 		mon->_mName = monsterdata[mon->_mType].mName;
-		mon->_mAnims = mmdata->cmAnims;
 	}
+	mon->_mAnims = mmdata->cmAnims;
 
 	mode = mon->_mmode;
 	if (mode == MM_STONE)
