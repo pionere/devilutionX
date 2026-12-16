@@ -819,24 +819,10 @@ typedef struct UniqMonData {
 	const char* mName;
 	BYTE muTrans;
 	BYTE muLevelIdx; // level-index to place the monster (dungeon_level)
-	BYTE muLevel;    // difficulty level of the monster
-	uint16_t mmaxhp;
-	MonsterAI mAI;
-	BYTE mMinDamage;
-	BYTE mMaxDamage;
-	BYTE mMinDamage2;
-	BYTE mMaxDamage2;
-	uint16_t mMagicRes;  // resistances in normal and nightmare difficulties (_monster_resistance)
-	uint16_t mMagicRes2; // resistances in hell difficulty (_monster_resistance)
 	BYTE mUnqFlags;// _uniq_monster_flag
-	BYTE mUnqHit;  // to-hit (melee+projectile) bonus
-	BYTE mUnqHit2; // to-hit (special melee attacks) bonus
-	BYTE mUnqMag;  // to-hit (magic-projectile) bonus
-	BYTE mUnqEva;  // evasion bonus
-	BYTE mUnqAC;   // armor class bonus
 	BYTE mQuestId; // quest_id
 	int mtalkmsg;  // _speech_id
-	ALIGNMENT(6, 3)
+	ALIGNMENT64(2)
 } UniqMonData;
 
 #if defined(X86_32bit_COMP) || defined(X86_64bit_COMP)
