@@ -4081,7 +4081,6 @@ void MAI_SkelKing(int mnum)
 
 	MonEnemyInfo(mnum, nmInfo);
 	if (mon->_msquelch < SQUELCH_MAX) {
-		assert(monsterdata[MT_SKING].mFlags & MFLAG_CAN_OPEN_DOOR);
 		// assert(mon->_mFlags & MFLAG_CAN_OPEN_DOOR);
 		MonstCheckDoors(mon->_mpos);
 	}

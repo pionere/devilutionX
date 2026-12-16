@@ -2435,8 +2435,6 @@ typedef enum _monster_id {
 	MT_RACID,
 	MT_BACID,
 	MT_XACID,
-	MT_SKING,
-	MT_CLEAVER,
 	MT_NFAT,
 	MT_BFAT,
 	MT_XFAT,
@@ -2498,7 +2496,6 @@ typedef enum _monster_id {
 	MT_OMAGE,
 	MT_GOLEM,
 	MT_BLDGOLEM,
-	MT_DIABLO,
 	//MT_DARKMAGE,
 #ifdef HELLFIRE
 	MT_HELLBOAR,
@@ -2513,8 +2510,6 @@ typedef enum _monster_id {
 	MT_SPIDLORD,
 	MT_LASHWORM,
 	MT_TORCHANT,
-	MT_HORKDMN,
-	MT_DEFILER,
 	MT_LRDSAYTR,
 	MT_GRAVEDIG,
 	MT_BIGFALL,
@@ -2529,7 +2524,6 @@ typedef enum _monster_id {
 	MT_BICLOPS,
 	MT_FLESTHNG,
 	MT_REAPER,
-	MT_NAKRUL,
 #endif
 	MT_UNIQUE_FIRST,
 	NUM_MTYPES = MT_UNIQUE_FIRST + NUM_UMTYPES, /// BUGFIX the count is off by one (fixed)
