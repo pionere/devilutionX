@@ -767,8 +767,8 @@ typedef struct MonsterStruct {
 	int _mlasty; // the last known (future) tile Y-coordinate of the enemy
 	int32_t _mRndSeed;
 	int32_t _mAISeed;
-	BYTE _muniqtype;
-	BYTE _muniqanim;
+	BYTE _muniqtype;   // unused
+	BYTE _muniqanim;   // unused
 	BYTE _mNameColor;  // color of the tooltip. white: normal, blue: pack; gold: unique. (text_color)
 	BYTE _mlid;        // light id of the monster
 	BYTE _mleader;     // the leader of the monster
