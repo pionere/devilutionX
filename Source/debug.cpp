@@ -1085,7 +1085,7 @@ void ValidateData()
 				spUsed = true;
 			}
 		}
-		for (int n = 0; uniqMonData[n].mName != NULL; n++) {
+		for (int n = 0; n < NUM_UMTYPES; n++) {
 			const UniqMonData& um = uniqMonData[n];
 			if (monsterdata[um.mtype].moFileNum != i) continue;
 			if (MonsterAiSpecial(um.mAI, i)) {
@@ -1133,7 +1133,7 @@ void ValidateData()
 	}
 #endif
 #ifdef DEBUG_DATA
-	for (i = 0; uniqMonData[i].mName != NULL; i++) {
+	for (i = 0; i < NUM_UMTYPES; i++) {
 		const UniqMonData& um = uniqMonData[i];
 		if (um.mtype != MT_INVALID &&um.mtype >= NUM_MTYPES)
 			app_fatal("Invalid unique monster type %d for %s (%d)", um.mtype, um.mName, i);

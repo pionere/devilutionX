@@ -509,7 +509,7 @@ const BYTE MonstConvTbl[128] = {
 };
 
 /** Contains the data related to each unique monster ID. */
-const UniqMonData uniqMonData[] = { // NUM_UMTYPES + 1
+const UniqMonData uniqMonData[NUM_UMTYPES] = {
 	// clang-format off
 //                  mtype,       mName,                      muTrans,          muLevelIdx,     mUnqFlags, mQuestId,  mtalkmsg
 /*UMT_GARBUD*/    { MT_NGOATMC,  "Gharbad the Weak",         TRN_UMON_BSDB,    DLV_CATHEDRAL4,         0, Q_GARBUD,  TEXT_GARBUD1,  ALIGN64 },
@@ -629,7 +629,6 @@ const UniqMonData uniqMonData[] = { // NUM_UMTYPES + 1
                   { MT_BONEDEMN, "Devilskull",               TRN_UMON_BSDB,    DLV_CRYPT3,     UMF_GROUP, Q_INVALID, TEXT_NONE,     ALIGN64 }, // minions are fire immune even in normal
                   { MT_REAPER,   "Soulslash",                TRN_UMON_BASHTB,  DLV_CRYPT4,      UMF_GANG, Q_INVALID, TEXT_NONE,     ALIGN64 },
 #endif
-                  { MT_INVALID,    NULL,                     TRN_NONE,         0,                      0, Q_INVALID, TEXT_NONE,     ALIGN64 },
 	// clang-format on
 };
 

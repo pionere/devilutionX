@@ -881,7 +881,7 @@ static void PlaceUniques()
 {
 	int u, mt;
 
-	for (u = 0; uniqMonData[u].mName != NULL; u++) {
+	for (u = 0; u < NUM_UMTYPES; u++) {
 		/*if (uniqMonData[u].muLevelIdx != currLvl._dLevelIdx)
 			continue;
 		if (uniqMonData[u].mQuestId != Q_INVALID
