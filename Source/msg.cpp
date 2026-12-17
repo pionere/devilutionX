@@ -3566,7 +3566,6 @@ static unsigned On_DUMP_MONSTERS(const TCmd* pCmd, int pnum)
 	"ly:%d "
 	"rs:%d "
 	"as:%d "
-	"ut:%d "
 	"tr:%d "
 	"nc:%d "
 	"lid:%d "
@@ -3634,7 +3633,6 @@ static unsigned On_DUMP_MONSTERS(const TCmd* pCmd, int pnum)
 	mon->_mlasty,
 	mon->_mRndSeed,
 	mon->_mAISeed,
-	mon->_muniqtype,
 	mon->_muniqanim,
 	mon->_mNameColor,
 	mon->_mlid,

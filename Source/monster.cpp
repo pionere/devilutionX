@@ -638,7 +638,7 @@ static void InitMonster(int mnum, int dir, int mtidx, POS32 pos)
 		mon->_muniqtype = mon->_mType - MT_UNIQUE_FIRST + 1;
 		mon->_mNameColor = COL_GOLD;
 
-		const UniqMonData* uniqm = &uniqMonData[mon->_muniqtype - 1];
+		const UniqMonData* uniqm = &uniqMonData[mon->_mType - MT_UNIQUE_FIRST];
 		if (uniqm->mtalkmsg != TEXT_NONE) {
 			mon->_mgoal = MGOAL_TALKING;
 			mon->_mgoalvar1 = FALSE;           // TALK_INQUIRING
@@ -2095,31 +2095,31 @@ static void SpawnLoot(int mnum, bool sendmsg)
 		return;
 	}
 	SetRndSeed(mon->_mRndSeed);
-	switch (mon->_muniqtype - 1) {
-	case UMT_GARBUD:
+	switch (mon->_mType) {
+	case MT_UNIQUE_FIRST + UMT_GARBUD:
 		// assert(QuestStatus(Q_GARBUD));
 		SpawnTypeItem(mon->_mpos, CFDQ_GOOD, ITYPE_MACE, IMISC_NONE, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 		return;
-	case UMT_LAZARUS:
+	case MT_UNIQUE_FIRST + UMT_LAZARUS:
 		//if (IsSfxStreaming(USFX_LAZ1)) // minitxtdata[TEXT_VILE13].sfxnr
 			StopStreamSFX();
 		break;
-	case UMT_SKELKING:
-	case UMT_BUTCHER:
+	case MT_UNIQUE_FIRST + UMT_SKELKING:
+	case MT_UNIQUE_FIRST + UMT_BUTCHER:
 		if (!IsMultiGame) {
-			int idx = (mon->_muniqtype - 1 == UMT_BUTCHER) ? UITEM_CLEAVER : UITEM_SKCROWN;
+			int idx = (mon->_mType == MT_UNIQUE_FIRST + UMT_BUTCHER) ? UITEM_CLEAVER : UITEM_SKCROWN;
 			SpawnUnique(idx, mon->_mpos, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 			return;
 		}
 		break;
-	case UMT_ZAMPHIR:
+	case MT_UNIQUE_FIRST + UMT_ZAMPHIR:
 		if (quests[Q_MUSHROOM]._qactive != QUEST_NOTAVAIL && currLvl._dLevelIdx == uniqMonData[UMT_ZAMPHIR].muLevelIdx) {
 			SpawnQuestItemAt(IDI_BRAIN, mon->_mpos, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 			return;
 		}
 		break;
 #ifdef HELLFIRE
-	case UMT_DEFILER:
+	case MT_UNIQUE_FIRST + UMT_DEFILER:
 		// assert(QuestStatus(Q_DEFILER));
 		//if (IsSfxStreaming(USFX_DEFILER8)) // minitxtdata[TEXT_DEFILER5].sfxnr
 			StopStreamSFX();
@@ -2129,7 +2129,7 @@ static void SpawnLoot(int mnum, bool sendmsg)
 			NetSendCmdQuest(Q_DEFILER, false); // recipient should not matter
 		SpawnQuestItemAt(IDI_FANG, mon->_mpos, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 		return;
-	case UMT_NAKRUL:
+	case MT_UNIQUE_FIRST + UMT_NAKRUL:
 		//    minitxtdata[TEXT_NAKRUL4].sfxnr   minitxtdata[TEXT_NAKRUL5].sfxnr   minitxtdata[TEXT_NAKRUL?].sfxnr
 		//if (IsSfxStreaming(USFX_NAKRUL4) || IsSfxStreaming(USFX_NAKRUL5) || IsSfxStreaming(USFX_NAKRUL6))
 			StopStreamSFX();
@@ -4912,11 +4912,7 @@ void SyncMonsterAnim(int mnum)
 	mmdata = &mapMonTypes[mon->_mMTidx];
 	mon->_mAnimWidth = mmdata->cmAnimWidth;
 	// mon->_mAnimXOffset = mmdata->cmXOffset;
-	if (mon->_muniqtype != 0) {
-		mon->_mName = uniqMonData[mon->_muniqtype - 1].mName;
-	} else {
-		mon->_mName = monsterdata[mon->_mType].mName;
-	}
+	mon->_mName = monsterdata[mon->_mType].mName;
 	mon->_mAnims = mmdata->cmAnims;
 
 	mode = mon->_mmode;

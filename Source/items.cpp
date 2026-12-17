@@ -1882,7 +1882,7 @@ void SpawnMonItem(int mnum, POS32 pos, bool sendmsg)
 	mon = &monsters[mnum];
 	unsigned quality = CFDQ_UNIQUE;
 
-	if (mon->_muniqtype == 0) {
+	if (mon->_mType < MT_UNIQUE_FIRST) {
 		if (random_(24, 128) > (47 + currLvl._dLevelPlyrs * 4))
 			return;
 		quality = CFDQ_NORMAL;
