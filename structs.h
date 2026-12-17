@@ -815,7 +815,7 @@ typedef struct MonEnemyStruct {
 } MonEnemyStruct;
 
 typedef struct UniqMonData {
-	int mtype; // _monster_id
+	int muType;        // _monster_id
 	const char* mName;
 	BYTE muTrans;
 	BYTE muLevelIdx; // level-index to place the monster (dungeon_level)

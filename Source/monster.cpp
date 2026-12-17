@@ -207,7 +207,7 @@ static void InitMonsterGFX(int midx)
 		}
 	}
 	if (mtype >= MT_UNIQUE_FIRST) {
-		int minionType = uniqMonData[mtype - MT_UNIQUE_FIRST].mtype;
+		int minionType = uniqMonData[mtype - MT_UNIQUE_FIRST].muType;
 		if (minionType != MT_INVALID)
 			InitMonsterTRN(monAnims, monsterdata[minionType].mTransFile);
 	}
@@ -450,15 +450,15 @@ void GetLevelMTypes()
 		//	AddMonsterType(MT_UNIQUE_FIRST + UMT_NAKRUL, FALSE);
 #endif
 		//if (QuestStatus(Q_BUTCHER))
-		//	AddMonsterType(uniqMonData[UMT_BUTCHER].mtype, FALSE);
+		//	AddMonsterType(uniqMonData[UMT_BUTCHER].muType, FALSE);
 		//if (lvl == uniqMonData[UMT_GARBUD].muLevelIdx && quests[Q_GARBUD]._qactive != QUEST_NOTAVAIL)
-		//	AddMonsterType(uniqMonData[UMT_GARBUD].mtype, FALSE);
+		//	AddMonsterType(uniqMonData[UMT_GARBUD].muType, FALSE);
 		//if (lvl == uniqMonData[UMT_ZHAR].muLevelIdx && quests[Q_ZHAR]._qactive != QUEST_NOTAVAIL)
-		//	AddMonsterType(uniqMonData[UMT_ZHAR].mtype, FALSE);
+		//	AddMonsterType(uniqMonData[UMT_ZHAR].muType, FALSE);
 		//if (lvl == uniqMonData[UMT_ZAMPHIR].muLevelIdx && quests[Q_MUSHROOM]._qactive != QUEST_NOTAVAIL)
-		//	AddMonsterType(uniqMonData[UMT_ZAMPHIR].mtype, FALSE);
+		//	AddMonsterType(uniqMonData[UMT_ZAMPHIR].muType, FALSE);
 		//if (QuestStatus(Q_BANNER)) {
-		//	AddMonsterType(uniqMonData[UMT_SNOTSPIL].mtype, FALSE);
+		//	AddMonsterType(uniqMonData[UMT_SNOTSPIL].muType, FALSE);
 		//	// AddMonsterType(MT_NFAT, FALSE);
 		//}
 		//if (QuestStatus(Q_ANVIL)) {
@@ -472,14 +472,14 @@ void GetLevelMTypes()
 		//	AddMonsterType(MT_NRHINO, FALSE);
 		//}
 		if (lvl == uniqMonData[UMT_LACHDAN].muLevelIdx && quests[Q_VEIL]._qactive != QUEST_NOTAVAIL)
-			AddMonsterType(uniqMonData[UMT_LACHDAN].mtype, TRUE);
+			AddMonsterType(uniqMonData[UMT_LACHDAN].muType, TRUE);
 		if (lvl == questlist[Q_WARLORD]._qdlvl && quests[Q_WARLORD]._qactive != QUEST_NOTAVAIL)
-			AddMonsterType(uniqMonData[UMT_WARLORD].mtype, TRUE);
+			AddMonsterType(uniqMonData[UMT_WARLORD].muType, TRUE);
 		//if (QuestStatus(Q_BETRAYER) && IsMultiGame) {
 		//if (currLvl._dLevelIdx == questlist[Q_BETRAYER]._qdlvl && IsMultiGame) {
-		//	AddMonsterType(uniqMonData[UMT_LAZARUS].mtype, FALSE);
-		//	AddMonsterType(uniqMonData[UMT_RED_VEX].mtype, FALSE);
-		//  assert(uniqMonData[UMT_RED_VEX].mtype == uniqMonData[UMT_BLACKJADE].mtype);
+		//	AddMonsterType(uniqMonData[UMT_LAZARUS].muType, FALSE);
+		//	AddMonsterType(uniqMonData[UMT_RED_VEX].muType, FALSE);
+		//  assert(uniqMonData[UMT_RED_VEX].muType == uniqMonData[UMT_BLACKJADE].muType);
 		//}
 		lvl = currLvl._dLevelNum;
 		if (lvl == DLV_HELL4) {
@@ -521,11 +521,11 @@ void GetLevelMTypes()
 		}
 	//} else {
 	//	if (lvl == SL_SKELKING) {
-	//		AddMonsterType(uniqMonData[UMT_SKELKING].mtype, FALSE);
+	//		AddMonsterType(uniqMonData[UMT_SKELKING].muType, FALSE);
 	//	} else if (lvl == SL_VILEBETRAYER) {
-	//		AddMonsterType(uniqMonData[UMT_LAZARUS].mtype, FALSE);
-	//		AddMonsterType(uniqMonData[UMT_RED_VEX].mtype, FALSE);
-	//		assert(uniqMonData[UMT_RED_VEX].mtype == uniqMonData[UMT_BLACKJADE].mtype);
+	//		AddMonsterType(uniqMonData[UMT_LAZARUS].muType, FALSE);
+	//		AddMonsterType(uniqMonData[UMT_RED_VEX].muType, FALSE);
+	//		assert(uniqMonData[UMT_RED_VEX].muType == uniqMonData[UMT_BLACKJADE].muType);
 	//	}
 	//}
 }
@@ -872,7 +872,7 @@ static void PlaceUniqueMonst(int uniqindex)
 	mnum = PlaceMonster(mtidx, xp, yp);
 	unsigned flags = uniqMonData[uniqindex].mUnqFlags;
 	if (flags & UMF_GROUP) {
-		mtidx = AddMonsterType(uniqMonData[uniqindex].mtype, FALSE);
+		mtidx = AddMonsterType(uniqMonData[uniqindex].muType, FALSE);
 		PlaceGroup(mtidx, MON_PACK_SIZE - 1, flags, mnum);
 	}
 }
@@ -891,9 +891,9 @@ static void PlaceUniques()
 			continue;
 		if (uniqMonData[u].mQuestId != Q_INVALID && !QuestStatus(uniqMonData[u].mQuestId))
 			continue;
-		if (uniqMonData[u].mQuestId == Q_INVALID && uniqMonData[u].mtype != MT_INVALID) {
+		if (uniqMonData[u].mQuestId == Q_INVALID && uniqMonData[u].muType != MT_INVALID) {
 			for (mt = 0; mt < nummtypes; mt++) {
-				if (mapMonTypes[mt].cmType == uniqMonData[u].mtype) {
+				if (mapMonTypes[mt].cmType == uniqMonData[u].muType) {
 					break;
 				}
 			}

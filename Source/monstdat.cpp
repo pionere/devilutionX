@@ -511,7 +511,7 @@ const BYTE MonstConvTbl[128] = {
 /** Contains the data related to each unique monster ID. */
 const UniqMonData uniqMonData[NUM_UMTYPES] = {
 	// clang-format off
-//                  mtype,       mName,                      muTrans,          muLevelIdx,     mUnqFlags, mQuestId,  mtalkmsg
+//                  muType,      mName,                      muTrans,          muLevelIdx,     mUnqFlags, mQuestId,  mtalkmsg
 /*UMT_GARBUD*/    { MT_NGOATMC,  "Gharbad the Weak",         TRN_UMON_BSDB,    DLV_CATHEDRAL4,         0, Q_GARBUD,  TEXT_GARBUD1,  ALIGN64 },
 /*UMT_SKELKING*/  { MT_INVALID,  "Skeleton King",            TRN_NONE,         0,                      0, Q_INVALID, TEXT_NONE,     ALIGN64 },
 /*UMT_ZHAR*/      { MT_NMAGE,    "Zhar the Mad",             TRN_UMON_GENERAL, DLV_CATACOMBS4,         0, Q_ZHAR,    TEXT_ZHAR1,    ALIGN64 },

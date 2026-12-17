@@ -655,9 +655,9 @@ void ValidateData()
 			}
 #endif
 			if (i == uniqMonData[UMT_LACHDAN].muLevelIdx && quests[Q_VEIL]._qactive != QUEST_NOTAVAIL)
-				bms.insert(uniqMonData[UMT_LACHDAN].mtype);
+				bms.insert(uniqMonData[UMT_LACHDAN].muType);
 			if (i == questlist[Q_WARLORD]._qdlvl && quests[Q_WARLORD]._qactive != QUEST_NOTAVAIL)
-				bms.insert(uniqMonData[UMT_WARLORD].mtype);
+				bms.insert(uniqMonData[UMT_WARLORD].muType);
 			if (i == DLV_HELL4) {
 				bms.insert(MT_BMAGE);
 				bms.insert(MT_GBLACK);
@@ -685,10 +685,10 @@ void ValidateData()
 			for (int u = MT_UNIQUE_FIRST; u < NUM_MTYPES; u++) {
 				const UniqMonData &um = uniqMonData[u - MT_UNIQUE_FIRST];
 				if (um.muLevelIdx != i) continue;
-				if (um.mtype != MT_INVALID && um.mQuestId == Q_INVALID && bms.count(um.mtype) == 0) {
+				if (um.muType != MT_INVALID && um.mQuestId == Q_INVALID && bms.count(um.muType) == 0) {
 					int midx = 0;
 					for ( ; midx < j; midx++) {
-						if (mintypes[midx] == um.mtype) {
+						if (mintypes[midx] == um.muType) {
 							break;
 						}
 					}
@@ -1087,7 +1087,7 @@ void ValidateData()
 		}
 		for (int n = 0; n < NUM_UMTYPES; n++) {
 			const UniqMonData& um = uniqMonData[n];
-			if (monsterdata[um.mtype].moFileNum != i) continue;
+			if (monsterdata[um.muType].moFileNum != i) continue;
 			if (MonsterAiSpecial(um.mAI, i)) {
 				if (md.moAnimFrameLen[MA_SPECIAL] == 0)
 					app_fatal("Missing special animation for unique monster %s (%d)", um.mName, n); // required by MAI_*, SpawnSkeleton, ActivateSpawn, SyncRhinoAnim
@@ -1116,8 +1116,8 @@ void ValidateData()
 	}
 #endif
 	// umt checks for GetLevelMTypes
-	assert(uniqMonData[UMT_LACHDAN].mtype == MT_GBLACK);
-	assert(uniqMonData[UMT_WARLORD].mtype == MT_BBLACK);
+	assert(uniqMonData[UMT_LACHDAN].muType == MT_GBLACK);
+	assert(uniqMonData[UMT_WARLORD].muType == MT_BBLACK);
 #ifdef HELLFIRE
 	{  // umt checks for WakeNakrul
 		constexpr int targetRes = MORS_SLASH_PROTECTED | MORS_BLUNT_PROTECTED | MORS_PUNCTURE_PROTECTED | MORS_MAGIC_RESIST | MORS_FIRE_RESIST | MORS_LIGHTNING_RESIST | MORS_ACID_RESIST;
@@ -1135,8 +1135,8 @@ void ValidateData()
 #ifdef DEBUG_DATA
 	for (i = 0; i < NUM_UMTYPES; i++) {
 		const UniqMonData& um = uniqMonData[i];
-		if (um.mtype != MT_INVALID &&um.mtype >= NUM_MTYPES)
-			app_fatal("Invalid unique monster type %d for %s (%d)", um.mtype, um.mName, i);
+		if (um.muType != MT_INVALID &&um.muType >= NUM_MTYPES)
+			app_fatal("Invalid unique monster type %d for %s (%d)", um.muType, um.mName, i);
 		int j = 0;
 		int lvl = um.muLevelIdx;
 		if (lvl == 0 && um.mQuestId != Q_INVALID)
@@ -1144,16 +1144,16 @@ void ValidateData()
 		if (lvl != 0 && um.mQuestId != Q_INVALID && lvl != questlist[um.mQuestId]._qdlvl)
 			app_fatal("Inconsistent unique monster %s (%d). Has a quest, but its level-idx (%d) does not match the quest-level (%d).", um.mName, i, lvl, questlist[um.mQuestId]._qdlvl);
 		if (lvl != 0 && um.mQuestId == Q_INVALID
-		 && (lvl != DLV_HELL4 || (um.mtype != MT_BMAGE && um.mtype != MT_GBLACK))
+		 && (lvl != DLV_HELL4 || (um.muType != MT_BMAGE && um.muType != MT_GBLACK))
 #ifdef HELLFIRE
-		 && ((lvl != DLV_NEST2 && lvl != DLV_NEST3) || (um.mtype != MT_HORKSPWN))
-		 && (lvl != DLV_CRYPT4 || (um.mtype != MT_ARCHLICH))
+		 && ((lvl != DLV_NEST2 && lvl != DLV_NEST3) || (um.muType != MT_HORKSPWN))
+		 && (lvl != DLV_CRYPT4 || (um.muType != MT_ARCHLICH))
 		 && (lvl != DLV_NEST3 || i != UMT_HORKDMN)
 		 && (lvl != DLV_NEST4 || i != UMT_DEFILER)
 #endif
 		 ) {
 			for (j = 0; AllLevels[lvl].dMonTypes[j] != MT_INVALID; j++)
-				if (AllLevels[lvl].dMonTypes[j] == um.mtype)
+				if (AllLevels[lvl].dMonTypes[j] == um.muType)
 					break;
 			if (AllLevels[lvl].dMonTypes[j] == MT_INVALID)
 				app_fatal("Useless unique monster %s (%d)", um.mName, i);
@@ -1162,24 +1162,24 @@ void ValidateData()
 			app_fatal("Unique monster %s (%d) is a leader without group.", um.mName, i);
 		if ((um.mUnqFlags & UMF_LIGHT) != 0 && i != UMT_LACHDAN)
 			app_fatal("Unique monster %s (%d) has light, but its movement is not supported.", um.mName, i); // required by DeltaLoadLevel, LevelDeltaLoad, LoadLevel, SaveLevel, SetMapMonsters, MonChangeMap, MonStartWalk2, MonPlace, MonDoWalk, MonDoFadein, MonDoFadeout, MI_Rhino
-		if (um.mtype != MT_INVALID) {
+		if (um.muType != MT_INVALID) {
 			uint16_t res, resU;
-			res = monsterdata[um.mtype].mMagicRes;
+			res = monsterdata[um.muType].mMagicRes;
 			resU = monsterdata[MT_UNIQUE_FIRST + i].mMagicRes;
 			for (int j = 0; j < 8; j++, res >>= 2, resU >>= 2) {
 				if ((res & 3) > (resU & 3)) {
-					DoLog("Warn: Weak mMagicRes %d (%d) for %s (%d): worse than mMagicRes %d.", monsterdata[MT_UNIQUE_FIRST + i].mMagicRes, j, um.mName, i, monsterdata[um.mtype].mMagicRes);
+					DoLog("Warn: Weak mMagicRes %d (%d) for %s (%d): worse than mMagicRes %d.", monsterdata[MT_UNIQUE_FIRST + i].mMagicRes, j, um.mName, i, monsterdata[um.muType].mMagicRes);
 				}
 			}
-			res = monsterdata[um.mtype].mMagicRes2;
+			res = monsterdata[um.muType].mMagicRes2;
 			resU = monsterdata[MT_UNIQUE_FIRST + i].mMagicRes2;
 			for (int j = 0; j < 8; j++, res >>= 2, resU >>= 2) {
 				if ((res & 3) > (resU & 3)) {
-					DoLog("Warn: Weak mMagicRes2 %d (%d) for %s (%d): worse than mMagicRes2 %d.", monsterdata[MT_UNIQUE_FIRST + i].mMagicRes2, j, um.mName, i, monsterdata[um.mtype].mMagicRes2);
+					DoLog("Warn: Weak mMagicRes2 %d (%d) for %s (%d): worse than mMagicRes2 %d.", monsterdata[MT_UNIQUE_FIRST + i].mMagicRes2, j, um.mName, i, monsterdata[um.muType].mMagicRes2);
 				}
 			}
-			if (monsterdata[MT_UNIQUE_FIRST + i].mMaxHP < monsterdata[um.mtype].mMaxHP)
-				DoLog("Warn: Low mmaxhp %d for %s (%d): lower than mMaxHP %d.", monsterdata[MT_UNIQUE_FIRST + i].mMaxHP, um.mName, i, monsterdata[um.mtype].mMaxHP);
+			if (monsterdata[MT_UNIQUE_FIRST + i].mMaxHP < monsterdata[um.muType].mMaxHP)
+				DoLog("Warn: Low mmaxhp %d for %s (%d): lower than mMaxHP %d.", monsterdata[MT_UNIQUE_FIRST + i].mMaxHP, um.mName, i, monsterdata[um.muType].mMaxHP);
 		}
 	}
 #endif
