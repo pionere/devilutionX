@@ -442,12 +442,12 @@ void GetLevelMTypes()
 			AddMonsterType(MT_HORKSPWN, TRUE);
 		if (lvl == uniqMonData[UMT_HORKDMN].muLevelIdx) {
 			AddMonsterType(MT_HORKSPWN, TRUE);
-			// AddMonsterType(MT_UNIQUE_FIRST + UMT_HORKDMN, FALSE);
+			// AddMonsterType(MT_HORKDMN, FALSE);
 		}
 		//if (lvl == uniqMonData[UMT_DEFILER].muLevelIdx)
-		//	AddMonsterType(MT_UNIQUE_FIRST + UMT_DEFILER, FALSE);
+		//	AddMonsterType(MT_DEFILER, FALSE);
 		//if (lvl == DLV_CRYPT4)
-		//	AddMonsterType(MT_UNIQUE_FIRST + UMT_NAKRUL, FALSE);
+		//	AddMonsterType(MT_NAKRUL, FALSE);
 #endif
 		//if (QuestStatus(Q_BUTCHER))
 		//	AddMonsterType(uniqMonData[UMT_BUTCHER].muType, FALSE);
@@ -486,7 +486,7 @@ void GetLevelMTypes()
 			AddMonsterType(MT_BMAGE, TRUE);
 			AddMonsterType(MT_GBLACK, TRUE);
 			// AddMonsterType(MT_NBLACK, FALSE);
-			// AddMonsterType(MT_UNIQUE_FIRST + UMT_DIABLO, FALSE);
+			// AddMonsterType(MT_DIABLO, FALSE);
 			// return;
 		}
 #ifdef HELLFIRE
@@ -2091,30 +2091,30 @@ static void SpawnLoot(int mnum, bool sendmsg)
 	}
 	SetRndSeed(mon->_mRndSeed);
 	switch (mon->_mType) {
-	case MT_UNIQUE_FIRST + UMT_GARBUD:
+	case MT_GARBUD:
 		// assert(QuestStatus(Q_GARBUD));
 		SpawnTypeItem(mon->_mpos, CFDQ_GOOD, ITYPE_MACE, IMISC_NONE, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 		return;
-	case MT_UNIQUE_FIRST + UMT_LAZARUS:
+	case MT_LAZARUS:
 		//if (IsSfxStreaming(USFX_LAZ1)) // minitxtdata[TEXT_VILE13].sfxnr
 			StopStreamSFX();
 		break;
-	case MT_UNIQUE_FIRST + UMT_SKELKING:
-	case MT_UNIQUE_FIRST + UMT_BUTCHER:
+	case MT_SKELKING:
+	case MT_BUTCHER:
 		if (!IsMultiGame) {
-			int idx = (mon->_mType == MT_UNIQUE_FIRST + UMT_BUTCHER) ? UITEM_CLEAVER : UITEM_SKCROWN;
+			int idx = (mon->_mType == MT_BUTCHER) ? UITEM_CLEAVER : UITEM_SKCROWN;
 			SpawnUnique(idx, mon->_mpos, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 			return;
 		}
 		break;
-	case MT_UNIQUE_FIRST + UMT_ZAMPHIR:
+	case MT_ZAMPHIR:
 		if (quests[Q_MUSHROOM]._qactive != QUEST_NOTAVAIL && currLvl._dLevelIdx == uniqMonData[UMT_ZAMPHIR].muLevelIdx) {
 			SpawnQuestItemAt(IDI_BRAIN, mon->_mpos, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 			return;
 		}
 		break;
 #ifdef HELLFIRE
-	case MT_UNIQUE_FIRST + UMT_DEFILER:
+	case MT_DEFILER:
 		// assert(QuestStatus(Q_DEFILER));
 		//if (IsSfxStreaming(USFX_DEFILER8)) // minitxtdata[TEXT_DEFILER5].sfxnr
 			StopStreamSFX();
@@ -2124,7 +2124,7 @@ static void SpawnLoot(int mnum, bool sendmsg)
 			NetSendCmdQuest(Q_DEFILER, false); // recipient should not matter
 		SpawnQuestItemAt(IDI_FANG, mon->_mpos, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 		return;
-	case MT_UNIQUE_FIRST + UMT_NAKRUL:
+	case MT_NAKRUL:
 		//    minitxtdata[TEXT_NAKRUL4].sfxnr   minitxtdata[TEXT_NAKRUL5].sfxnr   minitxtdata[TEXT_NAKRUL?].sfxnr
 		//if (IsSfxStreaming(USFX_NAKRUL4) || IsSfxStreaming(USFX_NAKRUL5) || IsSfxStreaming(USFX_NAKRUL6))
 			StopStreamSFX();
@@ -2170,7 +2170,7 @@ static void MonInitKill(int mnum, int mpnum, bool sendmsg)
 		NetSendCmdMonstKill(mnum, mpnum);
 	}
 
-	if (mon->_mType == MT_UNIQUE_FIRST + UMT_DIABLO)
+	if (mon->_mType == MT_DIABLO)
 		MonDiabloDeath(mnum);
 	else
 		PlayMonSfx(mnum, MS_DEATH);
@@ -2652,7 +2652,7 @@ static bool MonDoDeath(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mType == MT_UNIQUE_FIRST + UMT_DIABLO) {
+	if (mon->_mType == MT_DIABLO) {
 		int dx = mon->_mpos.x - myview.dun.x;
 		if (dx != 0) {
 			if (dx < 0) {
@@ -4747,12 +4747,12 @@ void ProcessMonsters()
 		if (alert) {
 			if (MON_HAS_ENEMY) {
 				if (mon->_msquelch == 0) {
-					if (mon->_mType == MT_UNIQUE_FIRST + UMT_BUTCHER)
+					if (mon->_mType == MT_BUTCHER)
 						PlaySfxLoc(USFX_CLEAVER, mon->_mpos);
 #ifdef HELLFIRE
-					else if (mon->_mType == MT_UNIQUE_FIRST + UMT_NAKRUL)
+					else if (mon->_mType == MT_NAKRUL)
 						PlaySfxLoc(quests[Q_NAKRUL]._qvar1 == QV_NAKRUL_BOOKOPEN ? USFX_NAKRUL4 : USFX_NAKRUL5, mon->_mpos);
-					else if (mon->_mType == MT_UNIQUE_FIRST + UMT_DEFILER)
+					else if (mon->_mType == MT_DEFILER)
 						PlaySfxLoc(USFX_DEFILER8, mon->_mpos);
 #endif
 				}

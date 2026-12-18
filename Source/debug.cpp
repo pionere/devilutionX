@@ -861,7 +861,7 @@ void ValidateData()
 					app_fatal("Missile %d animation for monster %s (%d) is no longer optional.", mm, md.mName, i); // required by InitMonsterGFX
 				if (mm != MIS_MAGE) // MFILE_MAGEEXP ?
 					app_fatal("Explosion for Missile %d animation for monster %s (%d) is no longer necessary.", MIS_MAGE, md.mName, i); // required by InitMonsterGFX
-			} else if (i == MT_UNIQUE_FIRST + UMT_DIABLO) {
+			} else if (i == MT_DIABLO) {
 				if (missiledata[mm].mFileNum != MFILE_FIREPLAR)
 					app_fatal("Missile %d animation for monster %s (%d) might not be loaded.", mm, md.mName, i); // required by InitMonsterGFX
 				else if (!hiddenAnim)
@@ -913,7 +913,7 @@ void ValidateData()
 			}
 #ifdef HELLFIRE
 		} else if (md.mAI.aiType == AI_HORKDMN) {
-			if (i != MT_UNIQUE_FIRST + UMT_HORKDMN)
+			if (i != MT_HORKDMN)
 				app_fatal("Missile %d animation for monster %s (%d) might not be loaded.", MFILE_SPAWNS, md.mName, i); // required by InitMonsterGFX
 #endif
 		}
@@ -1121,15 +1121,15 @@ void ValidateData()
 #ifdef HELLFIRE
 	{  // umt checks for WakeNakrul
 		constexpr int targetRes = MORS_SLASH_PROTECTED | MORS_BLUNT_PROTECTED | MORS_PUNCTURE_PROTECTED | MORS_MAGIC_RESIST | MORS_FIRE_RESIST | MORS_LIGHTNING_RESIST | MORS_ACID_RESIST;
-		assert(monsterdata[MT_UNIQUE_FIRST + UMT_NAKRUL].mMagicRes2 != targetRes);
-		assert(monsterdata[MT_UNIQUE_FIRST + UMT_NAKRUL].mMagicRes != targetRes);
-		assert((monsterdata[MT_UNIQUE_FIRST + UMT_NAKRUL].mMagicRes & MORS_SLASH_IMMUNE) >= (targetRes & MORS_SLASH_IMMUNE));
-		assert((monsterdata[MT_UNIQUE_FIRST + UMT_NAKRUL].mMagicRes & MORS_BLUNT_IMMUNE) >= (targetRes & MORS_BLUNT_IMMUNE));
-		assert((monsterdata[MT_UNIQUE_FIRST + UMT_NAKRUL].mMagicRes & MORS_PUNCTURE_IMMUNE) >= (targetRes & MORS_PUNCTURE_IMMUNE));
-		assert((monsterdata[MT_UNIQUE_FIRST + UMT_NAKRUL].mMagicRes & MORS_FIRE_IMMUNE) >= (targetRes & MORS_FIRE_IMMUNE));
-		assert((monsterdata[MT_UNIQUE_FIRST + UMT_NAKRUL].mMagicRes & MORS_LIGHTNING_IMMUNE) >= (targetRes & MORS_LIGHTNING_IMMUNE));
-		assert((monsterdata[MT_UNIQUE_FIRST + UMT_NAKRUL].mMagicRes & MORS_MAGIC_IMMUNE) >= (targetRes & MORS_MAGIC_IMMUNE));
-		assert((monsterdata[MT_UNIQUE_FIRST + UMT_NAKRUL].mMagicRes & MORS_ACID_IMMUNE) >= (targetRes & MORS_ACID_IMMUNE));
+		assert(monsterdata[MT_NAKRUL].mMagicRes2 != targetRes);
+		assert(monsterdata[MT_NAKRUL].mMagicRes != targetRes);
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_SLASH_IMMUNE) >= (targetRes & MORS_SLASH_IMMUNE));
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_BLUNT_IMMUNE) >= (targetRes & MORS_BLUNT_IMMUNE));
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_PUNCTURE_IMMUNE) >= (targetRes & MORS_PUNCTURE_IMMUNE));
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_FIRE_IMMUNE) >= (targetRes & MORS_FIRE_IMMUNE));
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_LIGHTNING_IMMUNE) >= (targetRes & MORS_LIGHTNING_IMMUNE));
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_MAGIC_IMMUNE) >= (targetRes & MORS_MAGIC_IMMUNE));
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_ACID_IMMUNE) >= (targetRes & MORS_ACID_IMMUNE));
 	}
 #endif
 #ifdef DEBUG_DATA

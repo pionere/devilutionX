@@ -136,25 +136,25 @@ void CheckQuestKill(int mnum, bool sendmsg)
 	int qn;
 
 	switch (monsters[mnum]._mType) {
-	case MT_UNIQUE_FIRST + UMT_GARBUD: //"Gharbad the Weak"
+	case MT_GARBUD: //"Gharbad the Weak"
 		quests[Q_GARBUD]._qactive = QUEST_DONE;
 		gnSfxDelay = 30;
 		gnSfxNum = TEXT_QM_GARBUD;
 		qn = Q_GARBUD;
 		break;
-	case MT_UNIQUE_FIRST + UMT_SKELKING:
+	case MT_SKELKING:
 		quests[Q_SKELKING]._qactive = QUEST_DONE;
 		gnSfxDelay = 30;
 		gnSfxNum = TEXT_QM_SKING;
 		qn = Q_SKELKING;
 		break;
-	case MT_UNIQUE_FIRST + UMT_ZHAR: //"Zhar the Mad"
+	case MT_ZHAR: //"Zhar the Mad"
 		quests[Q_ZHAR]._qactive = QUEST_DONE;
 		gnSfxDelay = 30;
 		gnSfxNum = TEXT_QM_ZHAR;
 		qn = Q_ZHAR;
 		break;
-	case MT_UNIQUE_FIRST + UMT_LAZARUS: //"Arch-Bishop Lazarus" - multi
+	case MT_LAZARUS: //"Arch-Bishop Lazarus" - multi
 		if (IsMultiGame) {
 			quests[Q_BETRAYER]._qactive = QUEST_DONE;
 			quests[Q_BETRAYER]._qvar1 = QV_BETRAYER_DEAD;
@@ -175,24 +175,24 @@ void CheckQuestKill(int mnum, bool sendmsg)
 		gnSfxNum = TEXT_QM_LAZARUS;
 		qn = Q_BETRAYER;
 		break;
-	case MT_UNIQUE_FIRST + UMT_WARLORD: //"Warlord of Blood"
+	case MT_WARLORD: //"Warlord of Blood"
 		quests[Q_WARLORD]._qactive = QUEST_DONE;
 		gnSfxDelay = 30;
 		gnSfxNum = TEXT_QM_WARLORD;
 		qn = Q_WARLORD;
 		break;
-	case MT_UNIQUE_FIRST + UMT_BUTCHER:
+	case MT_BUTCHER:
 		quests[Q_BUTCHER]._qactive = QUEST_DONE;
 		gnSfxDelay = 30;
 		gnSfxNum = TEXT_QM_BUTCHER;
 		qn = Q_BUTCHER;
 		break;
-	case MT_UNIQUE_FIRST + UMT_DIABLO:
+	case MT_DIABLO:
 		quests[Q_DIABLO]._qactive = QUEST_DONE;
 		qn = Q_DIABLO;
 		break;
 #ifdef HELLFIRE
-	case MT_UNIQUE_FIRST + UMT_NAKRUL:
+	case MT_NAKRUL:
 		quests[Q_NAKRUL]._qactive = QUEST_DONE;
 		qn = Q_NAKRUL;
 		break;
