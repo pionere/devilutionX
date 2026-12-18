@@ -4018,6 +4018,10 @@ void MAI_BldGolem(int mnum)
 	MAI_Golem(mnum);
 
 	mon = &monsters[mnum];
+	const unsigned DUN_DIST2 = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT);
+	const unsigned MAX_HEAL_DIST2 = 8 * 8 * DUN_DIST2;
+	if ((gdwGameLogicTurn % (MAX_HEAL_DIST2 / DUN_DIST2)) < GetDunDistance2(mon->_mpos, plx(mnum)._ppos) / DUN_DIST2)
+		return; // player is too far away -> skip
 	for (int i = (mon->_mLevel - monsterdata[MT_BLDGOLEM].mLevel) >> 4; i >= 0; i--) {
 		mhp = mon->_mhitpoints * plx(mnum)._pMaxHP;
 		php = mon->_mmaxhp * plx(mnum)._pHitPoints;
