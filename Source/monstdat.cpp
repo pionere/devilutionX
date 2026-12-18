@@ -345,135 +345,139 @@ const MonFileData monfiledata[NUM_MOFILE] = {
  */
 const BYTE MonstConvTbl[128] = {
 	// clang-format off
-	0,
-	0, //MT_NZOMBIE,
-	0, //MT_BZOMBIE,
-	0, //MT_GZOMBIE,
-	0, //MT_YZOMBIE,
-	0, //MT_RFALLSP,
-	MT_DFALLSP, // Q_PWATER
-	0, //MT_YFALLSP,
-	0, //MT_BFALLSP,
-	0, //MT_WSKELAX,
-	0, //MT_TSKELAX,
-	MT_RSKELAX, // Q_SKELKING
-	0, //MT_XSKELAX,
-	0, //MT_RFALLSD,
-	0, //MT_DFALLSD,
-	MT_YFALLSD, // Q_PWATER
-	MT_BFALLSD, // Q_BANNER
-	0, //MT_NSCAV,
-	0, //MT_BSCAV,
-	0, //MT_WSCAV,
-	0, //MT_YSCAV,
-	0, //MT_WSKELBW,
-	MT_TSKELBW, // Q_SKELKING
-	MT_RSKELBW, // Q_SKELKING
-	MT_XSKELBW, // Q_SKELKING
-	0, //MT_WSKELSD,
-	0, //MT_TSKELSD,
-	MT_RSKELSD, // Q_SKELKING
-	MT_XSKELSD, // Q_BCHAMB
-	0, //MT_NSNEAK,
-	0, //MT_RSNEAK,
-	MT_BSNEAK, // Q_BCHAMB
-	MT_YSNEAK, // Q_BLIND
-	MT_NGOATMC, // Q_PWATER
-	0, //MT_BGOATMC,
-	0, //MT_RGOATMC,
-	0, //MT_GGOATMC,
-	0, //MT_RBAT,
-	0, //MT_GBAT,
-	0, //MT_NBAT,
-	0, //MT_XBAT,
-	MT_NGOATBW, // Q_PWATER
-	0, //MT_BGOATBW,
-	0, //MT_RGOATBW,
-	MT_GGOATBW, // Q_ANVIL
-	0, //MT_NACID,
-	0, //MT_RACID,
-	0, //MT_BACID,
-	0, //MT_XACID,
-	0, //MT_SKING,
-	MT_NFAT, // Q_BANNER
-	0, //MT_BFAT,
-	0, //MT_XFAT,
-	0, //MT_RFAT,
-	0, //MT_WYRM,
-	0, //MT_CAVSLUG,
-	0, //MT_DEVOUR,
-	0, //MT_DVLWYRM,
-	0, //MT_NMAGMA,
-	0, //MT_YMAGMA,
-	0, //MT_BMAGMA,
-	0, //MT_WMAGMA,
-	MT_NRHINO, // Q_BLOOD, Q_BCHAMB
-	0, // MT_XRHINO, // Q_MAZE
-	0, //MT_BRHINO,
-	MT_DRHINO, // Q_ANVIL
-	0, ///MT_BONEDMN,
-	0, ///MT_REDDTH,
-	0, ///MT_LTCHDMN,
-	0, ///MT_UDEDBLRG,
-	0,
-	0,
-	0,
-	0,
-	0, ///MT_INCIN,
-	0, ///MT_FLAMLRD,
-	0, ///MT_DOOMFIRE,
-	0, ///MT_HELLBURN,
-	0,
-	0,
-	0,
-	0,
-	0, //MT_NTHIN,
-	0, //MT_RTHIN,
-	0, //MT_XTHIN,
-	0, //MT_GTHIN,
-	0, //MT_NGARG,
-	0, //MT_XGARG,
-	0, //MT_DGARG,
-	0, //MT_BGARG,
-	0, //MT_NMEGA,
-	0, //MT_DMEGA,
-	0, //MT_BMEGA,
-	0, //MT_RMEGA,
-	0, //MT_NSNAKE,
-	0, //MT_RSNAKE,
-	0, //MT_GSNAKE,
-	0, //MT_BSNAKE,
-	0, //MT_NBLACK diab4*.dun
-	0, //MT_RBLACK,
-	MT_BBLACK, // Q_WARLORD
-	MT_GBLACK, // Q_DIABLO
-	0, ///MT_UNRAV,
-	0, ///MT_HOLOWONE,
-	0, ///MT_PAINMSTR,
-	0, ///MT_REALWEAV,
-	0, //MT_NSUCC,
-	0, //MT_GSUCC,
-	MT_RSUCC, // Q_BETRAYER
-	0, //MT_BSUCC,
-	0, //MT_NMAGE,
-	0, //MT_GMAGE,
-	0, //MT_XMAGE,
-	MT_BMAGE, // Q_BETRAYER, Q_DIABLO
-	0,
-	0, // Diablo from diab4*.dun
-	0,
-	0, //MT_GOLEM,
-	0,
-	0,
-	0, // Monster from blood1.dun and blood2.dun
-	0,
-	0,
-	0,
-	0, // Snotspill from banner2.dun
-	0,
-	0,
-	0, ///MT_BIGFALL,
-//	0, ///MT_DARKMAGE,
+        0,
+        0, //MT_NZOMBIE,
+        0, //MT_BZOMBIE,
+        0, //MT_GZOMBIE,
+        0, //MT_YZOMBIE,
+        0, //MT_RFALLSP,
+        MT_DFALLSP, // Q_PWATER
+        0, //MT_YFALLSP,
+        0, //MT_BFALLSP,
+        0, //MT_WSKELAX,
+        0, //MT_TSKELAX,
+        MT_RSKELAX, // Q_SKELKING
+        0, //MT_XSKELAX,
+        0, //MT_RFALLSD,
+        0, //MT_DFALLSD,
+        MT_YFALLSD, // Q_PWATER
+        MT_BFALLSD, // Q_BANNER
+        0, //MT_NSCAV,
+        0, //MT_BSCAV,
+        0, //MT_WSCAV,
+/* 20*/ 0, //MT_YSCAV,
+        0, //MT_WSKELBW,
+        MT_TSKELBW, // Q_SKELKING
+        MT_RSKELBW, // Q_SKELKING
+        MT_XSKELBW, // Q_SKELKING
+        0, //MT_WSKELSD,
+        0, //MT_TSKELSD,
+        MT_RSKELSD, // Q_SKELKING
+        MT_XSKELSD, // Q_BCHAMB
+        0, //MT_NSNEAK,
+/* 30*/ 0, //MT_RSNEAK,
+        MT_BSNEAK, // Q_BCHAMB
+        MT_YSNEAK, // Q_BLIND
+        MT_NGOATMC, // Q_PWATER
+        0, //MT_BGOATMC,
+        0, //MT_RGOATMC,
+        0, //MT_GGOATMC,
+        0, //MT_RBAT,
+        0, //MT_GBAT,
+        0, //MT_NBAT,
+/* 40*/ 0, //MT_XBAT,
+        MT_NGOATBW, // Q_PWATER
+        0, //MT_BGOATBW,
+        0, //MT_RGOATBW,
+        MT_GGOATBW, // Q_ANVIL
+        0, //MT_NACID,
+        0, //MT_RACID,
+        0, //MT_BACID,
+        0, //MT_XACID,
+        0, //MT_SKING,
+/* 50*/ MT_NFAT, // Q_BANNER
+        0, //MT_BFAT,
+        0, //MT_XFAT,
+        0, //MT_RFAT,
+        0, //MT_WYRM,
+        0, //MT_CAVSLUG,
+        0, //MT_DEVOUR,
+        0, //MT_DVLWYRM,
+        0, //MT_NMAGMA,
+        0, //MT_YMAGMA,
+/* 60*/ 0, //MT_BMAGMA,
+        0, //MT_WMAGMA,
+        MT_NRHINO, // Q_BLOOD, Q_BCHAMB
+        0, // MT_XRHINO, // Q_MAZE
+        0, //MT_BRHINO,
+        MT_DRHINO, // Q_ANVIL
+        0, ///MT_BONEDMN,
+        0, ///MT_REDDTH,
+        0, ///MT_LTCHDMN,
+        0, ///MT_UDEDBLRG,
+        0,
+        0,
+        0,
+        0,
+        0, ///MT_INCIN,
+        0, ///MT_FLAMLRD,
+        0, ///MT_DOOMFIRE,
+        0, ///MT_HELLBURN,
+        0,
+        0,
+        0,
+        0,
+        0, //MT_NTHIN,
+        0, //MT_RTHIN,
+        0, //MT_XTHIN,
+        0, //MT_GTHIN,
+        0, //MT_NGARG,
+        0, //MT_XGARG,
+        0, //MT_DGARG,
+        0, //MT_BGARG,
+        0, //MT_NMEGA,
+        0, //MT_DMEGA,
+        0, //MT_BMEGA,
+        0, //MT_RMEGA,
+        0, //MT_NSNAKE,
+        0, //MT_RSNAKE,
+        0, //MT_GSNAKE,
+        0, //MT_BSNAKE,
+        0, //MT_NBLACK diab4*.dun
+        0, //MT_RBLACK,
+/*100*/	MT_BBLACK, // Q_WARLORD
+        MT_GBLACK, // Q_DIABLO
+        0, ///MT_UNRAV,
+        0, ///MT_HOLOWONE,
+        0, ///MT_PAINMSTR,
+        0, ///MT_REALWEAV,
+        0, //MT_NSUCC,
+        0, //MT_GSUCC,
+        MT_RSUCC, // Q_BETRAYER
+        0, //MT_BSUCC,
+/*110*/ 0, //MT_NMAGE,
+        0, //MT_GMAGE,
+        0, //MT_XMAGE,
+        MT_BMAGE, // Q_BETRAYER, Q_DIABLO
+        0,
+        0, // Diablo from diab4*.dun
+        0,
+        0, //MT_GOLEM,
+        MT_UNIQUE_FIRST + UMT_BUTCHER,
+        MT_UNIQUE_FIRST + UMT_DIABLO,
+/*120*/ MT_UNIQUE_FIRST + UMT_SKELKING, // Monster from blood1.dun and blood2.dun
+        MT_UNIQUE_FIRST + UMT_LAZARUS,
+        MT_UNIQUE_FIRST + UMT_RED_VEX,
+        MT_UNIQUE_FIRST + UMT_BLACKJADE,
+        MT_UNIQUE_FIRST + UMT_SNOTSPIL, // Snotspill from banner2.dun
+        MT_UNIQUE_FIRST + UMT_WARLORD,
+#ifdef HELLFIRE
+        MT_UNIQUE_FIRST + UMT_NAKRUL,
+#else
+        0,
+#endif
+        0, ///MT_BIGFALL,
+//      0, ///MT_DARKMAGE,
 /*#ifdef HELLFIRE
 	MT_HELLBOAR,
 	MT_STINGER,

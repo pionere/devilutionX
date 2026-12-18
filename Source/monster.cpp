@@ -931,12 +931,7 @@ static void SetMapMonsters(int idx)
 				mtype = SwapLE16(*lm);
 				// assert(nummonsters < MAXMONSTERS);
 				posOk = PosOkActor(i, j);
-				if ((mtype & (1 << 15)) == 0) {
-					mtidx = MonstConvTbl[mtype];
-				} else {
-					mtype = (mtype & INT16_MAX) - 1;
-					mtidx = MT_UNIQUE_FIRST + mtype;
-				}
+				mtidx = MonstConvTbl[mtype];
 				mtidx = AddMonsterType(mtidx, FALSE);
 				mnum = PlaceMonster(mtidx, i, j);
 				if (!posOk) {
