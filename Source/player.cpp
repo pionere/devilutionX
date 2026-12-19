@@ -465,18 +465,12 @@ void FreePlayerGFX(int pnum)
 */
 static void NewPlrAnim(int pnum, int mode, unsigned animIdx, int dir)
 {
-	PlrAnimStruct* anim;
-
-	anim = &plr._pAnims[animIdx];
-
 	plr._pmode = mode;
 	plr._pdir = dir;
-	plr._pAnimData = anim->paAnimData[dir];
-	plr._pAnimLen = anim->paFrames;
 	plr._pAnimFrame = 1;
 	plr._pAnimCnt = (gbGameLogicProgress < GLP_PLAYERS_DONE && gbGameLogicPnum <= pnum) ? -1 : 0;
-	plr._pAnimFrameLen = PlrAnimFrameLens[animIdx];
-	plr._pAnimWidth = anim->paAnimWidth;
+
+	SyncPlrAnim(pnum);
 }
 
 /*static void ClearPlrPVars(int pnum)
