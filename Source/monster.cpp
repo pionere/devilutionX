@@ -1329,20 +1329,73 @@ static bool EnemyInLineMon(int mnum, const MonEnemyStruct &nmInfo)
 	return LineClearF(CheckMonMissile, mon->_mpos, nmInfo._mePos);
 }
 
+static void SyncMonAnim(int mnum)
+{
+	MonsterStruct* mon;
+	int mode;
+	MON_ANIM animIdx;
+	MonAnimStruct* anim;
+
+	mon = &monsters[mnum];
+	mode = mon->_mmode;
+	if (mode == MM_STONE)
+		mode = mon->_mVar3;
+	switch (mode) {
+	case MM_WALK:
+		animIdx = MA_WALK;
+		break;
+	case MM_ATTACK:
+	case MM_RATTACK:
+		animIdx = MA_ATTACK;
+		break;
+	case MM_GOTHIT:
+		animIdx = MA_GOTHIT;
+		break;
+	case MM_DEAD:
+	case MM_DEATH:
+		animIdx = MA_DEATH;
+		break;
+	case MM_SPATTACK:
+	case MM_FADEIN:
+	case MM_FADEOUT:
+	case MM_SPSTAND:
+	case MM_RSPATTACK:
+	case MM_HEAL:
+		animIdx = MA_SPECIAL;
+		break;
+	case MM_CHARGE:
+		animIdx = (mon->_mFileNum == MOFILE_RHINO) ? MA_SPECIAL :
+			(mon->_mFileNum == MOFILE_SNAKE) ? MA_ATTACK : MA_WALK;
+		break;
+	case MM_STAND:
+	case MM_DELAY:
+	case MM_TALK:
+	case MM_UNUSED:
+	case MM_RESERVED:
+		animIdx = MA_STAND;
+		break;
+	default:
+		ASSUME_UNREACHABLE
+		break;
+	}
+	anim = &mon->_mAnims[animIdx];
+	mon->_mAnimFrameLen = anim->maFrameLen;
+	mon->_mAnimLen = anim->maFrames;
+	// mon->_mAnimWidth = anim->maAnimWidth;
+	mon->_mAnimData = anim->maAnimData[mon->_mdir];
+}
+
 static void NewMonsterAnim(int mnum, int mode, int anim, int md)
 {
 	MonsterStruct* mon = &monsters[mnum];
-	MonAnimStruct* as = &mon->_mAnims[anim];
-
+	// assert(mode != MM_STONE);
 	mon->_mmode = mode;
 	mon->_mdir = md;
-	mon->_mAnimData = as->maAnimData[md];
-	mon->_mAnimLen = as->maFrames;
 	// assert(gbGameLogicMnum <= mnum || anim == MA_STAND);
 	mon->_mAnimCnt = gbGameLogicProgress < GLP_MONSTERS_DONE ? -1 : 0;
 	mon->_mAnimFrame = 1;
-	mon->_mAnimFrameLen = as->maFrameLen;
 	mon->_mFlags &= ~(MFLAG_REV_ANIMATION | MFLAG_LOCK_ANIMATION);
+	SyncMonAnim(mnum);
 }
 
 static void MonFindEnemy(int mnum)
@@ -4873,8 +4926,6 @@ void SyncMonsterAnim(int mnum)
 {
 	MonsterStruct* mon;
 	MapMonData* mmdata;
-	int mode;
-	MON_ANIM anim;
 
 	if ((unsigned)mnum >= MAXMONSTERS) {
 		dev_fatal("SyncMonsterAnim: Invalid monster %d", mnum);
@@ -4891,51 +4942,7 @@ void SyncMonsterAnim(int mnum)
 	// mon->_mAnimXOffset = mmdata->cmXOffset;
 	mon->_mName = monsterdata[mon->_mType].mName;
 	mon->_mAnims = mmdata->cmAnims;
-
-	mode = mon->_mmode;
-	if (mode == MM_STONE)
-		mode = mon->_mVar3;
-	switch (mode) {
-	case MM_WALK:
-		anim = MA_WALK;
-		break;
-	case MM_ATTACK:
-	case MM_RATTACK:
-		anim = MA_ATTACK;
-		break;
-	case MM_GOTHIT:
-		anim = MA_GOTHIT;
-		break;
-	case MM_DEAD:
-	case MM_DEATH:
-		anim = MA_DEATH;
-		break;
-	case MM_SPATTACK:
-	case MM_FADEIN:
-	case MM_FADEOUT:
-	case MM_SPSTAND:
-	case MM_RSPATTACK:
-	case MM_HEAL:
-		anim = MA_SPECIAL;
-		break;
-	case MM_CHARGE:
-		anim = (mon->_mFileNum == MOFILE_RHINO) ? MA_SPECIAL :
-			(mon->_mFileNum == MOFILE_SNAKE) ? MA_ATTACK : MA_WALK;
-		break;
-	case MM_STAND:
-	case MM_DELAY:
-	case MM_TALK:
-	case MM_UNUSED:
-	case MM_RESERVED:
-		anim = MA_STAND;
-		break;
-	default:
-		ASSUME_UNREACHABLE
-		break;
-	}
-	mon->_mAnimData = mon->_mAnims[anim].maAnimData[mon->_mdir];
-	mon->_mAnimFrameLen = mon->_mAnims[anim].maFrameLen;
-	mon->_mAnimLen = mon->_mAnims[anim].maFrames;
+	SyncMonAnim(mnum);
 }
 
 void MonHinder(int mnum, int spllvl, unsigned tick)
