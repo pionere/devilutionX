@@ -1257,7 +1257,6 @@ static void StartTurn(int pnum, int dir)
 static void StartBlock(int pnum, int dir)
 {
 	plr._pVar1 = 8 - plr._pAnims[PGX_BLOCK].paFrames; // BASE_BLOCK_EXTENSION
-	plr._pVar2 = 0; // BLOCK_EXTENSION : extended blocking
 	if (!(plr._pGFXLoad & PGF_BLOCK)) {
 		LoadPlrGFX(pnum, PGF_BLOCK);
 	}
@@ -2300,13 +2299,7 @@ bool PlrCheckBlock(int pnum, int bmod, int dir)
 
 static void PlrDoBlock(int pnum)
 {
-	int extlen;
-
-	if (plr._pVar2 != 0) { // BLOCK_EXTENSION
-		plr._pVar2--;
-		plr._pAnimCnt--;
-		return;
-	}
+	int blocklen;
 
 	if (plr._pIFlags & ISPL_FASTBLOCK) {
 		PlrStepAnim(pnum);
@@ -2323,13 +2316,10 @@ static void PlrDoBlock(int pnum)
 			plr._pAnimFrame = plr._pAnimLen; //  plr._pAnims[PGX_BLOCK].paFrames;
 			plr._pAnimCnt = PlrAnimFrameLens[PGX_BLOCK] - 2;
 			// extend the blocking duration with a fixed amount
-			extlen = plr._pAnimLen * 4; // plr._pAnims[PGX_BLOCK].paFrames * 4;
-			if (plr._pIFlags & ISPL_FASTBLOCK) {
-				extlen >>= 1;
-			}
-			plr._pVar2 = extlen; // BLOCK_EXTENSION
-			// restore the base extension
-			plr._pVar1 = 8 - plr._pAnimLen; // BASE_BLOCK_EXTENSION
+			blocklen = plr._pAnimLen * 4; // plr._pAnims[PGX_BLOCK].paFrames * 4;
+			// add the base extension
+			blocklen += 8 - plr._pAnimLen; // BASE_BLOCK_EXTENSION
+			plr._pVar1 = blocklen;
 		} else if (plr._pDestAction == ACTION_NONE && plr._pVar1 > 0) { // BASE_BLOCK_EXTENSION
 			plr._pVar1--;
 			// jump to the last frame
