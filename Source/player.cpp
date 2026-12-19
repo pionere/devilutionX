@@ -459,15 +459,17 @@ void FreePlayerGFX(int pnum)
  * @brief Sets the new Player Animation with all relevant information for rendering
 
  * @param pnum Player Id
+ * @param mode the player's mode
  * @param animIdx type of the animation to select (player_graphic_idx)
  * @param dir the direction of the player (direction)
 */
-static void NewPlrAnim(int pnum, unsigned animIdx, int dir)
+static void NewPlrAnim(int pnum, int mode, unsigned animIdx, int dir)
 {
 	PlrAnimStruct* anim;
 
 	anim = &plr._pAnims[animIdx];
 
+	plr._pmode = mode;
 	plr._pdir = dir;
 	plr._pAnimData = anim->paAnimData[dir];
 	plr._pAnimLen = anim->paFrames;
@@ -995,7 +997,7 @@ static void StartPlrKill(int pnum, int dmgtype)
 			LoadPlrGFX(pnum, PGF_DEATH);
 		}
 
-		NewPlrAnim(pnum, PGX_DEATH, plr._pdir);
+		NewPlrAnim(pnum, PM_DYING, PGX_DEATH, plr._pdir);
 
 		RemovePlrFromMap(pnum);
 		PlaySfxLoc(sgSFXSets[SFXS_PLR_71][plr._pClass], plr._ppos);
@@ -1039,13 +1041,12 @@ void PlrDoTrans(int x, int y)
 static void StartStand(int pnum)
 {
 	plr._pVar1 = PM_STAND; // STAND_PREV_MODE -- TODO: plr._pmode?
-	plr._pmode = PM_STAND;
 
 	if (!(plr._pGFXLoad & PGF_STAND)) {
 		LoadPlrGFX(pnum, PGF_STAND);
 	}
 
-	NewPlrAnim(pnum, PGX_STAND, plr._pdir);
+	NewPlrAnim(pnum, PM_STAND, PGX_STAND, plr._pdir);
 }
 
 void PlrStartStand(int pnum)
@@ -1112,7 +1113,6 @@ static void PlrStartWalk(int pnum, int dir)
 	plr._pVar6 = plr._pVar4 = xvel; // WALK_XVEL_MAX, WALK_XVEL : velocity of the player in the X-direction
 	plr._pVar7 = plr._pVar5 = yvel; // WALK_YVEL_MAX, WALK_YVEL : velocity of the player in the Y-direction
 	plr._pVar8 = 0;                 // WALK_TICK : speed helper
-	plr._pmode = PM_WALK;
 
 	px = plr._px;
 	py = plr._py;
@@ -1137,7 +1137,7 @@ static void PlrWalkDir(int pnum, int dir)
 		walkFrameCnt = plr._pAnimCnt;
 	}
 
-	NewPlrAnim(pnum, PGX_WALK, dir);
+	NewPlrAnim(pnum, PM_WALK, PGX_WALK, dir);
 
 	PlrStartWalk(pnum, dir);
 
@@ -1194,7 +1194,6 @@ static void StartAttack(int pnum)
 		ss -= 3;
 	}
 
-	plr._pmode = PM_ATTACK;
 	plr._pVar4 = ss; // ATTACK_SPEED
 	plr._pVar5 = sn; // ATTACK_SKILL
 	plr._pVar6 = sl; // ATTACK_SKILL_LEVEL
@@ -1204,7 +1203,7 @@ static void StartAttack(int pnum)
 	if (!(plr._pGFXLoad & PGF_ATTACK)) {
 		LoadPlrGFX(pnum, PGF_ATTACK);
 	}
-	NewPlrAnim(pnum, PGX_ATTACK, dir);
+	NewPlrAnim(pnum, PM_ATTACK, PGX_ATTACK, dir);
 
 	AssertFixPlayerLocation(pnum);
 	// return true;
@@ -1243,14 +1242,13 @@ static void StartRangeAttack(int pnum)
 	plr._pVar6 = sl;    // RATTACK_SKILL_LEVEL
 	plr._pVar7 = FALSE; // RATTACK_ACTION_PROGRESS : 'flag' of launch
 	plr._pVar8 = 0;     // RATTACK_TICK : speed helper
-	plr._pmode = PM_RATTACK;
 
 	dir = GetDirection(plr._ppos, { dx, dy });
 
 	if (!(plr._pGFXLoad & PGF_ATTACK)) {
 		LoadPlrGFX(pnum, PGF_ATTACK);
 	}
-	NewPlrAnim(pnum, PGX_ATTACK, dir);
+	NewPlrAnim(pnum, PM_RATTACK, PGX_ATTACK, dir);
 
 	AssertFixPlayerLocation(pnum);
 }
@@ -1265,13 +1263,12 @@ static void StartTurn(int pnum, int dir)
 
 static void StartBlock(int pnum, int dir)
 {
-	plr._pmode = PM_BLOCK;
 	plr._pVar1 = 8 - plr._pAnims[PGX_BLOCK].paFrames; // BASE_BLOCK_EXTENSION
 	plr._pVar2 = 0; // BLOCK_EXTENSION : extended blocking
 	if (!(plr._pGFXLoad & PGF_BLOCK)) {
 		LoadPlrGFX(pnum, PGF_BLOCK);
 	}
-	NewPlrAnim(pnum, PGX_BLOCK, dir);
+	NewPlrAnim(pnum, PM_BLOCK, PGX_BLOCK, dir);
 
 	AssertFixPlayerLocation(pnum);
 }
@@ -1309,7 +1306,6 @@ static void StartSpell(int pnum)
 	plr._pVar6 = plr._pDestParam4; // SPELL_LEVEL
 	plr._pVar7 = FALSE;            // SPELL_ACTION_PROGRESS : 'flag' of cast
 	plr._pVar8 = 0;                // SPELL_TICK : speed helper
-	plr._pmode = PM_SPELL;
 
 	sd = &spelldata[plr._pVar5]; // SPELL_NUM
 	if (sd->sSkillFlags & SDFLAG_TARGETED)
@@ -1327,7 +1323,7 @@ static void StartSpell(int pnum)
 	if (!(plr._pGFXLoad & gfx)) {
 		LoadPlrGFX(pnum, gfx);
 	}
-	NewPlrAnim(pnum, animIdx, plr._pdir);
+	NewPlrAnim(pnum, PM_SPELL, animIdx, plr._pdir);
 
 	PlaySfxLoc(sd->sSFX, plr._ppos);
 
@@ -1387,9 +1383,8 @@ static void PlrStartGetHit(int pnum, int dir)
 	if (!(plr._pGFXLoad & PGF_GOTHIT)) {
 		LoadPlrGFX(pnum, PGF_GOTHIT);
 	}
-	NewPlrAnim(pnum, PGX_GOTHIT, dir);
+	NewPlrAnim(pnum, PM_GOTHIT, PGX_GOTHIT, dir);
 
-	plr._pmode = PM_GOTHIT;
 	plr._pVar8 = 0; // GOTHIT_TICK
 	RemovePlrFromMap(pnum);
 	dPlayer[plr._px][plr._py] = pnum + 1;
@@ -2024,7 +2019,7 @@ void PlrStartCharge(int pnum, POS32 dp, int spllvl)
 	int dir, chv, aa;
 	// assert((unsigned)pnum < MAX_PLRS);
 	dir = GetDirection(plr._ppos, dp);
-	NewPlrAnim(pnum, PA_WALK, dir);
+	NewPlrAnim(pnum, PM_CHARGE, PA_WALK, dir);
 
 	chv = 2 * plr._pMaxVelo;
 	aa = plr._pMaxVelo / (DUN_WIDTH / PLR_WALK_ANIMLEN / 2);
@@ -2038,7 +2033,6 @@ void PlrStartCharge(int pnum, POS32 dp, int spllvl)
 	plr._pVar3 = spllvl; // CHARGE_LEVEL
 	plr._pVar4 = aa;     // CHARGE_ANIM_ADD
 	// assert(dPlayer[(unsigned)plr._ppos.x / DUN_WIDTH][(unsigned)plr._ppos.y / DUN_WIDTH] == pnum + 1);
-	plr._pmode = PM_CHARGE;
 }
 
 static void PlrDoCharge(int pnum)
