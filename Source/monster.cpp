@@ -3758,7 +3758,8 @@ void MAI_Scav(int mnum)
 						if (mon->_mAI.aiInt > 2) {
 							if (!PosOkMonst(mnum, dmon->_mx, dmon->_my)) continue;
 							if (mon->_mAI.aiInt > 4) {
-								if (FindPath(PosOkMonst, mnum, mon->_mx, mon->_my, dmon->_mx, dmon->_my).prDist < 0)
+								dist = FindPath(PosOkMonst, mnum, mon->_mx, mon->_my, dmon->_mx, dmon->_my).prDist;
+								if (dist < 0)
 									continue;
 							}
 						}
