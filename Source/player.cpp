@@ -2480,16 +2480,8 @@ static int MakePlrPath(int pnum, POS32 pos, bool endspace)
 
 	xx = (unsigned)pos.x / DUN_WIDTH;
 	yy = (unsigned)pos.y / DUN_WIDTH;
-	pr.prDist = -1;
-	if (!endspace || PosOkPlayer(pnum, xx, yy))
-		pr = FindPath(PosOkPlayer, pnum, plr._px, plr._py, xx, yy);
-	if (pr.prDist < 0) {
-		return pr.prDist;
-	}
-	if (pr.prDist == 0 || (pr.prDist <= 3 && !endspace)) {
-		pr.prDir = DIR_NONE;
-	}
-	return pr.prDir;
+	pr = FindPath(PosOkPlayer, pnum, plr._px, plr._py, xx, yy, endspace);
+	return pr.prDist < 0 ? pr.prDist : pr.prDir;
 }
 
 static void CheckNewPath(int pnum)

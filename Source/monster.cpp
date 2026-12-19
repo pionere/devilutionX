@@ -3014,7 +3014,7 @@ static bool MonDestWalk(int mnum, const MonEnemyStruct &nmInfo)
 		Check = (mon->_mFlags & MFLAG_CAN_OPEN_DOOR) != 0 ? PosOkMonst3 : PosOkMonst;
 		if (mon->_mFlags & MFLAG_CAN_OPEN_DOOR)
 			MonstCheckDoors(mon->_mpos);
-		pr = FindPath(Check, mnum, mon->_mx, mon->_my, mon->_mlastx, mon->_mlasty);
+		pr = FindPath(Check, mnum, mon->_mx, mon->_my, mon->_mlastx, mon->_mlasty, !MON_HAS_ENEMY);
 		if (pr.prDist > 0) { // found path to the enemy -> go
 			md = pr.prDir;
 		} else if (pr.prDist != 0) { // could not find path to the enemy -> just go in its generic direction
@@ -3758,7 +3758,7 @@ void MAI_Scav(int mnum)
 						if (mon->_mAI.aiInt > 2) {
 							if (!PosOkMonst(mnum, dmon->_mx, dmon->_my)) continue;
 							if (mon->_mAI.aiInt > 4) {
-								dist = FindPath(PosOkMonst, mnum, mon->_mx, mon->_my, dmon->_mx, dmon->_my).prDist;
+								dist = FindPath(PosOkMonst, mnum, mon->_mx, mon->_my, dmon->_mx, dmon->_my, true).prDist;
 								if (dist < 0)
 									continue;
 							}
@@ -3991,7 +3991,7 @@ void MAI_Follow(int mnum)
 	static_assert(MAX_MINIONS == MAX_PLRS, "MAI_Follow requires that owner of a monster has the same id as the monster itself.");
 	if (mon->_mgoal == MGOAL_NORMAL) {
 		// go to the player
-		PathResult pr = FindPath(Check, mnum, mon->_mx, mon->_my, plx(mnum)._px, plx(mnum)._py);
+		PathResult pr = FindPath(Check, mnum, mon->_mx, mon->_my, plx(mnum)._px, plx(mnum)._py, false);
 		if (pr.prDist > 3) {
 			md = pr.prDir;
 			MonCallWalk(mnum, md);

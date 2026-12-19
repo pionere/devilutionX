@@ -181,7 +181,7 @@ static PATHNODE* PathPopNode()
  * check that each step is a valid position. Store the step direction in path.
  * @return the length of the path or -1 if there is none and the direction to go
  */
-PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx, int dy)
+PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx, int dy, bool endspace)
 {
 	PATHNODE* currNode;
 	int i, pathDir;
@@ -192,8 +192,11 @@ PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, 
 	gnDy = dy;
 	i = PathRemainingCost(dx, dy);
 	// handle simple case
-	if (i == 0) {
-		return { 0, 0}; // target and the destination is the same
+	if (i == 0 || (!endspace && i <= 3)) {
+		return { 0, DIR_NONE }; // target and the destination is the same
+	}
+	if (endspace && !(PosOk(PosOkArg, dx, dy ))) {
+		return { -1, 0 }; // target is not reachable
 	}
 	currNode = &path_nodes[0];
 	currNode->nx = dx;
