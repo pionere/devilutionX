@@ -1385,7 +1385,7 @@ static void SyncMonAnim(int mnum)
 	mon->_mAnimData = anim->maAnimData[mon->_mdir];
 }
 
-static void NewMonsterAnim(int mnum, int mode, int anim, int md)
+static void NewMonsterAnim(int mnum, int mode, int md)
 {
 	MonsterStruct* mon = &monsters[mnum];
 	// assert(mode != MM_STONE);
@@ -1603,7 +1603,7 @@ static void StartStand(int mnum)
 	mon->_mVar2 = 0;           // STAND_TICK : the time spent on standing
 	mon->_mVar4 = mon->_mAnimFrame; // WALK_LAST_FRAME
 	mon->_mVar5 = mon->_mAnimCnt;   // WALK_LAST_CNT
-	NewMonsterAnim(mnum, MM_STAND, MA_STAND, mon->_mdir);
+	NewMonsterAnim(mnum, MM_STAND, mon->_mdir);
 	// MonFindEnemy(mnum);
 }
 
@@ -1624,7 +1624,7 @@ static void StartStand(int mnum)
 static void MonStartSpStand(int mnum, int md)
 {
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MM_SPSTAND, MA_SPECIAL, md);
+	NewMonsterAnim(mnum, MM_SPSTAND, md);
 }
 
 static void MonStartAttack(int mnum, const MonEnemyStruct &nmInfo)
@@ -1633,7 +1633,7 @@ static void MonStartAttack(int mnum, const MonEnemyStruct &nmInfo)
 	MonsterStruct* mon;
 
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MM_ATTACK, MA_ATTACK, md);
+	NewMonsterAnim(mnum, MM_ATTACK, md);
 	mon = &monsters[mnum];
 	mon->_mVar4 = nmInfo._mePos.x; // ATTACK_TARGET_X
 	mon->_mVar5 = nmInfo._mePos.y; // ATTACK_TARGET_Y
@@ -1645,7 +1645,7 @@ static void MonStartRAttack(int mnum, int mitype, const MonEnemyStruct &nmInfo)
 	MonsterStruct* mon;
 
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MM_RATTACK, MA_ATTACK, md);
+	NewMonsterAnim(mnum, MM_RATTACK, md);
 	mon = &monsters[mnum];
 	mon->_mVar1 = mitype; // RATTACK_SKILL
 	mon->_mVar4 = nmInfo._mePos.x; // RATTACK_TARGET_X
@@ -1663,7 +1663,7 @@ static void MonStartRSpAttack(int mnum, int mitype, const MonEnemyStruct &nmInfo
 	MonsterStruct* mon;
 
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MM_RSPATTACK, MA_SPECIAL, md);
+	NewMonsterAnim(mnum, MM_RSPATTACK, md);
 	mon = &monsters[mnum];
 	mon->_mVar1 = mitype; // RSPATTACK_SKILL
 	mon->_mVar4 = nmInfo._mePos.x; // RSPATTACK_TARGET_X
@@ -1683,7 +1683,7 @@ static void MonStartSpAttack(int mnum, const MonEnemyStruct &nmInfo)
 	MonsterStruct* mon = &monsters[mnum];
 
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MM_SPATTACK, MA_SPECIAL, mon->_mdir);
+	NewMonsterAnim(mnum, MM_SPATTACK, mon->_mdir);
 	mon->_mVar4 = nmInfo._mePos.x; // RATTACK_TARGET_X
 	mon->_mVar5 = nmInfo._mePos.y; // RATTACK_TARGET_Y
 }
@@ -1697,7 +1697,7 @@ static void MonStartFadein(int mnum, bool backwards)
 	MonsterStruct* mon = &monsters[mnum];
 
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MM_FADEIN, MA_SPECIAL, mon->_mdir);
+	NewMonsterAnim(mnum, MM_FADEIN, mon->_mdir);
 	mon->_mFlags &= ~MFLAG_HIDDEN;
 	if (backwards) {
 		mon->_mFlags |= MFLAG_REV_ANIMATION;
@@ -1713,7 +1713,7 @@ static void MonStartFadeout(int mnum, bool backwards)
 	MonsterStruct* mon = &monsters[mnum];
 
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MM_FADEOUT, MA_SPECIAL, mon->_mdir);
+	NewMonsterAnim(mnum, MM_FADEOUT, mon->_mdir);
 	if (backwards) {
 		mon->_mFlags |= MFLAG_REV_ANIMATION;
 		mon->_mAnimFrame = mon->_mAnimLen;
@@ -1728,7 +1728,7 @@ static void MonStartHeal(int mnum)
 	MonsterStruct* mon = &monsters[mnum];
 
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MM_HEAL, MA_SPECIAL, mon->_mdir);
+	NewMonsterAnim(mnum, MM_HEAL, mon->_mdir);
 	mon->_mAnimFrame = mon->_mAnimLen;
 	mon->_mFlags |= MFLAG_REV_ANIMATION;
 	static_assert((SQUELCH_MAX - SQUELCH_LOW) >= 16 * 8, "MonStartHeal might relax while healing.");
@@ -1741,7 +1741,7 @@ static void MonStartGetHit(int mnum, int dir)
 {
 	// assert(mon->_mmode != MM_DEATH && mon->_mmode != MM_STONE && mon->_mType != MT_GOLEM);
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MM_GOTHIT, MA_GOTHIT, dir);
+	NewMonsterAnim(mnum, MM_GOTHIT, dir);
 }
 
 static void MonStartDelay(int mnum, int len)
@@ -2087,7 +2087,7 @@ static void MonDiabloDeath(int mnum)
 		// if (mnum < MAX_MINIONS)
 			AddUnVision(mon->_mvid);
 		if (mon->_mmode != MM_STONE) {
-			NewMonsterAnim(i, MM_DEATH, MA_DEATH, mon->_mdir);
+			NewMonsterAnim(i, MM_DEATH, mon->_mdir);
 			dMonster[mon->_mx][mon->_my] = i + 1;
 		}
 	}
@@ -2186,7 +2186,7 @@ static void MonInitKill(int mnum, int mpnum, bool sendmsg)
 	if (mon->_mmode != MM_STONE) {
 		dMonster[mon->_mx][mon->_my] = mnum + 1;
 		// TODO: might want to turn towards the offending enemy. Might not, though...
-		NewMonsterAnim(mnum, MM_DEATH, MA_DEATH, mon->_mdir);
+		NewMonsterAnim(mnum, MM_DEATH, mon->_mdir);
 	}
 	mon->_msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
 	mon->_mhitpoints = 0;
@@ -2850,7 +2850,7 @@ static void MonWalkDir(int mnum, int md)
 		walkFrameCnt = mon->_mVar5; // WALK_LAST_CNT
 	}
 
-	NewMonsterAnim(mnum, MM_WALK, MA_WALK, md);
+	NewMonsterAnim(mnum, MM_WALK, md);
 
 	MonStartWalk(mnum, md);
 
@@ -3134,12 +3134,10 @@ void MAI_SkelSd(int mnum)
 static void MonStartCharge(int mnum, const MonEnemyStruct &nmInfo)
 {
 	MonsterStruct* mon = &monsters[mnum];
-	int dir, anim, chv;
+	int dir, chv;
 
 	dir = nmInfo._meLastDir;
-	anim = (mon->_mFileNum == MOFILE_RHINO) ? MA_SPECIAL :
-			(mon->_mFileNum == MOFILE_SNAKE) ? MA_ATTACK : MA_WALK;
-	NewMonsterAnim(mnum, MM_CHARGE, anim, dir);
+	NewMonsterAnim(mnum, MM_CHARGE, dir);
 
 	MonLeaveLeader(mnum);
 
