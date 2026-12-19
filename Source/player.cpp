@@ -460,10 +460,9 @@ void FreePlayerGFX(int pnum)
 
  * @param pnum Player Id
  * @param mode the player's mode
- * @param animIdx type of the animation to select (player_graphic_idx)
  * @param dir the direction of the player (direction)
 */
-static void NewPlrAnim(int pnum, int mode, unsigned animIdx, int dir)
+static void NewPlrAnim(int pnum, int mode, int dir)
 {
 	plr._pmode = mode;
 	plr._pdir = dir;
@@ -991,7 +990,7 @@ static void StartPlrKill(int pnum, int dmgtype)
 			LoadPlrGFX(pnum, PGF_DEATH);
 		}
 
-		NewPlrAnim(pnum, PM_DYING, PGX_DEATH, plr._pdir);
+		NewPlrAnim(pnum, PM_DYING, plr._pdir);
 
 		RemovePlrFromMap(pnum);
 		PlaySfxLoc(sgSFXSets[SFXS_PLR_71][plr._pClass], plr._ppos);
@@ -1040,7 +1039,7 @@ static void StartStand(int pnum)
 		LoadPlrGFX(pnum, PGF_STAND);
 	}
 
-	NewPlrAnim(pnum, PM_STAND, PGX_STAND, plr._pdir);
+	NewPlrAnim(pnum, PM_STAND, plr._pdir);
 }
 
 void PlrStartStand(int pnum)
@@ -1131,7 +1130,7 @@ static void PlrWalkDir(int pnum, int dir)
 		walkFrameCnt = plr._pAnimCnt;
 	}
 
-	NewPlrAnim(pnum, PM_WALK, PGX_WALK, dir);
+	NewPlrAnim(pnum, PM_WALK, dir);
 
 	PlrStartWalk(pnum, dir);
 
@@ -1197,7 +1196,7 @@ static void StartAttack(int pnum)
 	if (!(plr._pGFXLoad & PGF_ATTACK)) {
 		LoadPlrGFX(pnum, PGF_ATTACK);
 	}
-	NewPlrAnim(pnum, PM_ATTACK, PGX_ATTACK, dir);
+	NewPlrAnim(pnum, PM_ATTACK, dir);
 
 	AssertFixPlayerLocation(pnum);
 	// return true;
@@ -1242,7 +1241,7 @@ static void StartRangeAttack(int pnum)
 	if (!(plr._pGFXLoad & PGF_ATTACK)) {
 		LoadPlrGFX(pnum, PGF_ATTACK);
 	}
-	NewPlrAnim(pnum, PM_RATTACK, PGX_ATTACK, dir);
+	NewPlrAnim(pnum, PM_RATTACK, dir);
 
 	AssertFixPlayerLocation(pnum);
 }
@@ -1262,7 +1261,7 @@ static void StartBlock(int pnum, int dir)
 	if (!(plr._pGFXLoad & PGF_BLOCK)) {
 		LoadPlrGFX(pnum, PGF_BLOCK);
 	}
-	NewPlrAnim(pnum, PM_BLOCK, PGX_BLOCK, dir);
+	NewPlrAnim(pnum, PM_BLOCK, dir);
 
 	AssertFixPlayerLocation(pnum);
 }
@@ -1317,7 +1316,7 @@ static void StartSpell(int pnum)
 	if (!(plr._pGFXLoad & gfx)) {
 		LoadPlrGFX(pnum, gfx);
 	}
-	NewPlrAnim(pnum, PM_SPELL, animIdx, plr._pdir);
+	NewPlrAnim(pnum, PM_SPELL, plr._pdir);
 
 	PlaySfxLoc(sd->sSFX, plr._ppos);
 
@@ -1377,7 +1376,7 @@ static void PlrStartGetHit(int pnum, int dir)
 	if (!(plr._pGFXLoad & PGF_GOTHIT)) {
 		LoadPlrGFX(pnum, PGF_GOTHIT);
 	}
-	NewPlrAnim(pnum, PM_GOTHIT, PGX_GOTHIT, dir);
+	NewPlrAnim(pnum, PM_GOTHIT, dir);
 
 	plr._pVar8 = 0; // GOTHIT_TICK
 	RemovePlrFromMap(pnum);
@@ -2013,7 +2012,7 @@ void PlrStartCharge(int pnum, POS32 dp, int spllvl)
 	int dir, chv, aa;
 	// assert((unsigned)pnum < MAX_PLRS);
 	dir = GetDirection(plr._ppos, dp);
-	NewPlrAnim(pnum, PM_CHARGE, PA_WALK, dir);
+	NewPlrAnim(pnum, PM_CHARGE, dir);
 
 	chv = 2 * plr._pMaxVelo;
 	aa = plr._pMaxVelo / (DUN_WIDTH / PLR_WALK_ANIMLEN / 2);
