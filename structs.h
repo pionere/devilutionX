@@ -2479,6 +2479,11 @@ typedef struct _uigamedata {
 // path
 //////////////////////////////////////////////////
 
+typedef struct PathResult {
+	int prDist;
+	int prDir;
+} PathResult;
+
 typedef struct PATHNODE {
 	int nPathCost;
 	int nWalkCost;

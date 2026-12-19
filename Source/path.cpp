@@ -179,12 +179,12 @@ static PATHNODE* PathPopNode()
 /**
  * find the shortest path from (sx,sy) to (dx,dy), using PosOk(PosOkArg,x,y) to
  * check that each step is a valid position. Store the step direction in path.
- * @return the length of the path or -1 if there is none
+ * @return the length of the path or -1 if there is none and the direction to go
  */
-int FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx, int dy, int8_t* path)
+PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx, int dy)
 {
 	PATHNODE* currNode;
-	int i;
+	int i, pathDir;
 
 	gnSx = sx;
 	gnSy = sy;
@@ -193,7 +193,7 @@ int FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx,
 	i = PathRemainingCost(dx, dy);
 	// handle simple case
 	if (i == 0) {
-		return 0; // target and the destination is the same
+		return { 0, 0}; // target and the destination is the same
 	}
 	currNode = &path_nodes[0];
 	currNode->nx = dx;
@@ -214,7 +214,7 @@ int FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx,
 		if (currNode->nPathCost == currNode->nWalkCost) {
 			// reached the end, success!
 			// assert(currNode->nx == sx && currNode->ny == sy);
-			*path = OPPOSITE(pdir2dir[dPathWay[currNode->nx][currNode->ny].pwDir]);
+			pathDir = OPPOSITE(pdir2dir[dPathWay[currNode->nx][currNode->ny].pwDir]);
 			i = currNode->nWalkCost;
 			break;
 		}
@@ -225,7 +225,7 @@ int FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx,
 	pathFrontNodes = NULL;
 	gnLastNodeIdx = 0;
 
-	return i;
+	return { i, pathDir };
 }
 
 /**

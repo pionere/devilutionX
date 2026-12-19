@@ -3005,7 +3005,7 @@ static bool MonCallWalk(int mnum, int md)
 static bool MonDestWalk(int mnum, const MonEnemyStruct &nmInfo)
 {
 	MonsterStruct* mon;
-	int8_t walkdir;
+	PathResult pr;
 	bool (*Check)(int, int, int);
 	int md;
 
@@ -3014,10 +3014,10 @@ static bool MonDestWalk(int mnum, const MonEnemyStruct &nmInfo)
 		Check = (mon->_mFlags & MFLAG_CAN_OPEN_DOOR) != 0 ? PosOkMonst3 : PosOkMonst;
 		if (mon->_mFlags & MFLAG_CAN_OPEN_DOOR)
 			MonstCheckDoors(mon->_mpos);
-		md = FindPath(Check, mnum, mon->_mx, mon->_my, mon->_mlastx, mon->_mlasty, &walkdir);
-		if (md > 0) { // found path to the enemy -> go
-			md = walkdir;
-		} else if (md != 0) { // could not find path to the enemy -> just go in its generic direction
+		pr = FindPath(Check, mnum, mon->_mx, mon->_my, mon->_mlastx, mon->_mlasty);
+		if (pr.prDist > 0) { // found path to the enemy -> go
+			md = pr.prDir;
+		} else if (pr.prDist != 0) { // could not find path to the enemy -> just go in its generic direction
 			md = nmInfo._meLastDir;
 		} else { // enemy disappeared -> walk around randomly
 			md = random_(145, NUM_DIRS);
@@ -3758,8 +3758,7 @@ void MAI_Scav(int mnum)
 						if (mon->_mAI.aiInt > 2) {
 							if (!PosOkMonst(mnum, dmon->_mx, dmon->_my)) continue;
 							if (mon->_mAI.aiInt > 4) {
-								int8_t walkdir;
-								if (FindPath(PosOkMonst, mnum, mon->_mx, mon->_my, dmon->_mx, dmon->_my, &walkdir) < 0)
+								if (FindPath(PosOkMonst, mnum, mon->_mx, mon->_my, dmon->_mx, dmon->_my).prDist < 0)
 									continue;
 							}
 						}
@@ -3991,9 +3990,9 @@ void MAI_Follow(int mnum)
 	static_assert(MAX_MINIONS == MAX_PLRS, "MAI_Follow requires that owner of a monster has the same id as the monster itself.");
 	if (mon->_mgoal == MGOAL_NORMAL) {
 		// go to the player
-		int8_t walkdir;
-		if (FindPath(Check, mnum, mon->_mx, mon->_my, plx(mnum)._px, plx(mnum)._py, &walkdir) > 3) {
-			md = walkdir;
+		PathResult pr = FindPath(Check, mnum, mon->_mx, mon->_my, plx(mnum)._px, plx(mnum)._py);
+		if (pr.prDist > 3) {
+			md = pr.prDir;
 			MonCallWalk(mnum, md);
 			return;
 		}

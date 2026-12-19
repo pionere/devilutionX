@@ -2476,20 +2476,20 @@ static void PlrDoDeath(int pnum)
 static int MakePlrPath(int pnum, POS32 pos, bool endspace)
 {
 	int xx, yy;
-	int md = -1;
-	int8_t walkdir;
+	PathResult pr;
 
 	xx = (unsigned)pos.x / DUN_WIDTH;
 	yy = (unsigned)pos.y / DUN_WIDTH;
+	pr.prDist = -1;
 	if (!endspace || PosOkPlayer(pnum, xx, yy))
-		md = FindPath(PosOkPlayer, pnum, plr._px, plr._py, xx, yy, &walkdir);
-	if (md < 0) {
-		return md;
+		pr = FindPath(PosOkPlayer, pnum, plr._px, plr._py, xx, yy);
+	if (pr.prDist < 0) {
+		return pr.prDist;
 	}
-	if (md == 0 || (md <= 3 && !endspace)) {
-		walkdir = DIR_NONE;
+	if (pr.prDist == 0 || (pr.prDist <= 3 && !endspace)) {
+		pr.prDir = DIR_NONE;
 	}
-	return walkdir;
+	return pr.prDir;
 }
 
 static void CheckNewPath(int pnum)
