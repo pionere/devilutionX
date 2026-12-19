@@ -58,6 +58,7 @@
 #include "drlg_l3.h"
 #include "drlg_l4.h"
 //#include "dthread.h"
+#include "dungeon.h"
 #include "encrypt.h"
 #include "error.h"
 #include "gamemenu.h"

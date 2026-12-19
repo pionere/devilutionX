@@ -501,6 +501,7 @@ set(devilutionx_SRCS
   Source/drlg_l3.cpp
   Source/drlg_l4.cpp
   #Source/dthread.cpp
+  Source/dungeon.cpp
   Source/dx.cpp
   Source/encrypt.cpp
   Source/error.cpp

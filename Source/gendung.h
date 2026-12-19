@@ -40,9 +40,6 @@ extern BYTE dPreLight[MAXDUNX][MAXDUNY];
 extern BYTE dLight[MAXDUNX][MAXDUNY];
 extern uint16_t dSubtileZOrder[MAXDUNX][MAXDUNY];
 extern BYTE dFlags[MAXDUNX][MAXDUNY];
-extern BYTE dPlayer[MAXDUNX][MAXDUNY];
-extern int dMonster[MAXDUNX][MAXDUNY];
-extern int8_t dObject[MAXDUNX][MAXDUNY];
 
 void InitLvlDungeon();
 void FreeSetPieces();
