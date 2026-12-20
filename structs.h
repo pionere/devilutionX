@@ -1240,13 +1240,13 @@ typedef struct LSavePlayerStruct {
 	LE_INT32 vpdx;     // Precise dungeon X-position of the player
 	LE_INT32 vpdy;     // Precise dungeon Y-position of the player
 	LE_INT32 vpdir;    // Direction faced by player (direction enum)
-	INT vpAnimDataAlign;
-	INT vpAnimFrameLenAlign; // Tick length of each frame in the current animation
+	int32_t vpAnimDataAlign;
+	int32_t vpAnimFrameLenAlign; // Tick length of each frame in the current animation
 	LE_INT32 vpAnimCnt;   // Increases by one each game tick, counting how close we are to vpAnimFrameLen
 	uint32_t vpAnimLenAlign;   // Number of frames in current animation
 	LE_UINT32 vpAnimFrame; // Current frame of animation.
-	INT vpAnimWidthAlign;
-	INT vpAnimXOffsetAlign;
+	int32_t vpAnimWidthAlign;
+	int32_t vpAnimXOffsetAlign;
 	LE_UINT32 vplid; // light id of the player
 	LE_UINT32 vpvid; // vision id of the player
 	PlrSkillStruct vpMainSkill; // the selected attack/movement skill for the primary action
@@ -1305,10 +1305,10 @@ typedef struct LSaveMonsterStruct {
 	LE_INT32 vmdir;    // Direction faced by monster (direction enum)
 	LE_INT32 vmenemy;  // The current target of the monster. An index in to either the plr or monster array depending on _mFlags (MFLAG_TARGETS_MONSTER)
 	LE_UINT32 vmFlags; // _monster_flag
-	INT vmAnimDataAlign;
-	INT vmAnimFrameLenAlign; // Tick length of each frame in the current animation
+	int32_t vmAnimDataAlign;
+	int32_t vmAnimFrameLenAlign; // Tick length of each frame in the current animation
 	LE_INT32 vmAnimCnt;   // Increases by one each game tick, counting how close we are to vmAnimFrameLen
-	INT vmAnimLenAlign;   // Number of frames in current animation
+	int32_t vmAnimLenAlign;   // Number of frames in current animation
 	LE_INT32 vmAnimFrame; // Current frame of animation.
 	LE_INT32 vmVar1;
 	LE_INT32 vmVar2;
@@ -1336,7 +1336,7 @@ typedef struct LSaveMonsterStruct {
 	LE_UINT16 vmFileNum; // _monster_gfx_id
 	BYTE vmLevel;
 	BYTE vmSelFlag;
-	INT vmNameAlign;
+	int32_t vmNameAlign;
 	BYTE vmAI_aiType;      // MonsterAI.aiType
 	BYTE vmAI_aiInt;       // MonsterAI.aiInt
 	BYTE vmAI_aiParam1;    // MonsterAI.aiParam1
@@ -1371,10 +1371,10 @@ typedef struct LSaveMissileStruct {
 	BOOLEAN vmiAnimFlagAlign;
 	BOOLEAN vmiLightFlagAlign; // use light-transformation when drawing
 	BOOLEAN vmiPreFlagAlign; // should be drawn in the pre-phase
-	INT vmiAnimDataAlign;
-	INT vmiAnimFrameLenAlign; // Tick length of each frame in the current animation
-	INT vmiAnimLenAlign;   // Number of frames in current animation
-	INT vmiAnimWidthAlign;
+	int32_t vmiAnimDataAlign;
+	int32_t vmiAnimFrameLenAlign; // Tick length of each frame in the current animation
+	int32_t vmiAnimLenAlign;   // Number of frames in current animation
+	int32_t vmiAnimWidthAlign;
 	LE_INT32 vmiAnimCnt; // Increases by one each game tick, counting how close we are to vmiAnimFrameLen
 	LE_INT32 vmiAnimAdd;
 	LE_INT32 vmiAnimFrame; // Current frame of animation.
@@ -1415,12 +1415,12 @@ typedef struct LSaveObjectStruct {
 	BYTE voProc;
 	BYTE voModeFlags;
 	INT voGfxFrame;       // the base frame of graphics
-	INT voAnimDataAlign;
+	int32_t voAnimDataAlign;
 	LE_INT32 voAnimFrameLen; // Tick length of each frame in the current animation
 	LE_INT32 voAnimCnt;   // Increases by one each game tick, counting how close we are to voAnimFrameLen
 	LE_INT32 voAnimLen;   // Number of frames in current animation
 	LE_INT32 voAnimFrame; // Current frame of animation.
-	INT voAnimWidthAlign;
+	int32_t voAnimWidthAlign;
 	BOOLEAN voSolidFlag;
 	BYTE voBreak; // object_break_mode
 	BYTE voTrapChance;
@@ -1467,7 +1467,7 @@ typedef struct LSavePortalStruct {
 	LE_INT32 vrlevel;
 	LE_INT32 vrx;
 	LE_INT32 vry;
-	LE_INT32 vrAlign0;
+	int32_t vrAlign0;
 } LSavePortalStruct;
 
 #pragma pack(pop)
