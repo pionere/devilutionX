@@ -4959,7 +4959,7 @@ void MonHinder(int mnum, int spllvl, unsigned tick)
 	effect = effect >= 6 ? 2 : (effect > 0 ? 3 : (effect >= -6 ? 4 : 0));
 	if (effect != 0 && ((unsigned)tick % (unsigned)effect) == 0) {
 		if (mon->_mmode != MM_CHARGE) {
-			mon->_mAnimCnt--;
+			// mon->_mAnimCnt--;
 			mon->_mVar4 = 0; // WALK_XVEL
 			mon->_mVar5 = 0; // WALK_YVEL
 		} else {
