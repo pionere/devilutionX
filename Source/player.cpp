@@ -2232,9 +2232,11 @@ static void PlrDoRangeAttack(int pnum)
 			const POS32 dp = { dx + xoff, dy + yoff };
 			AddMissile(plr._ppos, dp, plr._pdir,
 				spelldata[plr._pVar5].sMissile, MST_PLAYER, pnum, plr._pVar6); // RATTACK_SKILL, RATTACK_SKILL_LEVEL
+			// assert(plr._pmode == PM_RATTACK);
 		}
 
 		WeaponDur(pnum, 40);
+		// assert(plr._pmode == PM_RATTACK);
 	}
 	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/) {
 		if (plr._pAnimFrame > plr._pAFNum
@@ -2390,6 +2392,10 @@ static void PlrDoSpell(int pnum)
 		const POS32 dp = { plr._pVar1, plr._pVar2 }; // SPELL_TARGET_X, SPELL_TARGET_Y
 		AddMissile(plr._ppos, dp, plr._pdir,
 			spelldata[plr._pVar5].sMissile, MST_PLAYER, pnum, plr._pVar6); // SPELL_NUM, SPELL_LEVEL
+		// return early if the player is teleported or triggered a (charge) animation
+		if (plr._pmode != PM_SPELL) {
+			return;
+		}
 	}
 	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/) {
 		if (plr._pAnimFrame > plr._pSFNum
