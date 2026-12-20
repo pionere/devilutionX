@@ -1392,7 +1392,7 @@ static void NewMonsterAnim(int mnum, int mode, int md)
 	mon->_mmode = mode;
 	mon->_mdir = md;
 	// assert(gbGameLogicMnum <= mnum || anim == MA_STAND);
-	mon->_mAnimCnt = gbGameLogicProgress < GLP_MONSTERS_DONE ? -1 : 0;
+	mon->_mAnimCnt = (gbGameLogicProgress >= GLP_STARTED && gbGameLogicProgress < GLP_MONSTERS_DONE) ? -1 : 0;
 	mon->_mAnimFrame = 1;
 	mon->_mFlags &= ~(MFLAG_REV_ANIMATION | MFLAG_LOCK_ANIMATION);
 	SyncMonAnim(mnum);

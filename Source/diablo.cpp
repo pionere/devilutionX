@@ -1352,6 +1352,7 @@ void game_logic()
 {
 	multi_rnd_seeds();
 	// assert(gbGameLogicProgress == GLP_NONE);
+	gbGameLogicProgress = GLP_STARTED;
 	ProcessPlayers();
 	gbGameLogicProgress = GLP_PLAYERS_DONE;
 	ProcessMonsters();

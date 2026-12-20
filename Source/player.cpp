@@ -467,7 +467,7 @@ static void NewPlrAnim(int pnum, int mode, int dir)
 	plr._pmode = mode;
 	plr._pdir = dir;
 	plr._pAnimFrame = 1;
-	plr._pAnimCnt = (gbGameLogicProgress < GLP_PLAYERS_DONE && gbGameLogicPnum <= pnum) ? -1 : 0;
+	plr._pAnimCnt = (gbGameLogicProgress >= GLP_STARTED && gbGameLogicProgress < GLP_PLAYERS_DONE && gbGameLogicPnum <= pnum) ? -1 : 0;
 
 	SyncPlrAnim(pnum);
 }

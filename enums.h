@@ -5070,6 +5070,7 @@ typedef enum mpq_files {
 
 typedef enum game_logic_progress {
 	GLP_NONE,
+	GLP_STARTED,
 	GLP_PLAYERS_DONE,
 	GLP_MONSTERS_DONE,
 	//GLP_TOWNERS_DONE,
