@@ -177,14 +177,19 @@ static PATHNODE* PathPopNode()
 }
 
 /**
- * find the shortest path from (sx,sy) to (dx,dy), using PosOk(PosOkArg,x,y) to
+ * find the shortest path from (sp) to (dp), using PosOk(PosOkArg,x,y) to
  * check that each step is a valid position. Store the step direction in path.
  * @return the length of the path or -1 if there is none and the direction to go
  */
-PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx, int dy, bool endspace)
+PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, POS32 sp, POS32 dp, bool endspace)
 {
 	PATHNODE* currNode;
-	int i, pathDir;
+	int sx, sy, dx, dy, i, pathDir;
+
+	sx = (unsigned)sp.x / DUN_WIDTH;
+	sy = (unsigned)sp.y / DUN_WIDTH;
+	dx = (unsigned)dp.x / DUN_WIDTH;
+	dy = (unsigned)dp.y / DUN_WIDTH;
 
 	gnSx = sx;
 	gnSy = sy;

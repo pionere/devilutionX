@@ -12,7 +12,7 @@ DEVILUTION_BEGIN_NAMESPACE
 extern "C" {
 #endif
 
-PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx, int dy, bool endspace);
+PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, POS32 sp, POS32 dp, bool endspace);
 bool PathWalkable(int sx, int sy, int pdir);
 
 /* rdata */

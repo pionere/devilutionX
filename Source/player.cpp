@@ -2465,12 +2465,9 @@ static void PlrDoDeath(int pnum)
 
 static int MakePlrPath(int pnum, POS32 pos, bool endspace)
 {
-	int xx, yy;
 	PathResult pr;
 
-	xx = (unsigned)pos.x / DUN_WIDTH;
-	yy = (unsigned)pos.y / DUN_WIDTH;
-	pr = FindPath(PosOkPlayer, pnum, plr._px, plr._py, xx, yy, endspace);
+	pr = FindPath(PosOkPlayer, pnum, plr._ppos, pos, endspace);
 	return pr.prDist < 0 ? pr.prDist : pr.prDir;
 }
 
