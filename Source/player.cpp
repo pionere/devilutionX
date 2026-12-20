@@ -996,7 +996,7 @@ static void StartPlrKill(int pnum, int dmgtype)
 		PlaySfxLoc(sgSFXSets[SFXS_PLR_71][plr._pClass], plr._ppos);
 		PlrPlace(pnum);
 
-		plr._pVar7 = pnum == mypnum ? 32 : 0; // DEATH_DELAY
+		plr._pVar7 = 32; // DEATH_DELAY
 	}
 	CalcPlrInv(pnum, false);
 	//PlrSetHp(pnum, 0);
