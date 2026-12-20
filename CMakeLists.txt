@@ -1476,7 +1476,7 @@ if(NINTENDO_3DS)
 endif()
 
 if(NXDK)
-  target_link_libraries(${BIN_TARGET} PRIVATE "${NXDK_DIR}/lib/libnxdk_automount_d.lib")
+  target_link_libraries(${BIN_TARGET} PRIVATE "${NXDK_DIR}/lib/nxdk_automount_d.lib")
   target_link_options(${BIN_TARGET} PRIVATE "-include:_automount_d_drive")
 
   set(NXDK_PKG_DIR "${CMAKE_BINARY_DIR}/pkg")
@@ -1489,7 +1489,7 @@ if(NXDK)
   )
   add_custom_target(nxdk_xbe ALL DEPENDS "${_xbe_path}")
   if(DEVIL_PATCHER)
-    target_link_libraries(${DEVIL_PATCHER} PRIVATE "${NXDK_DIR}/lib/libnxdk_automount_d.lib")
+    target_link_libraries(${DEVIL_PATCHER} PRIVATE "${NXDK_DIR}/lib/nxdk_automount_d.lib")
     target_link_options(${DEVIL_PATCHER} PRIVATE "-include:_automount_d_drive")
 
     set(patcher_xbe_path "${NXDK_PKG_DIR}/patcher.xbe")
