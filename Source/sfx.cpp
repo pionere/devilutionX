@@ -17,6 +17,11 @@ static int sgpStreamSFX = SFX_NONE;
 /** Audio data of the sound effects. */
 static SoundSample sgSndSamples[NUM_SFXS] = { };
 
+/** Audio data of the sound effects for monsters. */
+static SoundSample sgMonSndSamples[MAX_LVLMTYPES][NUM_MON_SFX][2];
+static int monSndActive[MAX_LVLMTYPES];
+static int numMonSndSamples;
+
 /** Maps from monster sfx to monster sound letter. */
 static const char MonstSndChar[NUM_MON_SFX] = { 'a', 'h', 'd', 's' };
 
@@ -78,72 +83,71 @@ void InitMonsterSFX(int midx)
 	cmon = &mapMonTypes[midx];
 	mdata = &monsterdata[cmon->cmType];
 	mfdata = &monfiledata[mdata->moFileNum];
+	for (i = 0; i < midx; i++) {
+		if (monsterdata[mapMonTypes[i].cmType].moFileNum == mdata->moFileNum) {
+			monSndActive[midx] = monSndActive[i];
+			return;
+		}
+	}
+	monSndActive[midx] = numMonSndSamples;
+	SoundSample (&cmSnds)[NUM_MON_SFX][2] = sgMonSndSamples[numMonSndSamples];
+	numMonSndSamples++;
+
 	static_assert((int)MS_SPECIAL + 1 == NUM_MON_SFX, "InitMonsterSND requires MS_SPECIAL at the end of the enum.");
 	n = mfdata->moSndSpecial ? NUM_MON_SFX : MS_SPECIAL;
 	for (i = 0; i < n; i++) {
-		for (j = 0; j < lengthof(cmon->cmSnds[i]); j++) {
+		for (j = 0; j < lengthof(sgMonSndSamples[i][j]); j++) {
 			snprintf(name, sizeof(name), mfdata->moSndFile, MonstSndChar[i], j + 1);
-			assert(!cmon->cmSnds[i][j].IsLoaded());
-			sound_file_load(name, &cmon->cmSnds[i][j]);
-			assert(cmon->cmSnds[i][j].IsLoaded());
+			assert(!cmSnds[i][j].IsLoaded());
+			sound_file_load(name, &cmSnds[i][j]);
+			assert(cmSnds[i][j].IsLoaded());
 		}
 	}
 }
 
 void FreeMonsterSFX()
 {
-	MapMonData* cmon;
 	int i, j, k;
-
-	cmon = mapMonTypes;
-	for (i = 0; i < nummtypes; i++, cmon++) {
-		for (j = 0; j < NUM_MON_SFX; ++j) {
-			for (k = 0; k < lengthof(cmon->cmSnds[j]); ++k) {
+	for (i = 0; i < numMonSndSamples; i++) {
+		for (j = 0; j < lengthof(sgMonSndSamples[i]); ++j) {
+			for (k = 0; k < lengthof(sgMonSndSamples[i][j]); ++k) {
 				//if (cmon->cmSnds[j][k].IsLoaded())
-					cmon->cmSnds[j][k].Release();
+					sgMonSndSamples[i][j][k].Release();
 			}
 		}
 	}
+	numMonSndSamples = 0;
 }
 
-static bool calc_snd_position(int x, int y, int* plVolume, int* plPan)
+static INTPAIR calc_snd_position(POS32 pos)
 {
+	INTPAIR res;
 	int pan, volume;
 
-	x -= myplr._px;
-	y -= myplr._py;
+	pos.x -= myplr._ppos.x;
+	pos.y -= myplr._ppos.y;
 
-	pan = (x - y);
-	*plPan = pan;
-
-	if (abs(pan) > SFX_DIST_MAX)
-		return false;
-
-	volume = std::max(abs(x), abs(y));
-	if (volume >= SFX_DIST_MAX)
-		return false;
-
-	static_assert(((VOLUME_MAX - VOLUME_MIN) % SFX_DIST_MAX) == 0, "Volume calculation in calc_snd_position requires matching VOLUME_MIN/MAX and SFX_DIST_MAX values.");
-	static_assert(((((VOLUME_MAX - VOLUME_MIN) / SFX_DIST_MAX)) & ((VOLUME_MAX - VOLUME_MIN) / SFX_DIST_MAX - 1)) == 0, "Volume calculation in calc_snd_position is no longer optimal for performance.");
-	volume *= (VOLUME_MAX - VOLUME_MIN) / SFX_DIST_MAX;
-	*plVolume = VOLUME_MAX - volume;
-
-	return true;
+	pan = (pos.x - pos.y);
+	pan /= DUN_WIDTH;
+	res = { 0, pan };
+	if (abs(pan) <= SFX_DIST_MAX) {
+		volume = std::max(abs(pos.x), abs(pos.y));
+		if (volume < SFX_DIST_MAX * DUN_WIDTH) {
+			static_assert(((VOLUME_MAX - VOLUME_MIN) % SFX_DIST_MAX) == 0, "Volume calculation in calc_snd_position requires matching VOLUME_MIN/MAX and SFX_DIST_MAX values.");
+			static_assert(((((VOLUME_MAX - VOLUME_MIN) / SFX_DIST_MAX)) & ((VOLUME_MAX - VOLUME_MIN) / SFX_DIST_MAX - 1)) == 0, "Volume calculation in calc_snd_position is no longer optimal for performance.");
+			volume /= SFX_DIST_MAX * DUN_WIDTH / (VOLUME_MAX - VOLUME_MIN);
+			res.v0 = VOLUME_MAX - volume;
+		}
+	}
+	return res;
 }
 
-static void PlaySfx_priv(int nsfx, bool loc, int x, int y)
+static void PlaySfx_priv(int nsfx, int lVolume, int lPan)
 {
-	int lPan, lVolume;
 	const SFXData* pSFX;
 
 	if (!gbSoundOn || gbLvlLoad)
 		return;
-
-	lPan = 0;
-	lVolume = VOLUME_MAX;
-	if (loc && !calc_snd_position(x, y, &lVolume, &lPan)) {
-		return;
-	}
 
 	pSFX = &sfxdata[nsfx];
 	/* not necessary, since non-streamed sfx should be loaded at this time
@@ -167,15 +171,16 @@ static void PlaySfx_priv(int nsfx, bool loc, int x, int y)
 void PlayMonSfx(int mnum, int mode)
 {
 	MonsterStruct* mon;
-	int sndIdx, lVolume, lPan;
+	int sndIdx;
 	SoundSample* snd;
+	INTPAIR volumePan;
 
-	sndIdx = random_(164, lengthof(mapMonTypes[0].cmSnds[0]));
+	sndIdx = random_(164, lengthof(sgMonSndSamples[0][0]));
 	if (!gbSoundOn || gbLvlLoad)
 		return;
 
 	mon = &monsters[mnum];
-	snd = &mapMonTypes[mon->_mMTidx].cmSnds[mode][sndIdx];
+	snd = &sgMonSndSamples[monSndActive[mon->_mMTidx]][mode][sndIdx];
 	if (!snd->IsLoaded()) {
 		assert(mode == MS_SPECIAL);
 		assert(!monfiledata[monsterdata[mon->_mType].moFileNum].moSndSpecial);
@@ -185,15 +190,14 @@ void PlayMonSfx(int mnum, int mode)
 		return;
 	}
 
-	if (!calc_snd_position(mon->_mx, mon->_my, &lVolume, &lPan))
-		return;
-
-	sound_play(snd, lVolume, lPan);
+	volumePan = calc_snd_position(mon->_mpos);
+	if (volumePan.v0 != 0)
+		sound_play(snd, volumePan.v0, volumePan.v1);
 }
 
 void PlaySfx(int nsfx)
 {
-	PlaySfx_priv(nsfx, false, 0, 0);
+	PlaySfx_priv(nsfx, VOLUME_MAX, 0);
 }
 
 void PlaySfxN(int nsfx, int rndCnt)
@@ -203,17 +207,20 @@ void PlaySfxN(int nsfx, int rndCnt)
 	PlaySfx(nsfx);
 }
 
-void PlaySfxLoc(int nsfx, int x, int y)
+void PlaySfxLoc(int nsfx, POS32 pos)
 {
-	PlaySfx_priv(nsfx, true, x, y);
+	INTPAIR volumePan = calc_snd_position(pos);
+
+	if (volumePan.v0 != 0)
+		PlaySfx_priv(nsfx, volumePan.v0, volumePan.v1);
 }
 
-void PlaySfxLocN(int nsfx, int x, int y, int rndCnt)
+void PlaySfxLocN(int nsfx, POS32 pos, int rndCnt)
 {
 	if (rndCnt > 1)
 		nsfx += random_low(165, rndCnt);
 
-	PlaySfxLoc(nsfx, x, y);
+	PlaySfxLoc(nsfx, pos);
 }
 
 void PlayWalkSfx(int pnum)
@@ -222,7 +229,7 @@ void PlayWalkSfx(int pnum)
 
 	sgSndSamples[nsfx].lastTc = 0;
 
-	PlaySfxLoc(nsfx, plr._px, plr._py);
+	PlaySfxLoc(nsfx, plr._ppos);
 }
 
 static void priv_sound_free(BYTE bLoadMask)
@@ -256,11 +263,7 @@ static void priv_sound_init(BYTE bLoadMask)
 
 void InitGameSFX()
 {
-#ifdef HELLFIRE
-	BYTE mask = sfx_MISC | sfx_HELLFIRE;
-#else
 	BYTE mask = sfx_MISC;
-#endif
 	if (IsLocalGame) {
 		mask |= sgSFXSets[SFXS_MASK][myplr._pClass];
 	} else {

@@ -588,7 +588,6 @@ static void delta_monster_summon(const TCmdMonstSummon* pCmd)
 	mon->dmSIdx = pCmd->mnSIdx + 1;
 	mon->dmCmd = DCMD_MON_ACTIVE;
 	mon->dmWhoHit = 0;
-	mon->dmactive = static_cast<uint32_t>(0);
 	mon->dmleaderflag = MLEADER_NONE;
 	mon->dmhitpoints = pCmd->mnMaxHp;
 }
@@ -679,7 +678,6 @@ static void delta_sync_monster(const TSyncHeader* pHdr)
 			pD->dmy = pSync->nmy;
 			pD->dmdir = pSync->nmdir;
 			pD->dmleaderflag = pSync->nmleaderflag;
-			pD->dmactive = pSync->nmactive;
 			pD->dmhitpoints = pSync->nmhitpoints;
 		}
 		pbBuf += sizeof(TSyncMonster);
@@ -709,7 +707,6 @@ static void delta_awake_golem(const TCmdGolem* pG, int mnum)
 	pD->dmCmd = DCMD_MON_ACTIVE;
 	pD->dmx = pG->goX;
 	pD->dmy = pG->goY;
-	pD->dmactive = static_cast<uint32_t>(SQUELCH_MAX);
 	// pD->dmdir = DIR_S; -- should not matter
 	static_assert(MLEADER_NONE == 0, "delta_awake_golem expects _mleaderflag to be set by zerofill.");
 	// pD->dmleaderflag = MLEADER_NONE;
@@ -818,7 +815,7 @@ static bool delta_get_item(const TCmdGItem* pI)
  * Add an item to the delta of the given level.
  * @return -1: if there was no space, 0: if the item is a new item on the floor, 1: the item is supposed to be on the floor already
  */
-static int delta_put_item(const PkItemStruct* pItem, BYTE bLevel, int x, int y)
+static int delta_put_item(const PkItemStruct* pItem, BYTE bLevel, POS32 pos)
 {
 	int i;
 	DDItem* pD;
@@ -835,8 +832,8 @@ static int delta_put_item(const PkItemStruct* pItem, BYTE bLevel, int x, int y)
 			bool onFloor = pD->bCmd != DCMD_ITM_TAKEN;
 			if (!onFloor) {
 				pD->bCmd = DCMD_ITM_MOVED;
-				pD->x = x;
-				pD->y = y;
+				pD->x = pos.x;
+				pD->y = pos.y;
 			}
 			return onFloor ? 1 : 0;
 		}
@@ -846,8 +843,8 @@ static int delta_put_item(const PkItemStruct* pItem, BYTE bLevel, int x, int y)
 	for (i = 0; i < MAXITEMS; i++, pD++) {
 		if (pD->bCmd == DCMD_INVALID || pD->bCmd == DCMD_ITM_TAKEN) {
 			pD->bCmd = pD->bCmd == DCMD_INVALID ? DCMD_ITM_DROPPED : DCMD_ITM_MOVED;
-			pD->x = x;
-			pD->y = y;
+			pD->x = pos.x;
+			pD->y = pos.y;
 			copy_pod(pD->item, *pItem);
 			return 0;
 		}
@@ -921,8 +918,8 @@ void DeltaAddItem(int ii)
 	for (i = 0; i < MAXITEMS; i++, pD++) {
 		if (pD->bCmd == DCMD_INVALID) {
 			pD->bCmd = DCMD_ITM_SPAWNED;
-			pD->x = is->_ix;
-			pD->y = is->_iy;
+			pD->x = is->_ipos.x;
+			pD->y = is->_ipos.y;
 			PackPkItem(&pD->item, is);
 			break;
 		}
@@ -1057,12 +1054,12 @@ void DeltaLoadLevel()
 					UpdateLeader(i, mon->_mleaderflag, mstr->dmleaderflag);
 					RemoveMonFromMap(i);
 				}
-				SetMonsterLoc(mon, mstr->dmx, mstr->dmy);
+				SetMonsterPos(i, { mstr->dmx, mstr->dmy });
 				mon->_mdir = mstr->dmdir;
 				if (mstr->dmSIdx != 0) {
 					net_assert(mstr->dmSIdx <= nummtypes);
 					assert(mon->_mlid == NO_LIGHT);
-					InitSummonedMonster(i, mon->_mdir, mstr->dmSIdx - 1, mon->_mx, mon->_my);
+					InitSummonedMonster(i, mon->_mdir, mstr->dmSIdx - 1, mon->_mpos);
 					if (!monInGame)
 						nummonsters++;
 				}
@@ -1072,17 +1069,14 @@ void DeltaLoadLevel()
 #if 0 // commented out because the implementation is incomplete (e.g. what about hidden monsters)
 				// SyncMonstersLight: inline for better performance + apply to moving monsters
 				if (mon->_mlid != NO_LIGHT)
-					ChangeLightXY(mon->_mlid, mon->_mx, mon->_my);
+					ChangeLightXY(mon->_mlid, mon->_mpos);
 #endif
 				static_assert(DCMD_MON_DESTROYED == DCMD_MON_DEAD + 1, "DeltaLoadLevel expects ordered DCMD_MON_ enum I.");
 				static_assert(NUM_DCMD_MON == DCMD_MON_DESTROYED + 1, "DeltaLoadLevel expects ordered DCMD_MON_ enum II.");
 				if (mstr->dmCmd >= DCMD_MON_DEAD) {
-					if (mstr->dmCmd != DCMD_MON_DESTROYED)
-						MonAddDead(i);
 					// assert(mon->_mhitpoints == 0);
 					// TODO: RemoveMonFromGame ?
-					// reset squelch value to simplify MonFallenFear, sync_all_monsters and LevelDeltaExport
-					mon->_msquelch = 0;
+					// assert(mon->_msquelch == 0);
 					mon->_mmode = i >= MAX_MINIONS ? ((mstr->dmCmd == DCMD_MON_DESTROYED || (mon->_mFlags & MFLAG_NOCORPSE)) ? MM_UNUSED : MM_DEAD) : MM_RESERVED;
 					if (i >= MAX_MINIONS)
 						nummonsters--;
@@ -1091,11 +1085,15 @@ void DeltaLoadLevel()
 					// mon->_mAnimCnt = -1;
 					mon->_mAnimData = mon->_mAnims[MA_DEATH].maAnimData[mon->_mdir];
 				} else {
-					mon->_msquelch = mstr->dmactive;
 					if (mon->_mmode == MM_RESERVED) {
 						mon->_mmode = MM_STAND;
 					}
+					// assert(mon->_mvid == NO_VISION);
+					// if (mon->_mvid != NO_VISION)
+					//	ChangeVisionXY(mon->_mvid, mon->_mpos);
 					dMonster[mon->_mx][mon->_my] = i + 1;
+					// keep the monster in the middle of the subtile after reentering the dungeon
+					mon->_mpos = DungeonToDunPos(mon->_mx, mon->_my);
 					// SyncMonsterAnim(mnum);
 					assert(mon->_mmode == MM_STAND);
 					mon->_mAnimData = mon->_mAnims[MA_STAND].maAnimData[mon->_mdir];
@@ -1158,7 +1156,6 @@ void DeltaLoadLevel()
 	for (i = 0; i < MAXITEMS; i++, itm++) {
 		if (itm->bCmd == DCMD_ITM_TAKEN || itm->bCmd == DCMD_ITM_MOVED) {
 			assert(items[i]._iSpawnIdx == i + 1);
-			assert(dItem[items[i]._ix][items[i]._iy] == i + 1);
 			DeleteItem(i);
 		}
 	}
@@ -1167,7 +1164,7 @@ void DeltaLoadLevel()
 	for (i = 0; i < MAXITEMS; i++, itm++) {
 		if (itm->bCmd == DCMD_ITM_DROPPED || itm->bCmd == DCMD_ITM_MOVED) {
 			UnPackPkItem(&itm->item);
-			SyncPutItem(-1, itm->x, itm->y, &items[MAXITEMS], false);
+			SyncPutItem(-1, { itm->x, itm->y }, &items[MAXITEMS], false);
 		}
 	}
 
@@ -1220,8 +1217,8 @@ void NetSendCmdJoinLevel()
 
 	cmd.bCmd = CMD_JOINLEVEL;
 	cmd.lLevel = myplr._pDunLevel;
-	cmd.px = myview.x;
-	cmd.py = myview.y;
+	cmd.px = myview.dun.x;
+	cmd.py = myview.dun.y;
 	cmd.php = myplr._pHPBase;
 	cmd.pmp = myplr._pManaBase;
 	cmd.lTimer1 = myplr._pTimer[PLTR_INFRAVISION];
@@ -1303,12 +1300,8 @@ void LevelDeltaExport()
 			tplr->spTimer[PLTR_RAGE] = plr._pTimer[PLTR_RAGE];
 			tplr->spx = plr._px;
 			tplr->spy = plr._py;
-			//tplr->spfutx = plr._pfutx;
-			//tplr->spfuty = plr._pfuty;
-			//tplr->spoldx = plr._poldx;
-			//tplr->spoldy = plr._poldy;
-			//tplr->spxoff = plr._pxoff;
-			//tplr->spyoff = plr._pyoff;
+			tplr->spdx = plr._ppos.x;
+			tplr->spdy = plr._ppos.y;
 			tplr->spdir = plr._pdir;
 			tplr->spAnimFrame = plr._pAnimFrame;
 			tplr->spAnimCnt = plr._pAnimCnt;
@@ -1346,18 +1339,10 @@ void LevelDeltaExport()
 			tmon->smGoalvar3 = mon->_mgoalvar3;
 			tmon->smx = mon->_mx;
 			tmon->smy = mon->_my;
-			//tmon->smfutx = mon->_mfutx;
-			//tmon->smfuty = mon->_mfuty;
-			//tmon->smoldx = mon->_moldx;
-			//tmon->smoldy = mon->_moldy;
-			//tmon->smxoff = mon->_mxoff;
-			//tmon->smyoff = mon->_myoff;
+			tmon->smdx = mon->_mpos.x;
+			tmon->smdy = mon->_mpos.y;
 			tmon->smdir = mon->_mdir;
 			tmon->smenemy = mon->_menemy;
-			tmon->smenemyx = mon->_menemyx;
-			tmon->smenemyy = mon->_menemyy;
-			tmon->smListener = mon->_mListener;
-			tmon->smDelFlag = mon->_mDelFlag; // unused
 			tmon->smAnimCnt = mon->_mAnimCnt;
 			tmon->smAnimFrame = mon->_mAnimFrame;
 			// assert(!mon->_mDelFlag || mon->_mmode == MM_STONE);
@@ -1402,17 +1387,15 @@ void LevelDeltaExport()
 			//int _miAnimFrameLen;
 			//int _miAnimLen;
 			//int _miAnimWidth;
-			//int _miAnimXOffset;
 			tmis->smiAnimCnt = mis->_miAnimCnt;
 			tmis->smiAnimAdd = mis->_miAnimAdd;
 			tmis->smiAnimFrame = mis->_miAnimFrame;
 			tmis->smiDir = mis->_miDir;
-			tmis->smisx = mis->_misx;
-			tmis->smisy = mis->_misy;
-			tmis->smix = mis->_mix;
-			tmis->smiy = mis->_miy;
-			tmis->smixoff = mis->_mixoff / ASSET_MPL;
-			tmis->smiyoff = mis->_miyoff / ASSET_MPL;
+			tmis->smisx = mis->_misrcpos.x;
+			tmis->smisy = mis->_misrcpos.y;
+			tmis->smidx = mis->_mipos.x;
+			tmis->smidy = mis->_mipos.y;
+			tmis->smizoff = mis->_mizoff / ASSET_MPL;
 			tmis->smixvel = mis->_mixvel;
 			tmis->smiyvel = mis->_miyvel;
 			tmis->smitxoff = mis->_mitxoff;
@@ -1516,13 +1499,8 @@ void LevelDeltaLoad()
 		plr._pTimer[PLTR_RAGE] = tplr->spTimer[PLTR_RAGE];
 		plr._px = tplr->spx;
 		plr._py = tplr->spy;
-		// plr._pfutx = tplr->spfutx;
-		// plr._pfuty = tplr->spfuty;
-		// plr._poldx = tplr->spoldx;
-		// plr._poldy = tplr->spoldy;
-		// plr._pxoff = tplr->spxoff;
-		// plr._pyoff = tplr->spyoff;
-		plr._pxoff = plr._pyoff = 0; // no need to sync these values as they are recalculated when used
+		plr._ppos.x = tplr->spdx;
+		plr._ppos.y = tplr->spdy;
 		plr._pdir = tplr->spdir;
 		plr._pAnimFrame = tplr->spAnimFrame;
 		plr._pAnimCnt = tplr->spAnimCnt;
@@ -1540,7 +1518,7 @@ void LevelDeltaLoad()
 		ImportItemDurabilities(pnum, tplr->spItemsDur);
 
 		src += sizeof(TSyncLvlPlayer);
-		{ // calculate the player's (future/old) position based on its mode
+		{ // validate the player's position
 			int pdir = plr._pdir;
 			int px , py;
 			net_assert(pdir < NUM_DIRS);
@@ -1549,30 +1527,6 @@ void LevelDeltaLoad()
 			net_assert(IN_DUNGEON_AREA(px, py));
 			mi = plr._pmode;
 			net_assert(mi < NUM_PLR_MODES);
-			if (mi == PM_WALK || mi == PM_WALK2) {
-				if (plr._pmode == PM_WALK) {
-					plr._poldx = px;
-					plr._poldy = py;
-
-					px += offset_x[pdir];
-					py += offset_y[pdir];
-					plr._pfutx = px;
-					plr._pfuty = py;
-				} else {
-					plr._pfutx = px;
-					plr._pfuty = py;
-
-					px -= offset_x[pdir];
-					py -= offset_y[pdir];
-					plr._poldx = px;
-					plr._poldy = py;
-				}
-				net_assert(IN_DUNGEON_AREA(px, py));
-			} else {
-				// SetPlayerLoc(&plr, px, py);
-				plr._pfutx = plr._poldx = px;
-				plr._pfuty = plr._poldy = py;
-			}
 		}
 
 		InitLvlPlayer(pnum, false);
@@ -1608,19 +1562,10 @@ void LevelDeltaLoad()
 		mon->_mgoalvar3 = tmon->smGoalvar3;
 		mon->_mx = tmon->smx;
 		mon->_my = tmon->smy;
-		//mon->_mfutx = tmon->smfutx;
-		//mon->_mfuty = tmon->smfuty;
-		//mon->_moldx = tmon->smoldx;
-		//mon->_moldy = tmon->smoldy;
-		//mon->_mxoff = tmon->smxoff;
-		//mon->_myoff = tmon->smyoff;
-		mon->_mxoff = mon->_myoff = 0;        // no need to sync these values as they are recalculated when used
+		mon->_mpos.x = tmon->smdx;
+		mon->_mpos.y = tmon->smdy;
 		mon->_mdir = tmon->smdir;
 		mon->_menemy = tmon->smenemy;
-		mon->_menemyx = tmon->smenemyx;
-		mon->_menemyy = tmon->smenemyy;
-		mon->_mListener = tmon->smListener;
-		mon->_mDelFlag = tmon->smDelFlag;
 		mon->_mAnimCnt = tmon->smAnimCnt;
 		mon->_mAnimFrame = tmon->smAnimFrame;
 		mon->_mVar1 = tmon->smVar1;
@@ -1639,16 +1584,12 @@ void LevelDeltaLoad()
 		//BYTE _mpacksize; // the number of 'pack'-monsters close to their leader
 		//BYTE _mvid; // vision id of the monster (for minions only)
 		mon->_mFlags = tmon->smFlags;
-		// move the light of the monster
-		// assert(mon->_mlid == NO_LIGHT || (LightList[mon->_mlid]._lx == mx && LightList[mon->_mlid]._ly == my));
-		//if (mon->_mlid != NO_LIGHT)
-		//	ChangeLightXY(mon->_mlid, mon->_moldx, mon->_moldy);
 		// place the monster
 		mi = mon->_mmode;
 		net_assert(mi <= MM_INGAME_LAST);
 		if (mi != MM_STONE || mon->_mhitpoints != 0) {
-			// calculate the monster's (future/old) position based on its mode
-			int mdir, mx, my;
+			// validate the monster's position
+			int mdir, mx, my, mwx, mwy;
 			if (mi == MM_STONE)
 				mi = mon->_mVar3;
 			net_assert(mi <= MM_INGAME_LAST);
@@ -1657,50 +1598,34 @@ void LevelDeltaLoad()
 			mx = mon->_mx;
 			my = mon->_my;
 			net_assert(IN_ACTIVE_AREA(mx, my));
-			if (mi == MM_WALK || mi == MM_WALK2) {
-				if (mon->_mmode == MM_WALK) {
-					mon->_moldx = mx;
-					mon->_moldy = my;
-
-					mx += offset_x[mdir];
-					my += offset_y[mdir];
-					mon->_mfutx = mx;
-					mon->_mfuty = my;
-				} else {
-					mon->_mfutx = mx;
-					mon->_mfuty = my;
-
-					mx -= offset_x[mdir];
-					my -= offset_y[mdir];
-					mon->_moldx = mx;
-					mon->_moldy = my;
-				}
-				net_assert(IN_ACTIVE_AREA(mx, my));
-				// net_assert(PosOkMonster(mnum, mx, my));
-			} else {
-				// net_assert(PosOkMonster(mnum, mx, my));
-				// SetMonsterLoc(mon, mx, my);
-				mon->_mfutx = mon->_moldx = mx;
-				mon->_mfuty = mon->_moldy = my;
+			// net_assert(PosOkMonster(mnum, mx, my));
+			if (mi == MM_WALK) {
+				mwx = mx - offset_x[mdir];
+				mwy = my - offset_y[mdir];
+				net_assert(IN_ACTIVE_AREA(mwx, mwy));
+				// net_assert(PosOkMonster(mnum, mwx, mwy));
 			}
 			// InitLvlMonster
-			dMonster[mon->_mx][mon->_my] = mnum + 1;
-			if (mi == MM_WALK2) {
-				dMonster[mon->_moldx][mon->_moldy] = -(mnum + 1);
-			} else if (mi == MM_WALK) {
-				dMonster[mon->_mfutx][mon->_mfuty] = -(mnum + 1);
-			} else if (mi == MM_CHARGE) {
-				dMonster[mon->_mx][mon->_my] = -(mnum + 1);
+			dMonster[mx][my] = mnum + 1;
+			if (mi == MM_WALK) {
+				dMonster[mwx][mwy] = mnum + 1;
 			}
-			// ensure dead bodies are not placed prematurely
+			// initialize vision of the minions
 			if (mi == MM_DEATH) {
 				net_assert(mon->_mhitpoints == 0);
-				if (dDead[mon->_mx][mon->_my] == mnum + 1)
-					dDead[mon->_mx][mon->_my] = 0;
 			} else if (mnum < MAX_MINIONS && currLvl._dLevelIdx != DLV_TOWN) {
-				mon->_mvid = AddVision(mon->_moldx, mon->_moldy, PLR_MIN_VISRAD, false);
+				mon->_mvid = AddVision(mon->_mpos, PLR_MIN_VISRAD, false);
 			}
 		}
+		// move the light of the monster
+		// assert(mon->_mlid == NO_LIGHT);
+		// if (mon->_mlid != NO_LIGHT) {
+		//	// if (mon->_mFlags & MFLAG_HIDDEN) {
+		//	//	ChangeLightRadius(mon->_mlid, 0);
+		//	// } else {
+		//		ChangeLightXY(mon->_mlid, mon->_mpos);
+		//	// }
+		// }
 		SyncMonsterAnim(mnum);
 		src += sizeof(TSyncLvlMonster);
 	}
@@ -1730,12 +1655,11 @@ void LevelDeltaLoad()
 		mis->_miAnimCnt = tmis->smiAnimCnt;
 		mis->_miAnimAdd = tmis->smiAnimAdd;
 		mis->_miAnimFrame = tmis->smiAnimFrame;
-		mis->_misx = tmis->smisx;
-		mis->_misy = tmis->smisy;
-		mis->_mix = tmis->smix;
-		mis->_miy = tmis->smiy;
-		mis->_mixoff = tmis->smixoff * ASSET_MPL;
-		mis->_miyoff = tmis->smiyoff * ASSET_MPL;
+		mis->_misrcpos.x = tmis->smisx;
+		mis->_misrcpos.y = tmis->smisy;
+		mis->_mipos.x = tmis->smidx;
+		mis->_mipos.y = tmis->smidy;
+		mis->_mizoff = tmis->smizoff * ASSET_MPL;
 		mis->_mixvel = tmis->smixvel;
 		mis->_miyvel = tmis->smiyvel;
 		mis->_mitxoff = tmis->smitxoff;
@@ -1759,7 +1683,7 @@ void LevelDeltaLoad()
 
 		if (tmis->smiLidRadius != 0) {
 			net_assert(tmis->smiLidRadius <= MAX_LIGHT_RAD);
-			mis->_miLid = AddLight(mis->_mix, mis->_miy, tmis->smiLidRadius);
+			mis->_miLid = AddLight(mis->_mipos, tmis->smiLidRadius);
 		} else {
 			mis->_miLid = NO_LIGHT;
 		}
@@ -1778,10 +1702,6 @@ void LevelDeltaLoad()
 		if (!plr._pActive || plr._pDunLevel != currLvl._dLevelIdx || plr._pLvlChanging)
 			continue;
 		if (plr._pmode != PM_DYING && plr._pmode != PM_DEATH) {
-			int px = plr._pfutx, py = plr._pfuty;
-			net_assert(PosOkPlayer(pnum, px, py));
-			px = plr._poldx, py = plr._poldy;
-			net_assert(PosOkPlayer(pnum, px, py));
 			switch (plr._pmode) {
 			case PM_ATTACK:
 				net_assert((unsigned)plr._pVar5 < NUM_SPELLS); // ATTACK_SKILL
@@ -1792,7 +1712,7 @@ void LevelDeltaLoad()
 				net_assert(plr._pVar6 >= 0);                   // RATTACK_SKILL_LEVEL
 				break;
 			case PM_SPELL:
-				net_assert(IN_ACTIVE_AREA(plr._pVar1, plr._pVar2)); // SPELL_TARGET_X, SPELL_TARGET_Y
+				net_assert(IN_ACTIVE_DUN(plr._pVar1, plr._pVar2)); // SPELL_TARGET_X, SPELL_TARGET_Y
 				net_assert((unsigned)plr._pVar5 < NUM_SPELLS);                        // SPELL_NUM
 				net_assert(plr._pVar6 >= 0);                                          // SPELL_LEVEL
 				break;
@@ -1804,10 +1724,10 @@ void LevelDeltaLoad()
 		case ACTION_NONE:
 			break;
 		case ACTION_WALK:
-			net_assert(IN_ACTIVE_AREA(plr._pDestParam1, plr._pDestParam2));
+			net_assert(IN_ACTIVE_DUN(plr._pDestParam1, plr._pDestParam2));
 			break;
 		case ACTION_OPERATE:
-			net_assert(IN_ACTIVE_AREA(plr._pDestParam1, plr._pDestParam2));
+			net_assert(IN_ACTIVE_DUN(plr._pDestParam1, plr._pDestParam2));
 			net_assert(plr._pDestParam3 == SPL_ATTACK);
 			net_assert((unsigned)plr._pDestParam4 < MAXOBJECTS);
 			net_assert(abs(dObject[plr._pDestParam1][plr._pDestParam2]) == plr._pDestParam4 + 1);
@@ -1837,7 +1757,7 @@ void LevelDeltaLoad()
 			net_assert(plr._pDestParam4 >= 0);         // ATTACK_SKILL_LEVEL, SPELL_LEVEL
 			break;
 		case ACTION_SPELL:
-			net_assert(IN_ACTIVE_AREA(plr._pDestParam1, plr._pDestParam2)); // SPELL_TARGET_X, SPELL_TARGET_Y
+			net_assert(IN_ACTIVE_DUN(plr._pDestParam1, plr._pDestParam2)); // SPELL_TARGET_X, SPELL_TARGET_Y
 			net_assert((unsigned)plr._pDestParam3 < NUM_SPELLS);                              // SPELL_NUM
 			net_assert(plr._pDestParam4 >= 0);                                                // SPELL_LEVEL
 			if (plr._pDestParam3 == SPL_DISARM)
@@ -1863,7 +1783,7 @@ void LevelDeltaLoad()
 			}
 			break;
 		case ACTION_PICKUPITEM:
-			net_assert(IN_ACTIVE_AREA(plr._pDestParam1, plr._pDestParam2));
+			net_assert(IN_ACTIVE_DUN(plr._pDestParam1, plr._pDestParam2));
 			net_assert((unsigned)plr._pDestParam4 < MAXITEMS);
 			break;
 		case ACTION_TALK:
@@ -1955,8 +1875,8 @@ void NetSendCmdMonstKill(int mnum, int pnum)
 	mon = &monsters[mnum];
 	cmd.mkExp = mon->_mExp;
 	cmd.mkMonLevel = mon->_mLevel;
-	cmd.mkParam1.x = mon->_mx;
-	cmd.mkParam1.y = mon->_my;
+	cmd.mkParam1.x = mon->_mpos.x;
+	cmd.mkParam1.y = mon->_mpos.y;
 	cmd.mkDir = (!(mon->_mFlags & MFLAG_NOCORPSE) && mon->_mmode != MM_STONE) ? mon->_mdir : NUM_DIRS;
 	cmd.mkParam1.bParam1 = currLvl._dLevelIdx;
 
@@ -1979,49 +1899,49 @@ void NetSendCmdGolem(BYTE lvl, BYTE type, int hitpoints)
 	NetSendChunk((BYTE*)&cmd, sizeof(cmd));
 }
 
-void NetSendCmdLoc(BYTE bCmd, BYTE x, BYTE y)
+void NetSendCmdLoc(BYTE bCmd, POS32 pos)
 {
 	TCmdLoc cmd;
 
 	cmd.bCmd = bCmd;
-	cmd.x = x;
-	cmd.y = y;
+	cmd.x = pos.x;
+	cmd.y = pos.y;
 
 	NetSendChunk((BYTE*)&cmd, sizeof(cmd));
 }
 
-void NetSendCmdLocBParam1(BYTE bCmd, BYTE x, BYTE y, BYTE bParam1)
+void NetSendCmdLocBParam1(BYTE bCmd, POS32 pos, BYTE bParam1)
 {
 	TCmdLocBParam1 cmd;
 
 	cmd.bCmd = bCmd;
-	cmd.x = x;
-	cmd.y = y;
+	cmd.x = pos.x;
+	cmd.y = pos.y;
 	cmd.bParam1 = bParam1;
 
 	NetSendChunk((BYTE*)&cmd, sizeof(cmd));
 }
 
-void NetSendCmdLocBParam2(BYTE bCmd, BYTE x, BYTE y, BYTE bParam1, BYTE bParam2)
+void NetSendCmdLocBParam2(BYTE bCmd, POS32 pos, BYTE bParam1, BYTE bParam2)
 {
 	TCmdLocBParam2 cmd;
 
 	cmd.bCmd = bCmd;
-	cmd.x = x;
-	cmd.y = y;
+	cmd.x = pos.x;
+	cmd.y = pos.y;
 	cmd.bParam1 = bParam1;
 	cmd.bParam2 = bParam2;
 
 	NetSendChunk((BYTE*)&cmd, sizeof(cmd));
 }
 
-void NetSendCmdLocParam1(BYTE bCmd, BYTE x, BYTE y, uint16_t wParam1)
+void NetSendCmdLocParam1(BYTE bCmd, POS32 pos, uint16_t wParam1)
 {
 	TCmdLocParam1 cmd;
 
 	cmd.bCmd = bCmd;
-	cmd.x = x;
-	cmd.y = y;
+	cmd.x = pos.x;
+	cmd.y = pos.y;
 	cmd.wParam1 = wParam1;
 
 	NetSendChunk((BYTE*)&cmd, sizeof(cmd));
@@ -2117,16 +2037,16 @@ void SendStoreCmd2(BYTE bStoreId)
 	NetSendChunk((BYTE*)&cmd, sizeof(cmd));
 }
 
-void NetSendCmdGItem(BYTE bCmd, BYTE ii)
+void NetSendCmdGItem(BYTE ii)
 {
 	ItemStruct* is;
 	TCmdGItem cmd;
 
-	cmd.bCmd = bCmd;
+	cmd.bCmd = !gbInvflag ? CMD_AUTOGETITEM : CMD_GETITEM;
 	cmd.bLevel = currLvl._dLevelIdx;
 	is = &items[ii];
-	cmd.x = is->_ix;
-	cmd.y = is->_iy;
+	cmd.x = is->_ipos.x;
+	cmd.y = is->_ipos.y;
 	cmd.fromFloor = is->_iSpawnIdx;
 
 	PackPkItem(&cmd.item, is);
@@ -2134,14 +2054,14 @@ void NetSendCmdGItem(BYTE bCmd, BYTE ii)
 	NetSendChunk((BYTE*)&cmd, sizeof(cmd));
 }
 
-void NetSendCmdPutItem(BYTE x, BYTE y)
+void NetSendCmdPutItem(POS32 pos)
 {
 	TCmdPItem cmd;
 
 	cmd.bCmd = CMD_PUTITEM;
 	cmd.bLevel = currLvl._dLevelIdx;
-	cmd.x = x;
-	cmd.y = y;
+	cmd.x = pos.x;
+	cmd.y = pos.y;
 
 	NetSendChunk((BYTE*)&cmd, sizeof(cmd));
 }
@@ -2153,8 +2073,8 @@ void NetSendCmdSpawnItem(bool flipFlag)
 
 	is = &items[MAXITEMS];
 	cmd.bCmd = CMD_SPAWNITEM;
-	cmd.x = is->_ix;
-	cmd.y = is->_iy;
+	cmd.x = is->_ipos.x;
+	cmd.y = is->_ipos.y;
 	cmd.bLevel = currLvl._dLevelIdx;
 	cmd.bFlipFlag = flipFlag;
 
@@ -2174,25 +2094,25 @@ void NetSendCmdItemSkill(BYTE cii, const CmdSkillUse skillUse)
 	NetSendChunk((BYTE*)&cmd, sizeof(cmd));
 }
 
-void NetSendCmdLocSkill(BYTE x, BYTE y, const CmdSkillUse skillUse)
+void NetSendCmdLocSkill(POS32 pos, const CmdSkillUse skillUse)
 {
 	TCmdLocSkill cmd;
 
 	cmd.bCmd = CMD_SKILLXY;
-	cmd.x = x;
-	cmd.y = y;
+	cmd.x = pos.x;
+	cmd.y = pos.y;
 	cmd.lsu = skillUse;
 
 	NetSendChunk((BYTE*)&cmd, sizeof(cmd));
 }
 
-void NetSendCmdLocDisarm(BYTE x, BYTE y, BYTE oi, int8_t from)
+void NetSendCmdLocDisarm(POS32 pos, BYTE oi, int8_t from)
 {
 	TCmdLocDisarm cmd;
 
 	cmd.bCmd = CMD_DISARMXY;
-	cmd.x = x;
-	cmd.y = y;
+	cmd.x = pos.x;
+	cmd.y = pos.y;
 	cmd.oi = oi;
 	cmd.from = from;
 
@@ -2241,8 +2161,8 @@ void NetSendCmdMonstSummon(int mnum)
 	mon = &monsters[mnum];
 	cmd.mnParam1.bCmd = CMD_MONSTSUMMON;
 	cmd.mnParam1.bParam1 = currLvl._dLevelIdx;
-	cmd.mnParam1.x = mon->_mx;
-	cmd.mnParam1.y = mon->_my;
+	cmd.mnParam1.x = mon->_mpos.x;
+	cmd.mnParam1.y = mon->_mpos.y;
 	cmd.mnMnum = static_cast<uint16_t>(mnum);
 	cmd.mnSIdx = mon->_mMTidx;
 	cmd.mnDir = mon->_mdir;
@@ -2308,7 +2228,7 @@ static unsigned On_WALKXY(const TCmd* pCmd, int pnum)
 	const TCmdLoc* cmd = (const TCmdLoc*)pCmd;
 
 	if (currLvl._dLevelIdx == plr._pDunLevel) {
-		net_check_cmd(IN_ACTIVE_AREA(cmd->x, cmd->y));
+		net_check_cmd(IN_ACTIVE_DUN(cmd->x, cmd->y));
 		plr._pDestAction = ACTION_WALK;
 		plr._pDestParam1 = cmd->x;
 		plr._pDestParam2 = cmd->y;
@@ -2397,6 +2317,8 @@ static bool CheckPlrSkillUse(int pnum, const CmdSkillUse& su)
 		if (sf == SPLFROM_MANA) {
 			if (slvl == 0)
 				return false;
+			if (plr._pMagic < spelldata[sn].sReqMag)
+				return false;
 			net_check(plr._pMemSkills & SPELL_MASK(sn), false);
 			// always grant skill-activity to prevent de-sync
 			// TODO: add checks to prevent abuse?
@@ -2470,7 +2392,7 @@ static unsigned On_GETITEM(const TCmd* pCmd, int pnum)
 		if (plr._pHoldItem._itype != ITYPE_NONE) {
 			PkItemStruct pkItem;
 			PackPkItem(&pkItem, &plr._pHoldItem);
-			delta_put_item(&pkItem, cmd->bLevel, cmd->x, cmd->y);
+			delta_put_item(&pkItem, cmd->bLevel, { cmd->x, cmd->y });
 			// plr._pHoldItem._itype = ITYPE_NONE;
 		}
 		if (currLvl._dLevelIdx == cmd->bLevel) {
@@ -2505,7 +2427,7 @@ static unsigned On_AUTOGETITEM(const TCmd* pCmd, int pnum)
 		if (!result) {
 			PkItemStruct pkItem;
 			PackPkItem(&pkItem, &items[ii]);
-			delta_put_item(&pkItem, cmd->bLevel, cmd->x, cmd->y);
+			delta_put_item(&pkItem, cmd->bLevel, { cmd->x, cmd->y });
 		}
 	}
 
@@ -2513,31 +2435,12 @@ static unsigned On_AUTOGETITEM(const TCmd* pCmd, int pnum)
 }
 
 #ifdef HELLFIRE
-static bool CheckTownTrigs(int pnum, int x, int y, int iidx)
+static bool CheckTownTrigs(int pnum, POS32 pos, int iidx)
 {
-	int i, j, sx, sy, dx, dy;
+	int x, y;
 
-	if (iidx == IDI_RUNEBOMB
-	 && x >= DBORDERX + 69 && x <= DBORDERX + 72 && y >= DBORDERY + 51 && y <= DBORDERY + 54
-	 && quests[Q_FARMER]._qactive != QUEST_DONE) {
-		quests[Q_FARMER]._qactive = QUEST_DONE;
-		quests[Q_FARMER]._qvar1 = QV_FARMER_BOMBUSED + pnum;
-		quests[Q_FARMER]._qlog = TRUE;
-		// open nest
-		if (currLvl._dLevelIdx == DLV_TOWN) {
-			sx = 70 + DBORDERX; sy = 52 + DBORDERY;
-			dx = 71 + DBORDERX; dy = 53 + DBORDERY;
-			PlaySfxLoc(LS_FLAMWAVE, sx, sy);
-			for (i = sx; i <= dx; i++)
-				for (j = sy; j <= dy; j++)
-					AddMissile(i, j, -1, 0, 0, MIS_EXFBALL, MST_NA, 0, 0);
-			// TODO: ResyncQuests?
-			gbOpenWarps |= (1 << TWARP_NEST);
-			OpenNest();
-			InitTriggers();
-		}
-		return true;
-	}
+	x = (unsigned)pos.x / DUN_WIDTH;
+	y = (unsigned)pos.y / DUN_WIDTH;
 	if (iidx == IDI_FANG
 	 && x >= DBORDERX + 25  && x <= DBORDERX + 28 && y >= DBORDERY + 10 && y <= DBORDERY + 14
 	 && quests[Q_GRAVE]._qactive != QUEST_DONE) {
@@ -2560,24 +2463,24 @@ static unsigned On_PUTITEM(const TCmd* pCmd, int pnum)
 {
 	const TCmdPItem* cmd = (const TCmdPItem*)pCmd;
 	ItemStruct* pi;
-	int x, y, pr;
+	int pr;
+	POS32 pos;
 
 	pi = &plr._pHoldItem;
 	if (pi->_itype != ITYPE_NONE) {
-		x = cmd->x;
-		y = cmd->y;
+		pos = { cmd->x, cmd->y };
 #ifdef HELLFIRE
-		if (cmd->bLevel != DLV_TOWN || !CheckTownTrigs(pnum, x, y, pi->_iIdx))
+		if (cmd->bLevel != DLV_TOWN || !CheckTownTrigs(pnum, pos, pi->_iIdx))
 #endif
 		{
 			PkItemStruct pkItem;
 			PackPkItem(&pkItem, pi);
-			pr = delta_put_item(&pkItem, cmd->bLevel, x, y);
+			pr = delta_put_item(&pkItem, cmd->bLevel, pos);
 			if (pr < 0) {
 				return sizeof(*cmd);
 			}
 			if (pr == 0 && currLvl._dLevelIdx == cmd->bLevel) {
-				SyncPutItem(pnum, x, y, pi, true);
+				SyncPutItem(pnum, pos, pi, true);
 			}
 		}
 		pi->_itype = ITYPE_NONE;
@@ -2593,10 +2496,12 @@ static unsigned On_PUTITEM(const TCmd* pCmd, int pnum)
 static unsigned On_SPAWNITEM(const TCmd* pCmd, int pnum)
 {
 	const TCmdRPItem* cmd = (const TCmdRPItem*)pCmd;
+	POS32 pos;
 
-	if (delta_put_item(&cmd->item, cmd->bLevel, cmd->x, cmd->y) == 0 && currLvl._dLevelIdx == cmd->bLevel) {
+	pos = { cmd->x, cmd->y };
+	if (delta_put_item(&cmd->item, cmd->bLevel, pos) == 0 && currLvl._dLevelIdx == cmd->bLevel) {
 		UnPackPkItem(&cmd->item);
-		SyncPutItem(-1, cmd->x, cmd->y, &items[MAXITEMS], cmd->bFlipFlag);
+		SyncPutItem(-1, pos, &items[MAXITEMS], cmd->bFlipFlag);
 	}
 
 	return sizeof(*cmd);
@@ -2612,7 +2517,7 @@ static unsigned On_SKILLXY(const TCmd* pCmd, int pnum)
 		x = cmd->x;
 		y = cmd->y;
 
-		net_check_cmd(IN_ACTIVE_AREA(x, y));
+		net_check_cmd(IN_ACTIVE_DUN(x, y));
 		// net_check_cmd(/*sn != SPL_WALK &&*/ sn != SPL_BLOCK);
 
 		plr._pDestAction = spelldata[sn].sAction;
@@ -2668,8 +2573,8 @@ static unsigned On_OPOBJXY(const TCmd* pCmd, int pnum)
 		y = cmd->y;
 
 		net_check_cmd(oi < MAXOBJECTS);
-		net_check_cmd(IN_ACTIVE_AREA(x, y));
-		net_check_cmd(abs(dObject[x][y]) == oi + 1);
+		net_check_cmd(IN_ACTIVE_DUN(x, y));
+		net_check_cmd(abs(dObject[(unsigned)x / DUN_WIDTH][(unsigned)y / DUN_WIDTH]) == oi + 1);
 
 		plr._pDestAction = ACTION_OPERATE;
 		plr._pDestParam1 = x;
@@ -2696,8 +2601,8 @@ static unsigned On_DISARMXY(const TCmd* pCmd, int pnum)
 		y = cmd->y;
 
 		net_check_cmd(oi < MAXOBJECTS);
-		net_check_cmd(IN_ACTIVE_AREA(x, y));
-		net_check_cmd(abs(dObject[x][y]) == oi + 1);
+		net_check_cmd(IN_ACTIVE_DUN(x, y));
+		net_check_cmd(abs(dObject[(unsigned)x / DUN_WIDTH][(unsigned)y / DUN_WIDTH]) == oi + 1);
 
 		plr._pDestAction = ACTION_SPELL;
 		plr._pDestParam1 = x;
@@ -2848,12 +2753,16 @@ static unsigned On_USEPORTAL(const TCmd* pCmd, int pnum)
 static unsigned On_MONSTDEATH(const TCmd* pCmd, int pnum)
 {
 	const TCmdMonstKill* cmd = (const TCmdMonstKill*)pCmd;
-	int i, lvl;
+	int x, y, i, lvl;
 	unsigned totplrs, xp;
 	BYTE whoHit, mask;
 
-	if (pnum != mypnum && currLvl._dLevelIdx == cmd->mkParam1.bParam1)
-		MonSyncKill(cmd->mkMnum, cmd->mkParam1.x, cmd->mkParam1.y, cmd->mkPnum);
+	if (pnum != mypnum && currLvl._dLevelIdx == cmd->mkParam1.bParam1) {
+		x = cmd->mkParam1.x;
+		y = cmd->mkParam1.y;
+		net_check_cmd(IN_ACTIVE_DUN(x, y));
+		MonSyncKill(cmd->mkMnum, { x, y }, cmd->mkPnum);
+	}
 
 	whoHit = delta_kill_monster(cmd);
 
@@ -2917,7 +2826,8 @@ static unsigned On_MONSTSUMMON(const TCmd* pCmd, int pnum)
 
 static bool PlrDeadItem(int pnum, ItemStruct* pi, int dir)
 {
-	int x, y, pr;
+	int pr;
+	POS32 pos;
 
 	if (pi->_itype == ITYPE_NONE)
 		return true;
@@ -2925,13 +2835,13 @@ static bool PlrDeadItem(int pnum, ItemStruct* pi, int dir)
 	PkItemStruct pkItem;
 
 	PackPkItem(&pkItem, pi);
-	x = plr._px + offset_x[dir];
-	y = plr._py + offset_y[dir];
-	pr = delta_put_item(&pkItem, plr._pDunLevel, x, y);
+	pos.x = plr._ppos.x + offset_x[dir] * DUN_WIDTH;
+	pos.y = plr._ppos.y + offset_y[dir] * DUN_WIDTH;
+	pr = delta_put_item(&pkItem, plr._pDunLevel, pos);
 	if (pr < 0)
 		return false;
 	if (pr == 0 && currLvl._dLevelIdx == plr._pDunLevel) {
-		SyncPutItem(pnum, x, y, pi, true);
+		SyncPutItem(pnum, pos, pi, true);
 	}
 	pi->_itype = ITYPE_NONE;
 	return true;
@@ -2966,7 +2876,7 @@ static unsigned On_PLRDEAD(const TCmd* pCmd, int pnum)
 		const int earSets[NUM_CLASSES] = {
 				ICURS_EAR_WARRIOR, ICURS_EAR_ROGUE, ICURS_EAR_SORCERER
 #ifdef HELLFIRE
-				, ICURS_EAR_SORCERER, ICURS_EAR_ROGUE, ICURS_EAR_WARRIOR
+				, ICURS_EAR_SORCERER
 #endif
 		};
 		ear._iCurs = earSets[plr._pClass];
@@ -3228,13 +3138,13 @@ static unsigned On_JOINLEVEL(const TCmd* pCmd, int pnum)
 	// if (geBufferMsgs != MSG_LVL_DELTA_WAIT &&
 	//// (geBufferMsgs != MSG_LVL_DELTA_SKIP_JOIN || currLvl._dLevelIdx != cmd->lLevel)) {
 		net_check_cmd(cmd->lLevel < NUM_LEVELS);
-		net_check_cmd(IN_ACTIVE_AREA(cmd->px, cmd->py));
+		net_check_cmd(IN_ACTIVE_DUN(cmd->px, cmd->py));
 		plr._pLvlChanging = FALSE;
 		//if (plr._pmode != PM_DEATH)
 			plr._pInvincible = 40;
 		plr._pDunLevel = cmd->lLevel;
-		plr._px = cmd->px;
-		plr._py = cmd->py;
+		plr._ppos.x = cmd->px;
+		plr._ppos.y = cmd->py;
 	// }
 
 	if (pnum != mypnum) {
@@ -3300,7 +3210,7 @@ static unsigned On_REQDELTA(const TCmd* pCmd, int pnum)
 	return sizeof(*pCmd);
 }
 
-static void DoTelekinesis(int pnum, int x, int y, int8_t from, int id)
+static void DoTelekinesis(int pnum, POS32 pos, int8_t from, int id)
 {
 	CmdSkillUse su;
 
@@ -3309,8 +3219,8 @@ static void DoTelekinesis(int pnum, int x, int y, int8_t from, int id)
 
 	if (CheckPlrSkillUse(pnum, su)) {
 		plr._pDestAction = ACTION_SPELL;
-		plr._pDestParam1 = x;
-		plr._pDestParam2 = y;
+		plr._pDestParam1 = pos.x;
+		plr._pDestParam2 = pos.y;
 		// plr._pDestParam3 = SPL_TELEKINESIS; // spell
 		plr._pDestParam4 = id;              // fake spllvl
 	}
@@ -3320,7 +3230,7 @@ static unsigned On_TELEKINITM(const TCmd* pCmd, int pnum)
 {
 	const TCmdLocBParam2* cmd = (const TCmdLocBParam2*)pCmd;
 
-	DoTelekinesis(pnum, cmd->x, cmd->y, cmd->bParam1, (MTT_ITEM << 16) | cmd->bParam2);
+	DoTelekinesis(pnum, { cmd->x, cmd->y }, cmd->bParam1, (MTT_ITEM << 16) | cmd->bParam2);
 
 	return sizeof(*cmd);
 }
@@ -3332,7 +3242,7 @@ static unsigned On_TELEKINMON(const TCmd* pCmd, int pnum)
 
 	net_check_cmd(mnum < MAXMONSTERS);
 
-	DoTelekinesis(pnum, monsters[mnum]._mx, monsters[mnum]._my, cmd->byteParam, (MTT_MONSTER << 16) | mnum);
+	DoTelekinesis(pnum, monsters[mnum]._mpos, cmd->byteParam, (MTT_MONSTER << 16) | mnum);
 
 	return sizeof(*cmd);
 }
@@ -3344,7 +3254,7 @@ static unsigned On_TELEKINPLR(const TCmd* pCmd, int pnum)
 
 	net_check_cmd(tnum < MAX_PLRS);
 
-	DoTelekinesis(pnum, players[tnum]._px, players[tnum]._py, cmd->bParam1, (MTT_PLAYER << 16) | tnum);
+	DoTelekinesis(pnum, players[tnum]._ppos, cmd->bParam1, (MTT_PLAYER << 16) | tnum);
 
 	return sizeof(*cmd);
 }
@@ -3356,7 +3266,7 @@ static unsigned On_TELEKINOBJ(const TCmd* pCmd, int pnum)
 
 	net_check_cmd(oi < MAXOBJECTS);
 
-	DoTelekinesis(pnum, objects[oi]._ox, objects[oi]._oy, cmd->byteParam, (MTT_OBJECT << 16) | oi);
+	DoTelekinesis(pnum, objects[oi]._opos, cmd->byteParam, (MTT_OBJECT << 16) | oi);
 
 	return sizeof(*cmd);
 }
@@ -3365,10 +3275,16 @@ static unsigned On_ACTIVATEPORTAL(const TCmd* pCmd, int pnum)
 {
 	const TCmdLocBParam1* cmd = (const TCmdLocBParam1*)pCmd;
 	BYTE bLevel = cmd->bParam1;
+	int x, y;
+
+	x = cmd->x;
+	x = (unsigned)x / DUN_WIDTH;
+	y = cmd->y;
+	y = (unsigned)y / DUN_WIDTH;
 
 	net_check_cmd(bLevel != DLV_TOWN);
 	// net_check_cmd(bLevel < NUM_LEVELS);
-	net_check_cmd(IN_ACTIVE_AREA(cmd->x, cmd->y));
+	net_check_cmd(IN_ACTIVE_AREA(x, y));
 
 	static_assert(MAXPORTAL == MAX_PLRS, "On_ACTIVATEPORTAL uses pnum as portal-id.");
 	if (currLvl._dLevelIdx == DLV_TOWN)
@@ -3376,7 +3292,7 @@ static unsigned On_ACTIVATEPORTAL(const TCmd* pCmd, int pnum)
 	else if (currLvl._dLevelIdx != bLevel)
 		RemovePortalMissile(pnum);
 
-	ActivatePortal(pnum, cmd->x, cmd->y, bLevel);
+	ActivatePortal(pnum, x, y, bLevel);
 
 	return sizeof(*cmd);
 }
@@ -3624,12 +3540,8 @@ static unsigned On_DUMP_MONSTERS(const TCmd* pCmd, int pnum)
 	"gv3:%d "
 	"x:%d "
 	"y:%d "
-	"fx:%d "
-	"fy:%d "
-	"ox:%d "
-	"oy:%d "
-	"xf:%d "
-	"yf:%d "
+	"dx:%d "
+	"dy:%d "
 	"dir:%d "
 	"e:%d "
 	"ex:%d "
@@ -3654,8 +3566,6 @@ static unsigned On_DUMP_MONSTERS(const TCmd* pCmd, int pnum)
 	"ly:%d "
 	"rs:%d "
 	"as:%d "
-	"ut:%d "
-	"tr:%d "
 	"nc:%d "
 	"lid:%d "
 	"le:%d "
@@ -3683,8 +3593,7 @@ static unsigned On_DUMP_MONSTERS(const TCmd* pCmd, int pnum)
 	"tr:%d "
 	"xp:%d "
 	"ty:%d "
-	"w:%d "
-	"xo:%d ",
+	"w:%d ",
 			mnum,
 			mon->_mmode,
 	mon->_msquelch,
@@ -3697,12 +3606,8 @@ static unsigned On_DUMP_MONSTERS(const TCmd* pCmd, int pnum)
 	mon->_mgoalvar3,
 	mon->_mx,
 	mon->_my,
-	mon->_mfutx,
-	mon->_mfuty,
-	mon->_moldx,
-	mon->_moldy,
-	mon->_mxoff,
-	mon->_myoff,
+	mon->_mpos.x,
+	mon->_mpos.y,
 	mon->_mdir,
 	mon->_menemy,
 	mon->_menemyx,
@@ -3727,8 +3632,6 @@ static unsigned On_DUMP_MONSTERS(const TCmd* pCmd, int pnum)
 	mon->_mlasty,
 	mon->_mRndSeed,
 	mon->_mAISeed,
-	mon->_muniqtype,
-	mon->_muniqanim,
 	mon->_mNameColor,
 	mon->_mlid,
 	mon->_mleader,
@@ -3754,8 +3657,7 @@ static unsigned On_DUMP_MONSTERS(const TCmd* pCmd, int pnum)
 	mon->_mMagicRes,
 	mon->_mExp,
 	mon->_mType,
-	mon->_mAnimWidth,
-	mon->_mAnimXOffset);
+	mon->_mAnimWidth);
 		// clang-format on
 		DDMonster* mstr = &gsDeltaData.ddLevel[myplr._pDunLevel].lvMonster[mnum];
 		if (mstr->dmCmd != DCMD_MON_INVALID) {
@@ -3765,7 +3667,6 @@ static unsigned On_DUMP_MONSTERS(const TCmd* pCmd, int pnum)
 		"dmx:%d "
 		"dmy:%d "
 		"dmdir:%d "
-		"dmactive:%d "
 		"dmhitpoints:%d "
 		"dmWhoHit:%d ",
 
@@ -3773,7 +3674,6 @@ static unsigned On_DUMP_MONSTERS(const TCmd* pCmd, int pnum)
 		mstr->dmx,
 		mstr->dmy,
 		mstr->dmdir,
-		mstr->dmactive,
 		(int)mstr->dmhitpoints,
 		mstr->dmWhoHit);
 			// clang-format on
@@ -3850,16 +3750,8 @@ static unsigned On_REQUEST_PLRCHECK(const TCmd* pCmd, int pnum)
 		buf++;
 		*buf = plx(i)._py;
 		buf++;
-		*buf = plx(i)._pfutx;
-		buf++;
-		*buf = plx(i)._pfuty;
-		buf++;
-		*buf = plx(i)._poldx;
-		buf++;
-		*buf = plx(i)._poldy;
-		buf++;
-		//plr._pxoff = tplr->spxoff;
-		//plr._pyoff = tplr->spyoff;
+		//plr._ppos.x = tplr->spdx;
+		//plr._ppos.y = tplr->spdy;
 		*buf = plx(i)._pdir;
 		buf++;
 		//int _pAnimFrameLen; // Tick length of each frame in the current animation
@@ -4151,21 +4043,8 @@ static unsigned On_DO_PLRCHECK(const TCmd* pCmd, int pnum)
 		if (plx(i)._py != *src)
 			PrintPlrMismatch("py", plx(i)._py, *src, pnum, i);
 		src++;
-		if (plx(i)._pfutx != *src)
-			PrintPlrMismatch("pfutx", plx(i)._pfutx, *src, pnum, i);
-		src++;
-		if (plx(i)._pfuty != *src)
-			PrintPlrMismatch("pfuty", plx(i)._pfuty, *src, pnum, i);
-		src++;
-		if (plx(i)._poldx != *src)
-			PrintPlrMismatch("poldx", plx(i)._poldx, *src, pnum, i);
-		src++;
-		if (plx(i)._poldy != *src)
-			PrintPlrMismatch("poldy", plx(i)._poldy, *src, pnum, i);
-		src++;
 
-		//int _pxoff;   // Player sprite's pixel X-offset from tile.
-		//int _pyoff;   // Player sprite's pixel Y-offset from tile.
+		//int _ppos;   // Precise dungeon position of the player
 		if (plx(i)._pdir != *src)
 			PrintPlrMismatch("dir", plx(i)._pdir, *src, pnum, i);
 		src++;
@@ -4270,7 +4149,7 @@ static unsigned On_DO_PLRCHECK(const TCmd* pCmd, int pnum)
 	return (unsigned)((size_t)src - (size_t)pCmd);
 }
 
-static const int ITEMCHECK_LEN = 4 + 2 + 2 + 1 + 1 + 1 + 1 + 4 + 4 + 4;
+static const int ITEMCHECK_LEN = 1 + 4 + 2 + 2 + 4 + 1 + 4 + 4 + 4;
 static BYTE* SendItem(const ItemStruct* is, BYTE* dst)
 {
 	BYTE* dstStart = dst;
@@ -4286,10 +4165,8 @@ static BYTE* SendItem(const ItemStruct* is, BYTE* dst)
 	*(WORD*)dst = is->_iCreateInfo;
 	dst += sizeof(WORD);
 
-	*(BYTE*)dst = is->_ix;
-	dst += sizeof(BYTE);
-	*(BYTE*)dst = is->_iy;
-	dst += sizeof(BYTE);
+	*(INT*)dst = is->_iPHolder;
+	dst += sizeof(INT);
 	*(BOOLEAN*)dst = is->_iUnidentified;
 	dst += sizeof(BOOLEAN);
 
@@ -4336,18 +4213,19 @@ static unsigned On_REQUEST_ITEMCHECK(const TCmd* pCmd, int pnum)
 		static_assert(MAXBELTITEMS * ITEMCHECK_LEN + 3 <= UCHAR_MAX, "Belt items dont fit into a single message");
 		NetSendChunk(items, MAXBELTITEMS * ITEMCHECK_LEN + 3);
 
-		static_assert(NUM_INV_GRID_ELEM == 40, "On_REQUEST_ITEMCHECK works with hardcoded item-grid");
-		for (int k = 0; k < NUM_INV_GRID_ELEM / 10; k++) {
+		constexpr int numItemsOnce = 8;
+		static_assert(NUM_INV_GRID_ELEM % numItemsOnce == 0, "On_REQUEST_ITEMCHECK needs to split the inventory to equal chunks");
+		for (int k = 0; k < NUM_INV_GRID_ELEM / numItemsOnce; k++) {
 			buf = &items[1];
 			buf++;
 			*buf = 2 + k;
 			buf++;
 
-			for (int j = k * 10; j < k * 10 + 10; j++)
+			for (int j = k * numItemsOnce; j < (k + 1) * numItemsOnce; j++)
 				buf = SendItem(&plx(i)._pInvList[j], buf);
 
-			static_assert(10 * ITEMCHECK_LEN + 3 <= UCHAR_MAX, "One line of inventory items dont fit into a single message");
-			NetSendChunk(items, 10 * ITEMCHECK_LEN + 3);
+			static_assert(numItemsOnce * ITEMCHECK_LEN + 3 <= UCHAR_MAX, "One batch of inventory items dont fit into a single message");
+			NetSendChunk(items, numItemsOnce * ITEMCHECK_LEN + 3);
 		}
 	}
 
@@ -4389,14 +4267,10 @@ static const BYTE* CheckItem(const ItemStruct* is, const BYTE* src, int pnum, in
 	}
 	src += sizeof(WORD);
 
-	if (placeholder && is->_ix != *(const BYTE*)src) {
-		PrintItemMismatch(is, "x", is->_ix, *(const BYTE*)src, sp, pnum, loc, subloc);
+	if (placeholder && is->_iPHolder != *(const INT*)src) {
+		PrintItemMismatch(is, "x", is->_iPHolder, *(const INT*)src, sp, pnum, loc, subloc);
 	}
-	src += sizeof(BYTE);
-	//if (!none && !placeholder && is->_iy != *(const BYTE*)src) {
-	//	PrintItemMismatch(is, "x", is->_iy, *(const BYTE*)src, sp, pnum, loc, subloc);
-	//}
-	src += sizeof(BYTE);
+	src += sizeof(INT);
 	if (!none && !placeholder && is->_iUnidentified != *(const BOOLEAN*)src) {
 		PrintItemMismatch(is, "unid", is->_iUnidentified, *(const BOOLEAN*)src, sp, pnum, loc, subloc);
 	}
@@ -4444,8 +4318,11 @@ static unsigned On_DO_ITEMCHECK(const TCmd* pCmd, int pnum)
 		break;
 	default: // inventory items
 		k = k - 2;
-		for (int j = k * 10; j < k * 10 + 10; j++) {
-			src = CheckItem(&plx(i)._pInvList[j], src, i, k + 2, j % 10, pnum);
+		constexpr unsigned numItemsOnce = 8;
+		constexpr unsigned numItemsPerRow = 10;
+		static_assert(NUM_INV_GRID_ELEM % numItemsPerRow == 0, "On_DO_ITEMCHECK requires fixed amount of slots per row in the inventory.");
+		for (int j = k * numItemsOnce; j < (k + 1) * numItemsOnce; j++) {
+			src = CheckItem(&plx(i)._pInvList[j], src, i, (j / numItemsPerRow) + 2, j % numItemsPerRow, pnum);
 		}
 		break;
 	}

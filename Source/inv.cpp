@@ -528,7 +528,7 @@ bool WeaponAutoPlace(int pnum, ItemStruct* is, bool saveflag)
 	if (!is->_iStatFlag || is->_iClass != ICLASS_WEAPON)
 		return false;
 
-	if (plr._pmode > PM_WALK2)
+	if (plr._pmode > PM_WALK)
 		return false;
 
 	if ((plr._pgfxnum & 0xF) != ANIM_ID_UNARMED && (plr._pgfxnum & 0xF) != ANIM_ID_UNARMED_SHIELD)
@@ -586,7 +586,7 @@ bool AutoPlaceBelt(int pnum, ItemStruct* is, bool saveflag)
 	ItemStruct* pi;
 	int i, n;
 
-	if (is->_iLoc != ILOC_BELT || !is->_iStatFlag)
+	if (is->_iLoc != ILOC_BELT) // || !is->_iStatFlag ... /* || plr._pStrength < is->_iReqStr || plr._pMagic < is->_iReqMag*/)
 		return false;
 
 	// assert(is->_iUsable);
@@ -882,7 +882,7 @@ void InvPasteItem(int pnum, BYTE r)
 	if (!done)
 		return;
 
-	if (il != ILOC_UNEQUIPABLE && !holditem->_iStatFlag) {
+	if (il != ILOC_UNEQUIPABLE && plr._pStrength < holditem->_iReqStr) {
 		if (pnum == mypnum)
 			PlaySfx(sgSFXSets[SFXS_PLR_13][p->_pClass]);
 		return;
@@ -1324,7 +1324,8 @@ static void CheckQuestItem(int pnum, ItemStruct* is)
 			idx = TEXT_IM_FANG;
 		}
 	} else if (idx == IDI_NOTE1 || idx == IDI_NOTE2 || idx == IDI_NOTE3) {
-		int nn, i, x, y;
+		int nn, i;
+		POS32 pos;
 		if ((idx == IDI_NOTE1 || PlrHasStorageItem(pnum, IDI_NOTE1, &nn))
 		 && (idx == IDI_NOTE2 || PlrHasStorageItem(pnum, IDI_NOTE2, &nn))
 		 && (idx == IDI_NOTE3 || PlrHasStorageItem(pnum, IDI_NOTE3, &nn))) {
@@ -1338,12 +1339,10 @@ static void CheckQuestItem(int pnum, ItemStruct* is)
 			}
 			// preserve seed and location of the last item (required by DeleteItem[AutoGetItem, InvGetItem])
 			idx = is->_iSeed;
-			x = is->_ix;
-			y = is->_iy;
+			pos = is->_ipos;
 			SetItemSData(is, IDI_FULLNOTE);
 			is->_iSeed = idx;
-			is->_ix = x;
-			is->_iy = y;
+			is->_ipos = pos;
 			delay = 10;
 			idx = TEXT_IM_FULLNOTE;
 		}
@@ -1372,8 +1371,6 @@ void SyncInvGetItem(int pnum, int ii)
 
 void InvGetItem(int pnum, int ii)
 {
-	assert(dItem[items[ii]._ix][items[ii]._iy] == ii + 1);
-
 	SyncInvGetItem(pnum, ii);
 
 	if (pnum == mypnum) {
@@ -1411,8 +1408,6 @@ bool SyncAutoGetItem(int pnum, int ii)
 bool AutoGetItem(int pnum, int ii)
 {
 	bool done;
-
-	assert(dItem[items[ii]._ix][items[ii]._iy] == ii + 1);
 
 	done = SyncAutoGetItem(pnum, ii);
 
@@ -1569,16 +1564,11 @@ static void InvAddHp(int pnum)
 	// hp = ((hp >> 1) + random_(39, hp)) << 6;
 	hp = p->_pMaxHP >> (8 - 6);
 	switch (p->_pClass) {
+	case PC_WARRIOR: hp <<= 1; break;
 #ifdef HELLFIRE
-	case PC_WARRIOR:
-	case PC_BARBARIAN: hp <<= 1; break;
-	case PC_ROGUE:
 	case PC_MONK:
-	case PC_BARD: hp += hp >> 1; break;
-#else
-	case PC_WARRIOR: hp <<= 1;    break;
-	case PC_ROGUE: hp += hp >> 1; break;
 #endif
+	case PC_ROGUE: hp += hp >> 1; break;
 	case PC_SORCERER: break;
 	default:
 		ASSUME_UNREACHABLE
@@ -1597,15 +1587,12 @@ static void InvAddMana(int pnum)
 	// mana = ((mana >> 1) + random_(40, mana)) << 6;
 	mana = p->_pMaxMana >> (8 - 6);
 	switch (p->_pClass) {
-	case PC_WARRIOR:              break;
-	case PC_SORCERER: mana <<= 1; break;
+	case PC_WARRIOR: break;
 #ifdef HELLFIRE
-	case PC_BARBARIAN:            break;
 	case PC_MONK:
-	case PC_BARD:
 #endif
-	case PC_ROGUE:
-		mana += mana >> 1;        break;
+	case PC_ROGUE: mana += mana >> 1; break;
+	case PC_SORCERER: mana <<= 1; break;
 	default:
 		ASSUME_UNREACHABLE
 	}
@@ -1643,7 +1630,7 @@ void InvUseItem(int cii)
 		return;
 	}
 
-	if (!is->_iStatFlag) {
+	if (!is->_iStatFlag /*plr._pStrength < is->_iReqStr || plr._pMagic < is->_iReqMag*/) {
 		PlaySfx(sgSFXSets[SFXS_PLR_13][plr._pClass]);
 		return;
 	}
@@ -1687,7 +1674,7 @@ void InvUseItem(int cii)
 			gbTSkillUse = itmSkill;
 			NewCursor(spelldata[sn].scCurs);
 		} else {
-			NetSendCmdLocSkill(pcurspos.x, pcurspos.y, itmSkill);
+			NetSendCmdLocSkill(pcurspos.dun, itmSkill);
 		}
 	} break;
 	//case IMISC_MAPOFDOOM:
@@ -1728,7 +1715,7 @@ int SyncUseItem(int pnum, BYTE cii)
 
 	is = PlrItem(pnum, cii);
 
-	if (is->_itype == ITYPE_NONE || !is->_iStatFlag)
+	if (is->_itype == ITYPE_NONE || plr._pStrength < is->_iReqStr || plr._pMagic < is->_iReqMag)
 		return SPL_NULL;
 
 	sn = is->_iSpell;
@@ -1820,7 +1807,7 @@ bool SyncUseMapItem(int pnum, BYTE cii, BYTE mIdx)
 
 	is = PlrItem(pnum, cii);
 
-	if (is->_itype == ITYPE_NONE || !is->_iStatFlag)
+	if (is->_itype == ITYPE_NONE) // || !is->_iStatFlag ... plr._pStrength < is->_iReqStr || plr._pMagic < is->_iReqMag)
 		return false;
 
 	// if (!is->_iUsable)

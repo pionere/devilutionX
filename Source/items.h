@@ -38,23 +38,25 @@ void CreateBaseItem(ItemStruct* is, int idata);
 void GetItemSeed(ItemStruct* is);
 void SetGoldItemValue(ItemStruct* is, int value);
 void CreatePlrItems(int pnum);
-bool ItemSpaceOk(int x, int y);
+bool ItemSpaceOk(POS32 pos);
 BYTE GetBookSpell(unsigned lvl);
 void SetItemData(int ii, int idata);
 void SetItemSData(ItemStruct* is, int idata);
-void SpawnUnique(int uid, int x, int y, int mode);
-void SpawnMonItem(int mnum, int x, int y, bool sendmsg);
-void CreateRndItem(int x, int y, unsigned quality, int mode);
-void SpawnRndUseful(int x, int y, bool sendmsg);
-void CreateTypeItem(int x, int y, unsigned quality, int itype, int imisc, int mode);
+void SpawnUnique(int uid, POS32 pos, int mode);
+void SpawnMonItem(int mnum, POS32 pos, bool sendmsg);
+void SpawnRndItem(POS32 pos, unsigned quality, bool sendmsg);
+void PlaceRndItem(int x, int y, unsigned quality);
+void SpawnRndUseful(POS32 pos, bool sendmsg);
+void SpawnTypeItem(POS32 pos, unsigned quality, int itype, int imisc, int mode);
+void PlaceGoldItem(int x, int y);
 void RecreateItem(int32_t iseed, uint16_t wIndex, uint16_t wCI);
 void PlaceQuestItemInArea(int idx, int areasize);
-void CreateQuestItemAt(int idx, int x, int y, int mode);
-void SpawnQuestItemAt(int idx, int x, int y, int mode);
-void PickQuestItemAt(int idx, int x, int y, int mode);
+void PlaceQuestItemAt(int idx, int x, int y);
+void SpawnQuestItemAt(int idx, POS32 pos, int mode);
+void PickQuestItemAt(int idx, POS32 pos, int mode);
 #ifdef HELLFIRE
-void SpawnAmulet(uint16_t wCI, int x, int y /*, bool sendmsg*/);
-void SpawnRune(int sn, int x, int y /*, bool sendmsg*/);
+void SpawnAmulet(uint16_t wCI, POS32 pos/*, bool sendmsg*/);
+void SpawnRune(int sn, POS32 pos/*, bool sendmsg*/);
 #endif
 void RespawnItem(int ii, bool FlipFlag);
 void DeleteItem(int ii);
@@ -62,7 +64,7 @@ void ProcessItems();
 void SyncItemAnim(int ii);
 int FindGetItem(const PkItemStruct* pkItem);
 void DropItem();
-void SyncPutItem(int pnum, int x, int y, const ItemStruct* is, bool flipFlag);
+void SyncPutItem(int pnum, POS32 pos, const ItemStruct* is, bool flipFlag);
 ItemStruct* PlrItem(int pnum, int cii);
 void DoAbility(int pnum, int8_t from, BYTE cii);
 void DoOil(int pnum, int8_t from, BYTE cii);
@@ -75,8 +77,8 @@ void SpawnPremium(unsigned lvl);
 void SpawnWitch(unsigned lvl);
 void SpawnBoy(unsigned lvl);
 void SpawnHealer(unsigned lvl);
-void SpawnSpellBook(int ispell, int x, int y, bool sendmsg);
-void SpawnMagicItem(int itype, int icurs, int x, int y, bool sendmsg);
+void SpawnSpellBook(int ispell, POS32 pos, bool sendmsg);
+void SpawnMagicItem(int itype, int icurs, POS32 pos, bool sendmsg);
 
 #ifdef __cplusplus
 }

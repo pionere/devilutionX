@@ -236,6 +236,9 @@ typedef enum filenames {
 #endif
 #endif // ASSET_MPL
 	FILE_OBJCURS_CEL,
+#ifdef HELLFIRE
+//	FILE_SFX_FBALLBOW,
+#endif
 	NUM_FILENAMES
 } filenames;
 
@@ -449,6 +452,9 @@ static const char* const filesToPatch[NUM_FILENAMES] = {
 #endif
 #endif // ASSET_MPL
 /*FILE_OBJCURS_CEL*/   "Data\\Inv\\Objcurs.CEL",
+#ifdef HELLFIRE
+/*FILE_SFX_FBALLBOW*///"Sfx\\Misc\\FBallBow.wav"
+#endif
 };
 
 #define nSolidTable(pn, v) \
@@ -1480,7 +1486,7 @@ static void patchDungeon(int fileIndex, BYTE* fileBuf, size_t* fileSize)
 			}
 		}
 		// - replace diablo
-		lm[2 + 9 * 9 + 9 * 9 * 2 * 2 + 8 + 8 * 9 * 2] = SwapLE16((UMT_DIABLO + 1) | (1 << 15));
+		lm[2 + 9 * 9 + 9 * 9 * 2 * 2 + 8 + 8 * 9 * 2] = SwapLE16(119); // UMT_DIABLO
 		// - replace the only black knight
 		lm[2 + 9 * 9 + 9 * 9 * 2 * 2 + 4 + 6 * 9 * 2] = SwapLE16(101);
 		// protect changing tiles from objects
@@ -1566,9 +1572,9 @@ static void patchDungeon(int fileIndex, BYTE* fileBuf, size_t* fileSize)
 		lm[2 + 4 + 6 * 7] = SwapLE16(2);
 		// lm[2 + 6 + 3 * 7] = SwapLE16(50);
 		// add unique monsters
-		lm[2 + 7 * 7 + 7 * 7 * 2 * 2 + 3 + 6 * 7 * 2] = SwapLE16((UMT_LAZARUS + 1) | (1 << 15));
-		lm[2 + 7 * 7 + 7 * 7 * 2 * 2 + 5 + 3 * 7 * 2] = SwapLE16((UMT_RED_VEX + 1) | (1 << 15));
-		lm[2 + 7 * 7 + 7 * 7 * 2 * 2 + 5 + 9 * 7 * 2] = SwapLE16((UMT_BLACKJADE + 1) | (1 << 15));
+		lm[2 + 7 * 7 + 7 * 7 * 2 * 2 + 3 + 6 * 7 * 2] = SwapLE16(121); // UMT_LAZARUS
+		lm[2 + 7 * 7 + 7 * 7 * 2 * 2 + 5 + 3 * 7 * 2] = SwapLE16(122); // UMT_RED_VEX
+		lm[2 + 7 * 7 + 7 * 7 * 2 * 2 + 5 + 9 * 7 * 2] = SwapLE16(123); // UMT_BLACKJADE
 		// protect inner tiles from spawning additional monsters/objects
 		for (int y = 0; y <= 5; y++) {
 			for (int x = 0; x <= 5; x++) {
@@ -1645,7 +1651,7 @@ static void patchDungeon(int fileIndex, BYTE* fileBuf, size_t* fileSize)
 		lm[2 + 8 * 7 + 8 * 7 * 2 * 2 + 11 + 2 * 8 * 2] = SwapLE16(100);
 		lm[2 + 8 * 7 + 8 * 7 * 2 * 2 + 11 + 10 * 8 * 2] = SwapLE16(100);
 		// - add unique
-		lm[2 + 8 * 7 + 8 * 7 * 2 * 2 + 6 + 7 * 8 * 2] = SwapLE16((UMT_WARLORD + 1) | (1 << 15));
+		lm[2 + 8 * 7 + 8 * 7 * 2 * 2 + 6 + 7 * 8 * 2] = SwapLE16(125); // UMT_WARLORD
 		// add objects
 		lm[2 + 8 * 7 + 8 * 7 * 2 * 2 + 8 * 7 * 2 * 2 + 2 + 3 * 8 * 2] = SwapLE16(108);
 		lm[2 + 8 * 7 + 8 * 7 * 2 * 2 + 8 * 7 * 2 * 2 + 2 + 9 * 8 * 2] = SwapLE16(108);
@@ -7564,7 +7570,29 @@ static BYTE* patchUnrav(int index, BYTE* cl2Buf, size_t *dwLen)
 	mem_free_dbg(cl2Buf);
 	return resCl2Buf;
 }
+#if 0
+static BYTE* fixBallBowSfx(BYTE* wavBuf, size_t *dwLen)
+{
+	const unsigned oldSize = 0x47B3;
+	const unsigned chunkOffset = 0x2C;
+	const unsigned chunkSize = 0x4653;
+	const unsigned chunkEnd = chunkOffset + chunkSize;
+	const unsigned newSize = chunkEnd + 1; // 0x47B4;
+	if (*dwLen != oldSize) {
+		// assert(*dwLen == newSize);
+		return wavBuf; // assume if it already done
+	}
 
+	BYTE* resWavBuf = DiabloAllocPtr(newSize);
+	memcpy(resWavBuf, wavBuf, chunkEnd);
+	*(DWORD*)&resWavBuf[4] = SwapLE32(newSize - 8); // fix file-size
+	// add padding
+	resWavBuf[chunkEnd + 1 - 1] = 0;
+	// copy rest of the bytes - skip rest of the file...
+	//memcpy(&resWavBuf[chunkEnd + 1], &wavBuf[chunkEnd], oldSize - chunkEnd);
+	return resWavBuf;
+}
+#endif // 0
 #endif // HELLFIRE
 #if 0
 static BYTE* patchMisFrames(int index, BYTE* cl2Buf, size_t *dwLen)
@@ -9025,6 +9053,11 @@ static BYTE* patchFile(int index, size_t *dwLen)
 		// move the graphics to the center + minor adjustments
 		buf = centerCursors(buf, dwLen);
 	} break;
+#ifdef HELLFIRE
+	//case FILE_SFX_FBALLBOW:
+	//	buf = fixBallBowSfx(buf, dwLen);
+	//	break;
+#endif
 	default:
 		ASSUME_UNREACHABLE
 		break;

@@ -104,6 +104,10 @@ typedef struct RECT_AREA32 {
 	int y2;
 } RECT_AREA32;
 
+typedef struct GRID_POS32 {
+	POS32 dun;
+} GRID_POS32;
+
 typedef struct CelMetaInfo {
 	DWORD cmiDimensions;
 	DWORD cmiDimensionsPerFrame;
@@ -221,9 +225,10 @@ typedef struct ItemData {
 	BYTE iMinDam;
 	BYTE iMaxDam;
 	BYTE iBaseCrit;
-	BYTE iMinStr;
-	BYTE iMinMag;
-	BYTE iMinDex;
+	BYTE iBasePow;
+	BYTE iReqStr; // the required strength to use the item
+	BYTE iReqMag; // the required magic to use the item
+	BYTE iReqDex; // the required dexterity to use the item
 	BOOLEAN iUsable;
 	BYTE iMinAC;
 	BYTE iMaxAC;
@@ -255,10 +260,9 @@ typedef struct ItemStruct {
 	uint16_t _iIdx;        // item_indexes
 	uint16_t _iCreateInfo; // icreateinfo_flag
 	union {
-		int _ix;
+		POS32 _ipos;  // Precise dungeon position of the item
 		int _iPHolder; // parent index of a placeholder entry in InvList
 	};
-	int _iy;
 	int _iCurs;   // item_cursor_graphic
 	int _itype;   // item_type
 	int _iMiscId; // item_misc_id
@@ -269,12 +273,12 @@ typedef struct ItemStruct {
 	BYTE _iMinDam;
 	BYTE _iMaxDam;
 	BYTE _iBaseCrit;
-	BYTE _iMinStr;
-	BYTE _iMinMag;
-	BYTE _iMinDex;
+	BYTE _iBasePow;
+	BYTE _iReqStr; // the required strength to use the item
+	BYTE _iReqMag; // the required magic to use the item
+	BYTE _iReqDex; // the required dexterity to use the item
 	BOOLEAN _iUsable; // can be placed in belt, can be consumed/used or stacked (if max durability is not 1)
 	BYTE _iPrePower; // item_effect_type -- unused
-	BYTE _iSufPower; // item_effect_type -- unused
 	BYTE _iMagical;	// item_quality
 	BYTE _iSelFlag;
 	BYTE _iSpawnIdx; // idx + 1 when the item is spawned, 0 otherwise
@@ -358,6 +362,13 @@ typedef struct PlrSkillStruct {
 } PlrSkillStruct;
 static_assert(sizeof(PlrSkillStruct) == 4 * sizeof(BYTE), "PlrSkillStruct is not packed tightly");
 
+typedef struct PlrBuildType {
+	BYTE _pbStr;
+	BYTE _pbMag;
+	BYTE _pbDex;
+	BYTE _pbVit;
+} PlrBuildType;
+
 typedef struct PlayerStruct {
 	int _pmode; // PLR_MODE
 	int _pDestAction;
@@ -379,14 +390,9 @@ typedef struct PlayerStruct {
 	int16_t _pTimer[NUM_PLRTIMERS];
 	unsigned _pExperience;
 	unsigned _pNextExper;
-	int _px;      // Tile X-position where the player should be drawn
-	int _py;      // Tile Y-position where the player should be drawn
-	int _pfutx;   // Future tile X-position where the player will be at the end of its action
-	int _pfuty;   // Future tile Y-position where the player will be at the end of its action
-	int _poldx;   // Most recent tile X-position where the player was at the start of its action
-	int _poldy;   // Most recent tile Y-position where the player was at the start of its action
-	int _pxoff;   // Pixel X-offset from tile position where the player should be drawn
-	int _pyoff;   // Pixel Y-offset from tile position where the player should be drawn
+	int _px;      // (Future) subtile X-position of the player
+	int _py;      // (Future) subtile Y-position of the player
+	POS32 _ppos;  // Precise dungeon position of the player
 	int _pdir;    // Direction faced by player (direction enum)
 	const BYTE* _pAnimData;
 	int _pAnimFrameLen; // Tick length of each frame in the current animation
@@ -394,7 +400,7 @@ typedef struct PlayerStruct {
 	unsigned _pAnimLen;   // Number of frames in current animation
 	unsigned _pAnimFrame; // Current frame of animation.
 	int _pAnimWidth;
-	int _pAnimXOffset;
+	int _pAnimXOffset; // unused
 	unsigned _plid; // light id of the player
 	unsigned _pvid; // vision id of the player
 	PlrSkillStruct _pMainSkill; // the selected attack/movement skill for the primary action
@@ -408,6 +414,7 @@ typedef struct PlayerStruct {
 	unsigned _pSkillExp[64];
 	uint64_t _pMemSkills;  // Bitmask of learned skills
 	char _pName[PLR_NAME_LEN];
+	PlrBuildType _pBuildType;
 	uint16_t _pBaseStr;
 	uint16_t _pBaseMag;
 	uint16_t _pBaseDex;
@@ -446,6 +453,7 @@ typedef struct PlayerStruct {
 	BOOLEAN _pInfraFlag; // unused
 	BYTE _pgfxnum; // Bitmask indicating what variant of the sprite the player is using. Lower byte define weapon (anim_weapon_id) and higher values define armour (starting with anim_armor_id)
 	BOOLEAN _pHasUnidItem; // whether the player has an unidentified (magic) item equipped
+	int _pMaxVelo;   // maximum velocity of the player (precise dungeon units per tick)
 	int _pISlMinDam; // min slash-damage (swords, axes)
 	int _pISlMaxDam; // max slash-damage (swords, axes)
 	int _pIBlMinDam; // min blunt-damage (maces, axes)
@@ -454,6 +462,7 @@ typedef struct PlayerStruct {
 	int _pIPcMaxDam; // max puncture-damage (bows, daggers)
 	int _pIChMinDam; // min charge-damage (shield charge)
 	int _pIChMaxDam; // max charge-damage (shield charge)
+	int _pIPower; // magic power of the player spells
 	int _pIEvasion;
 	int _pIAC;
 	int8_t _pMagResist;
@@ -484,7 +493,7 @@ typedef struct PlayerStruct {
 	int _pIAMinDam; // min acid damage (item's added acid damage)
 	int _pIAMaxDam; // max acid damage (item's added acid damage)
 	BYTE* _pAnimFileData[NUM_PGXS]; // file-pointers of the animations
-	ALIGNMENT(194, 109)
+	ALIGNMENT(195, 112)
 } PlayerStruct;
 
 #if defined(X86_32bit_COMP) || defined(X86_64bit_COMP)
@@ -507,7 +516,7 @@ typedef struct TextData {
 //////////////////////////////////////////////////
 
 typedef struct MissileData {
-	int (*mAddProc)(int, int, int, int, int, int, int, int, int);
+	int (*mAddProc)(int, POS32, int, int, int, int);
 	void (*mProc)(int);
 	BYTE mdFlags; // missile_flags
 	BYTE mResist; // missile_resistance
@@ -554,20 +563,16 @@ typedef struct MissileStruct {
 	int _miAnimFrameLen; // Tick length of each frame in the current animation
 	int _miAnimLen;   // Number of frames in current animation
 	int _miAnimWidth;
-	int _miAnimXOffset;
 	int _miAnimCnt; // Increases by one each game tick, counting how close we are to _miAnimFrameLen
 	int _miAnimAdd;
 	int _miAnimFrame; // Current frame of animation.
-	int _misx;    // Initial tile X-position
-	int _misy;    // Initial tile Y-position
-	int _mix;     // Tile X-position where the missile should be drawn
-	int _miy;     // Tile Y-position where the missile should be drawn
-	int _mixoff;  // Pixel X-offset from tile position where the missile should be drawn
-	int _miyoff;  // Pixel Y-offset from tile position where the missile should be drawn
+	POS32 _misrcpos;  // Starting dungeon position of the missile
+	POS32 _mipos; // Precise dungeon position of the missile
+	int _mizoff;  // Pixel Z-offset from tile position where the missile should be drawn
 	int _mixvel;  // Missile tile (X - Y)-velocity while moving. This gets added onto _mitxoff each game tick
 	int _miyvel;  // Missile tile (X + Y)-velocity while moving. This gets added onto _mityoff each game tick
-	int _mitxoff; // How far the missile has travelled in its lifespan along the (X - Y)-axis. mix/miy/mxoff/myoff get updated every game tick based on this
-	int _mityoff; // How far the missile has travelled in its lifespan along the (X + Y)-axis. mix/miy/mxoff/myoff get updated every game tick based on this
+	int _mitxoff; // How far the missile has travelled in its lifespan along the (X - Y)-axis. mipos get updated every game tick based on this
+	int _mityoff; // How far the missile has travelled in its lifespan along the (X + Y)-axis. mipos get updated every game tick based on this
 	int _miDir;   // The direction of the missile
 	int _miSpllvl;
 	int _miSource; // missile_source_type
@@ -584,8 +589,8 @@ typedef struct MissileStruct {
 	int _miVar5;
 	int _miVar6;
 	int _miVar7; // distance travelled in case of ARROW missiles
-	int _miVar8; // last target in case of non-DOT missiles
-	ALIGNMENT(10, 24)
+	int _miVar8; // last target
+	ALIGNMENT(12, 26)
 } MissileStruct;
 
 #ifdef X86_32bit_COMP
@@ -681,6 +686,8 @@ typedef struct MonFileData {
 	BOOLEAN moSndSpecial;
 	BYTE moAFNum;
 	BYTE moAFNum2;
+	BYTE moAFLen;
+	BYTE moAFLen2;
 	ALIGNMENT(2, 6)
 } MonFileData;
 #if defined(X86_32bit_COMP) || defined(X86_64bit_COMP)
@@ -689,14 +696,10 @@ static_warning((sizeof(MonFileData) & (sizeof(MonFileData) - 1)) == 0, "Align Mo
 #pragma pack(push, 1)
 typedef struct MapMonData {
 	int cmType;
-	BOOL cmPlaceScatter;
-	SoundSample cmSnds[NUM_MON_SFX][2];
-	BYTE* cmAnimData[NUM_MON_ANIM];
-	MonAnimStruct cmAnims[NUM_MON_ANIM];
-	const char* cmName;
 	uint16_t cmFileNum;
 	BYTE cmLevel;
 	BYTE cmSelFlag;
+	const char* cmName;
 	MonsterAI cmAI;
 	unsigned cmFlags;    // _monster_flag
 	int cmHit;           // hit chance (melee+projectile)
@@ -710,14 +713,18 @@ typedef struct MapMonData {
 	int cmEvasion;       // evasion: used against magic-projectile
 	unsigned cmMagicRes; // resistances of the monster (_monster_resistance)
 	unsigned cmExp;
-	int cmWidth;
-	int cmXOffset;
-	BYTE cmAFNum;
-	BYTE cmAFNum2;
-	uint16_t cmAlign_0; // unused
+	BYTE cmAFNum;  // action frame number of the attack animation
+	BYTE cmAFNum2; // action frame number of the special animation
+	BYTE cmAFLen;  // unused
+	BYTE cmAFLen2; // length of the action frame for the special animation
+	int cmMaxVelo; // maximum velocity of the monster (precise dungeon units per tick)
+	int cmAnimWidth;
 	int cmMinHP;
 	int cmMaxHP;
-	ALIGNMENT(24, 17);
+	BOOL cmPlaceScatter;
+	BYTE* cmAnimData[NUM_MON_ANIM];
+	MonAnimStruct cmAnims[NUM_MON_ANIM];
+	ALIGNMENT(40, 1);
 } MapMonData;
 #ifdef X86_32bit_COMP
 static_warning((sizeof(MapMonData) & (sizeof(MapMonData) - 1)) == 0, "Align MapMonData closer to power of 2 for better performance.");
@@ -735,20 +742,12 @@ typedef struct MonsterStruct {
 	int _mgoalvar1;
 	int _mgoalvar2;
 	int _mgoalvar3;
-	int _mx;           // Tile X-position where the monster should be drawn
-	int _my;           // Tile Y-position where the monster should be drawn
-	int _mfutx;        // Future tile X-position where the monster will be at the end of its action
-	int _mfuty;        // Future tile Y-position where the monster will be at the end of its action
-	int _moldx;        // Most recent tile X-position where the monster was at the start of its action
-	int _moldy;        // Most recent tile Y-position where the monster was at the start of its action
-	int _mxoff;        // Pixel X-offset from tile position where the monster should be drawn
-	int _myoff;        // Pixel Y-offset from tile position where the monster should be drawn
+	int _mx;           // (Future) subtile X-position of the monster
+	int _my;           // (Future) subtile Y-position of the monster
+	POS32 _mpos;       // Precise dungeon position of the monster
 	int _mdir;         // Direction faced by monster (direction enum)
-	int _menemy;       // The current target of the monster. An index in to either a player(zero or positive) or a monster (negative)
-	BYTE _menemyx;     // Future (except for teleporting) tile X-coordinate of the enemy
-	BYTE _menemyy;     // Future (except for teleporting) tile Y-coordinate of the enemy
-	BYTE _mListener;   // the player to whom the monster is talking to (unused)
-	BOOLEAN _mDelFlag; // unused
+	int _menemy;       // The current target of the monster. An index in to either a player (positive) or a monster (negative)
+	unsigned _mFlags;  // _monster_flag
 	const BYTE* _mAnimData;
 	int _mAnimFrameLen; // Tick length of each frame in the current animation
 	int _mAnimCnt;   // Increases by one each game tick, counting how close we are to _mAnimFrameLen
@@ -768,21 +767,22 @@ typedef struct MonsterStruct {
 	int _mlasty; // the last known (future) tile Y-coordinate of the enemy
 	int32_t _mRndSeed;
 	int32_t _mAISeed;
-	BYTE _muniqtype;
-	BYTE _muniqanim;
+	BYTE _muniqtype;   // unused
+	BYTE _muniqanim;   // unused
 	BYTE _mNameColor;  // color of the tooltip. white: normal, blue: pack; gold: unique. (text_color)
 	BYTE _mlid;        // light id of the monster
 	BYTE _mleader;     // the leader of the monster
 	BYTE _mleaderflag; // the status of the monster's leader
 	BYTE _mpacksize;   // the number of 'pack'-monsters close to their leader
 	BYTE _mvid;        // vision id of the monster (for minions only)
-	const char* _mName;
+	int _mType;        // _monster_id
 	uint16_t _mFileNum; // _monster_gfx_id
 	BYTE _mLevel;
 	BYTE _mSelFlag;
+	const char* _mName;
 	MonsterAI _mAI;
-	unsigned _mFlags;    // _monster_flag
-	int _mHit;           // hit chance (melee+projectile)
+	unsigned _mBaseFlags; // _monster_flag
+	int _mHit;            // hit chance (melee+projectile)
 	int _mMinDamage;
 	int _mMaxDamage;
 	int _mHit2;          // hit chance of special melee attacks
@@ -793,14 +793,14 @@ typedef struct MonsterStruct {
 	int _mEvasion;       // evasion: used against magic-projectile
 	unsigned _mMagicRes; // resistances of the monster (_monster_resistance)
 	unsigned _mExp;
-	int _mAnimWidth;
-	int _mAnimXOffset;
 	BYTE _mAFNum;  // action frame number of the attack animation
 	BYTE _mAFNum2; // action frame number of the special animation
-	uint16_t _mAlign_0; // unused
-	int _mType; // _monster_id
+	BYTE _mAFLen;  // unused
+	BYTE _mAFLen2; // length of the action frame for the special animation
+	int _mMaxVelo; // maximum velocity of the monster (precise dungeon units per tick)
+	int _mAnimWidth;
 	MonAnimStruct* _mAnims;
-	ALIGNMENT(6, 2)
+	ALIGNMENT(10, 6)
 } MonsterStruct;
 
 #if defined(X86_32bit_COMP) || defined(X86_64bit_COMP)
@@ -811,31 +811,15 @@ typedef struct MonEnemyStruct {
 	int _meLastDir; // direction
 	int _meRealDir; // direction
 	int _meRealDist;
+	POS32 _mePos;
 } MonEnemyStruct;
 
 typedef struct UniqMonData {
-	int mtype; // _monster_id
-	const char* mName;
-	BYTE muTrans;
+	BYTE muType;     // _monster_id
 	BYTE muLevelIdx; // level-index to place the monster (dungeon_level)
-	BYTE muLevel;    // difficulty level of the monster
-	uint16_t mmaxhp;
-	MonsterAI mAI;
-	BYTE mMinDamage;
-	BYTE mMaxDamage;
-	BYTE mMinDamage2;
-	BYTE mMaxDamage2;
-	uint16_t mMagicRes;  // resistances in normal and nightmare difficulties (_monster_resistance)
-	uint16_t mMagicRes2; // resistances in hell difficulty (_monster_resistance)
-	BYTE mUnqFlags;// _uniq_monster_flag
-	BYTE mUnqHit;  // to-hit (melee+projectile) bonus
-	BYTE mUnqHit2; // to-hit (special melee attacks) bonus
-	BYTE mUnqMag;  // to-hit (magic-projectile) bonus
-	BYTE mUnqEva;  // evasion bonus
-	BYTE mUnqAC;   // armor class bonus
-	BYTE mQuestId; // quest_id
-	int mtalkmsg;  // _speech_id
-	ALIGNMENT(6, 3)
+	BYTE mUnqFlags;  // _uniq_monster_flag
+	BYTE mQuestId;   // quest_id
+	int mtalkmsg;    // _speech_id
 } UniqMonData;
 
 #if defined(X86_32bit_COMP) || defined(X86_64bit_COMP)
@@ -903,8 +887,7 @@ static_warning((sizeof(ObjFileData) & (sizeof(ObjFileData) - 1)) == 0, "Align Ob
 
 typedef struct ObjectStruct {
 	int _otype; // _object_id
-	int _ox;    // Tile X-position of the object
-	int _oy;    // Tile Y-position of the object
+	POS32 _opos; // Precise dungeon position of the object
 	int _oSFX;  // _sfx_id
 	BYTE _oSFXCnt;
 	BYTE _oAnimFlag;  // object_anim_mode
@@ -917,7 +900,6 @@ typedef struct ObjectStruct {
 	int _oAnimLen;   // Number of frames in current animation
 	int _oAnimFrame; // Current frame of animation.
 	int _oAnimWidth;
-	int _oAnimXOffset;
 	//BOOL _oDelFlag;
 	BOOLEAN _oSolidFlag;
 	BYTE _oBreak; // object_break_mode
@@ -926,7 +908,7 @@ typedef struct ObjectStruct {
 	BOOLEAN _oMissFlag;
 	BYTE _oDoorFlag; // object_door_type
 	BYTE _oSelFlag;
-	BOOLEAN _oPreFlag;
+	BYTE _oPreFlag;
 	unsigned _olid; // light id of the object
 	int32_t _oRndSeed;
 	int _oVar1;
@@ -937,7 +919,7 @@ typedef struct ObjectStruct {
 	int _oVar6;
 	int _oVar7;
 	int _oVar8;
-	ALIGNMENT(7, 6)
+	ALIGNMENT(8, 7)
 } ObjectStruct;
 
 #if defined(X86_32bit_COMP) || defined(X86_64bit_COMP)
@@ -1061,6 +1043,9 @@ typedef struct LE_INT32 {
 		return _value != oval._value;
 	};
 	operator int() const { return (int32_t)SwapLE32(_value); }
+	void operator/=(const int v) {
+		_value = SwapLE32(SwapLE32(_value) / v);
+	};
 } LE_INT32;
 
 typedef struct LE_UINT64 {
@@ -1130,6 +1115,7 @@ typedef struct PkPlayerStruct {
 	//BYTE pManaShield;
 	//LE_INT16 pTimer[NUM_PLRTIMERS];
 	LE_UINT32 pExperience;
+	PlrBuildType pBuildType;
 	LE_UINT16 pBaseStr;
 	LE_UINT16 pBaseMag;
 	LE_UINT16 pBaseDex;
@@ -1172,11 +1158,11 @@ typedef struct LSaveGameHeaderStruct {
 	LE_INT32 vhSeeds[NUM_LEVELS];
 	LSaveGameDynLvlStruct vhDynLvls[NUM_DYNLVLS];
 	LE_INT32 vhCurrSeed;
-	LE_INT32 vhViewX;
-	LE_INT32 vhViewY;
+	LE_INT32 vhViewDunX;
+	LE_INT32 vhViewDunY;
 	LE_INT32 vhScrollXOff;
 	LE_INT32 vhScrollYOff;
-	LE_INT32 vhScrollDir;
+	// LE_INT32 vhScrollDir;
 	LE_INT32 vhHPPer;
 	LE_INT32 vhManaPer;
 	BYTE vhLvlUpFlag;
@@ -1213,8 +1199,8 @@ typedef struct LSaveGameLvlMetaStruct {
 
 typedef struct LSaveItemStruct {
 	PkItemStruct viPkItem;
-	LE_INT32 vix;
-	LE_INT32 viy;
+	LE_INT32 vidx;   // Precise dungeon X-position of the item
+	LE_INT32 vidy;   // Precise dungeon Y-position of the item
 	BYTE viMagical;  // item_quality
 	BYTE viSelFlag;
 	BYTE viSpawnIdx; // idx + 1 when the item is spawned, 0 otherwise
@@ -1249,14 +1235,10 @@ typedef struct LSavePlayerStruct {
 	LE_INT16 vpTimer[NUM_PLRTIMERS];
 	LE_UINT32 vpExperience;
 	LE_UINT32 vpNextExper;
-	LE_INT32 vpx;      // Tile X-position where the player should be drawn
-	LE_INT32 vpy;      // Tile Y-position where the player should be drawn
-	LE_INT32 vpfutx;   // Future tile X-position where the player will be at the end of its action
-	LE_INT32 vpfuty;   // Future tile Y-position where the player will be at the end of its action
-	LE_INT32 vpoldx;   // Most recent tile X-position where the player was at the start of its action
-	LE_INT32 vpoldy;   // Most recent tile Y-position where the player was at the start of its action
-	LE_INT32 vpxoff;   // Pixel X-offset from tile position where the player should be drawn
-	LE_INT32 vpyoff;   // Pixel Y-offset from tile position where the player should be drawn
+	LE_INT32 vpx;      // (Future) subtile X-position of the player
+	LE_INT32 vpy;      // (Future) subtile Y-position of the player
+	LE_INT32 vpdx;     // Precise dungeon X-position of the player
+	LE_INT32 vpdy;     // Precise dungeon Y-position of the player
 	LE_INT32 vpdir;    // Direction faced by player (direction enum)
 	INT vpAnimDataAlign;
 	INT vpAnimFrameLenAlign; // Tick length of each frame in the current animation
@@ -1278,6 +1260,7 @@ typedef struct LSavePlayerStruct {
 	LE_UINT32 vpSkillExp[64];
 	LE_UINT64 vpMemSkills;  // Bitmask of learned skills
 	char vpName[PLR_NAME_LEN];
+	PlrBuildType vpBuildType;
 	LE_UINT16 vpBaseStr;
 	LE_UINT16 vpBaseMag;
 	LE_UINT16 vpBaseDex;
@@ -1315,20 +1298,13 @@ typedef struct LSaveMonsterStruct {
 	LE_INT32 vmgoalvar1;
 	LE_INT32 vmgoalvar2;
 	LE_INT32 vmgoalvar3;
-	LE_INT32 vmx;           // Tile X-position where the monster should be drawn
-	LE_INT32 vmy;           // Tile Y-position where the monster should be drawn
-	LE_INT32 vmfutx;        // Future tile X-position where the monster will be at the end of its action
-	LE_INT32 vmfuty;        // Future tile Y-position where the monster will be at the end of its action
-	LE_INT32 vmoldx;        // Most recent tile X-position where the monster was at the start of its action
-	LE_INT32 vmoldy;        // Most recent tile Y-position where the monster was at the start of its action
-	LE_INT32 vmxoff;        // Pixel X-offset from tile position where the monster should be drawn
-	LE_INT32 vmyoff;        // Pixel Y-offset from tile position where the monster should be drawn
-	LE_INT32 vmdir;         // Direction faced by monster (direction enum)
-	LE_INT32 vmenemy;       // The current target of the monster. An index in to either the plr or monster array depending on _mFlags (MFLAG_TARGETS_MONSTER)
-	BYTE vmenemyx;          // Future (except for teleporting) tile X-coordinate of the enemy
-	BYTE vmenemyy;          // Future (except for teleporting) tile Y-coordinate of the enemy
-	BYTE vmListener;        // the player to whom the monster is talking to (unused)
-	BOOLEAN vmDelFlag; // unused
+	LE_INT32 vmx;      // (Future) subtile X-position of the monster
+	LE_INT32 vmy;      // (Future) subtile Y-position of the monster
+	LE_INT32 vmdx;     // Precise dungeon X-position of the monster
+	LE_INT32 vmdy;     // Precise dungeon Y-position of the monster
+	LE_INT32 vmdir;    // Direction faced by monster (direction enum)
+	LE_INT32 vmenemy;  // The current target of the monster. An index in to either the plr or monster array depending on _mFlags (MFLAG_TARGETS_MONSTER)
+	LE_UINT32 vmFlags; // _monster_flag
 	INT vmAnimDataAlign;
 	INT vmAnimFrameLenAlign; // Tick length of each frame in the current animation
 	LE_INT32 vmAnimCnt;   // Increases by one each game tick, counting how close we are to vmAnimFrameLen
@@ -1356,16 +1332,17 @@ typedef struct LSaveMonsterStruct {
 	BYTE vmleaderflag; // the status of the monster's leader
 	BYTE vmpacksize;   // the number of 'pack'-monsters close to their leader
 	BYTE vmvid;        // vision id of the monster (for minions only)
-	INT vmNameAlign;
-	LE_UINT16 vmFileNum;
+	LE_INT32 vmType;   // _monster_id
+	LE_UINT16 vmFileNum; // _monster_gfx_id
 	BYTE vmLevel;
 	BYTE vmSelFlag;
-	BYTE vmAI_aiType;   // MonsterAI.aiType
-	BYTE vmAI_aiInt;    // MonsterAI.aiInt
-	BYTE vmAI_aiParam1; // MonsterAI.aiParam1
-	BYTE vmAI_aiParam2; // MonsterAI.aiParam2
-	LE_UINT32 vmFlags;
-	LE_INT32 vmHit;    // hit chance (melee+projectile)
+	INT vmNameAlign;
+	BYTE vmAI_aiType;      // MonsterAI.aiType
+	BYTE vmAI_aiInt;       // MonsterAI.aiInt
+	BYTE vmAI_aiParam1;    // MonsterAI.aiParam1
+	BYTE vmAI_aiParam2;    // MonsterAI.aiParam2
+	LE_UINT32 vmBaseFlags; // _monster_flag
+	LE_INT32 vmHit;        // hit chance (melee+projectile)
 	LE_INT32 vmMinDamage;
 	LE_INT32 vmMaxDamage;
 	LE_INT32 vmHit2;   // hit chance of special melee attacks
@@ -1376,6 +1353,11 @@ typedef struct LSaveMonsterStruct {
 	LE_INT32 vmEvasion;    // evasion: used against magic-projectile
 	LE_UINT32 vmMagicRes;  // resistances of the monster (_monster_resistance)
 	LE_UINT32 vmExp;
+	BYTE vmAFNum;  // action frame number of the attack animation
+	BYTE vmAFNum2; // action frame number of the special animation
+	BYTE vmAFLen;  // unused
+	BYTE vmAFLen2; // length of the action frame for the special animation
+	LE_INT32 vmMaxVelo; // maximum velocity of the monster (precise dungeon units per tick)
 } LSaveMonsterStruct;
 
 typedef struct LSaveMissileStruct {
@@ -1393,20 +1375,18 @@ typedef struct LSaveMissileStruct {
 	INT vmiAnimFrameLenAlign; // Tick length of each frame in the current animation
 	INT vmiAnimLenAlign;   // Number of frames in current animation
 	INT vmiAnimWidthAlign;
-	INT vmiAnimXOffsetAlign;
 	LE_INT32 vmiAnimCnt; // Increases by one each game tick, counting how close we are to vmiAnimFrameLen
 	LE_INT32 vmiAnimAdd;
 	LE_INT32 vmiAnimFrame; // Current frame of animation.
-	LE_INT32 vmisx;    // Initial tile X-position
-	LE_INT32 vmisy;    // Initial tile Y-position
-	LE_INT32 vmix;     // Tile X-position where the missile should be drawn
-	LE_INT32 vmiy;     // Tile Y-position where the missile should be drawn
-	LE_INT32 vmixoff;  // Pixel X-offset from tile position where the missile should be drawn
-	LE_INT32 vmiyoff;  // Pixel Y-offset from tile position where the missile should be drawn
+	LE_INT32 vmisx;    // Starting dungeon X-position of the missile
+	LE_INT32 vmisy;    // Starting dungeon Y-position of the missile
+	LE_INT32 vmidx;    // Precise dungeon X-position of the missile
+	LE_INT32 vmidy;    // Precise dungeon Y-position of the missile
+	LE_INT32 vmizoff;  // Pixel Z-offset from tile position where the missile should be drawn
 	LE_INT32 vmixvel;  // Missile tile (X - Y)-velocity while moving. This gets added onto _mitxoff each game tick
 	LE_INT32 vmiyvel;  // Missile tile (X + Y)-velocity while moving. This gets added onto _mityoff each game tick
-	LE_INT32 vmitxoff; // How far the missile has travelled in its lifespan along the (X - Y)-axis. mix/miy/mxoff/myoff get updated every game tick based on this
-	LE_INT32 vmityoff; // How far the missile has travelled in its lifespan along the (X + Y)-axis. mix/miy/mxoff/myoff get updated every game tick based on this
+	LE_INT32 vmitxoff; // How far the missile has travelled in its lifespan along the (X - Y)-axis. mipos get updated every game tick based on this
+	LE_INT32 vmityoff; // How far the missile has travelled in its lifespan along the (X + Y)-axis. mipos get updated every game tick based on this
 	LE_INT32 vmiDir;   // The direction of the missile
 	LE_INT32 vmiSpllvl;
 	LE_INT32 vmiSource; // missile_source_type
@@ -1427,8 +1407,8 @@ typedef struct LSaveMissileStruct {
 
 typedef struct LSaveObjectStruct {
 	LE_INT32 votype; // _object_id
-	LE_INT32 vox;
-	LE_INT32 voy;
+	LE_INT32 vodx;
+	LE_INT32 vody;
 	LE_INT32 voSFX; // ssfx_id
 	BYTE voSFXCnt;
 	BYTE voAnimFlag;
@@ -1441,7 +1421,6 @@ typedef struct LSaveObjectStruct {
 	LE_INT32 voAnimLen;   // Number of frames in current animation
 	LE_INT32 voAnimFrame; // Current frame of animation.
 	INT voAnimWidthAlign;
-	INT voAnimXOffsetAlign;
 	BOOLEAN voSolidFlag;
 	BYTE voBreak; // object_break_mode
 	BYTE voTrapChance;
@@ -1449,7 +1428,7 @@ typedef struct LSaveObjectStruct {
 	BOOLEAN voMissFlag;
 	BYTE voDoorFlag; // object_door_type
 	BYTE voSelFlag;
-	BOOLEAN voPreFlag;
+	BYTE voPreFlag;
 	LE_UINT32 volid; // light id of the object
 	LE_INT32 voRndSeed;
 	LE_INT32 voVar1;
@@ -1473,18 +1452,15 @@ typedef struct LSaveQuestStruct {
 typedef struct LSaveLightListStruct {
 	LE_INT32 vlx;
 	LE_INT32 vly;
+	LE_INT32 vlxoff;
+	LE_INT32 vlyoff;
 	LE_INT32 vlunx;
 	LE_INT32 vluny;
 	BYTE vlradius;
 	BYTE vlunr;
-	int8_t vlunxoff;
-	int8_t vlunyoff;
 	BOOLEAN vldel;
 	BOOLEAN vlunflag;
-	BOOLEAN vlmine;
-	BYTE vlAlign2;
-	LE_INT32 vlxoff;
-	LE_INT32 vlyoff;
+	BOOL vlmine;
 } LSaveLightListStruct;
 
 typedef struct LSavePortalStruct {
@@ -1519,29 +1495,29 @@ typedef struct TCmd {
 
 typedef struct TCmdLoc {
 	BYTE bCmd;
-	BYTE x;
-	BYTE y;
+	LE_INT32 x;
+	LE_INT32 y;
 } TCmdLoc;
 
 typedef struct TCmdLocBParam1 {
 	BYTE bCmd;
-	BYTE x;
-	BYTE y;
+	LE_INT32 x;
+	LE_INT32 y;
 	BYTE bParam1;
 } TCmdLocBParam1;
 
 typedef struct TCmdLocBParam2 {
 	BYTE bCmd;
-	BYTE x;
-	BYTE y;
+	LE_INT32 x;
+	LE_INT32 y;
 	BYTE bParam1;
 	BYTE bParam2;
 } TCmdLocBParam2;
 
 typedef struct TCmdLocParam1 {
 	BYTE bCmd;
-	BYTE x;
-	BYTE y;
+	LE_INT32 x;
+	LE_INT32 y;
 	LE_UINT16 wParam1;
 } TCmdLocParam1;
 
@@ -1597,15 +1573,15 @@ typedef struct TCmdItemOp {
 
 typedef struct TCmdLocSkill {
 	BYTE bCmd;
-	BYTE x;
-	BYTE y;
+	LE_INT32 x;
+	LE_INT32 y;
 	CmdSkillUse lsu;
 } TCmdLocSkill;
 
 typedef struct TCmdLocDisarm {
 	BYTE bCmd;
-	BYTE x;
-	BYTE y;
+	LE_INT32 x;
+	LE_INT32 y;
 	BYTE oi;
 	int8_t from;
 } TCmdLocDisarm;
@@ -1675,8 +1651,8 @@ typedef struct TCmdQuest {
 typedef struct TCmdGItem {
 	BYTE bCmd;
 	BYTE bLevel;
-	BYTE x;
-	BYTE y;
+	LE_INT32 x;
+	LE_INT32 y;
 	BYTE fromFloor;
 	PkItemStruct item;
 } TCmdGItem;
@@ -1684,15 +1660,15 @@ typedef struct TCmdGItem {
 typedef struct TCmdPItem {
 	BYTE bCmd;
 	BYTE bLevel;
-	BYTE x;
-	BYTE y;
+	LE_INT32 x;
+	LE_INT32 y;
 } TCmdPItem;
 
 typedef struct TCmdRPItem {
 	BYTE bCmd;
 	BYTE bLevel;
-	BYTE x;
-	BYTE y;
+	LE_INT32 x;
+	LE_INT32 y;
 	BOOLEAN bFlipFlag;
 	PkItemStruct item;
 } TCmdRPItem;
@@ -1714,8 +1690,8 @@ typedef struct TCmdStore2 {
 typedef struct TCmdJoinLevel {
 	BYTE bCmd;
 	BYTE lLevel;
-	BYTE px;
-	BYTE py;
+	LE_INT32 px;
+	LE_INT32 py;
 	LE_INT32 php;
 	LE_INT32 pmp;
 	LE_INT16 lTimer1;
@@ -1768,20 +1744,19 @@ typedef struct TSyncHeader {
 #ifdef HELLFIRE
 	LE_UINT16 wToHit;
 	LE_UINT16 wMaxDam;
-	BYTE bMinStr;
-	BYTE bMinMag;
-	BYTE bMinDex;
+	BYTE bReqStr;
+	BYTE bReqMag;
+	BYTE bReqDex;
 	BYTE bAC;
 #endif*/
 } TSyncHeader;
 
 typedef struct TSyncMonster {
 	BYTE nmndx;
-	BYTE nmx;
-	BYTE nmy;
+	LE_INT32 nmx;
+	LE_INT32 nmy;
 	BYTE nmdir;
 	BYTE nmleaderflag;
-	LE_UINT32 nmactive;
 	LE_INT32 nmhitpoints;
 } TSyncMonster;
 
@@ -1795,14 +1770,10 @@ typedef struct TSyncLvlPlayer {
 	LE_INT32 spDestParam3;
 	LE_INT32 spDestParam4;
 	LE_INT16 spTimer[NUM_PLRTIMERS];
-	BYTE spx;      // Tile X-position where the player should be drawn
-	BYTE spy;      // Tile Y-position where the player should be drawn
-//	BYTE spfutx;   // Future tile X-position where the player will be at the end of its action
-//	BYTE spfuty;   // Future tile Y-position where the player will be at the end of its action
-//	BYTE spoldx;   // Most recent tile X-position where the player was at the start of its action
-//	BYTE spoldy;   // Most recent tile Y-position where the player was at the start of its action
-//	LE_INT32 spxoff;   // Pixel X-offset from tile position where the player should be drawn
-//	LE_INT32 spyoff;   // Pixel Y-offset from tile position where the player should be drawn
+	BYTE spx;      // (Future) subtile X-position of the player
+	BYTE spy;      // (Future) subtile Y-position of the player
+	LE_INT32 spdx; // Precise dungeon X-position of the player
+	LE_INT32 spdy; // Precise dungeon Y-position of the player
 	BYTE spdir;    // Direction faced by player (direction enum)
 	BYTE spAnimFrame; // Current frame of animation.
 	BYTE spAnimCnt;   // Increases by one each game tick, counting how close we are to _pAnimFrameLen
@@ -1830,20 +1801,12 @@ typedef struct TSyncLvlMonster {
 	LE_INT32 smGoalvar1;
 	LE_INT32 smGoalvar2;
 	LE_INT32 smGoalvar3;
-	BYTE smx;          // Tile X-position where the monster should be drawn
-	BYTE smy;          // Tile Y-position where the monster should be drawn
-//	BYTE smfutx;       // Future tile X-position where the monster will be at the end of its action
-//	BYTE smfuty;       // Future tile Y-position where the monster will be at the end of its action
-//	BYTE smoldx;       // Most recent tile X-position where the monster was at the start of its action
-//	BYTE smoldy;       // Most recent tile Y-position where the monster was at the start of its action
-//	LE_INT32 smxoff;   // Pixel X-offset from tile position where the monster should be drawn
-//	LE_INT32 smyoff;   // Pixel Y-offset from tile position where the monster should be drawn
+	BYTE smx;          // (Future) subtile X-position of the monster
+	BYTE smy;          // (Future) subtile Y-position of the monster
+	LE_INT32 smdx;     // Precise dungeon X-position of the monster
+	LE_INT32 smdy;     // Precise dungeon Y-position of the monster
 	BYTE smdir;        // Direction faced by monster (direction enum)
 	LE_INT32 smenemy;  // The current target of the monster. An index in to either a player(zero or positive) or a monster (negative)
-	BYTE smenemyx;     // Future (except for teleporting) tile X-coordinate of the enemy
-	BYTE smenemyy;     // Future (except for teleporting) tile Y-coordinate of the enemy
-	BYTE smListener;   // the player to whom the monster is talking to (unused)
-	BOOLEAN smDelFlag; // unused
 	BYTE smAnimCnt;    // Increases by one each game tick, counting how close we are to _mAnimFrameLen
 	BYTE smAnimFrame;  // Current frame of animation.
 	LE_INT32 smVar1;
@@ -1861,7 +1824,7 @@ typedef struct TSyncLvlMonster {
 	BYTE smLeaderflag; // the status of the monster's leader
 	//BYTE smPacksize; // the number of 'pack'-monsters close to their leader
 	//BYTE falign_CB;
-	LE_UINT32 smFlags;
+	LE_UINT32 smFlags; // _monster_flag
 } TSyncLvlMonster;
 
 typedef struct TSyncLvlMissile {
@@ -1872,16 +1835,15 @@ typedef struct TSyncLvlMissile {
 	int8_t smiAnimAdd;
 	BYTE smiAnimFrame; // Current frame of animation.
 	BYTE smiDir;   // The direction of the missile
-	BYTE smisx;    // Initial tile X-position for missile
-	BYTE smisy;    // Initial tile Y-position for missile
-	BYTE smix;     // Tile X-position where the missile should be drawn
-	BYTE smiy;     // Tile Y-position where the missile should be drawn
-	LE_INT32 smixoff;  // Pixel X-offset from tile position where the missile should be drawn
-	LE_INT32 smiyoff;  // Pixel Y-offset from tile position where the missile should be drawn
+	LE_INT32 smisx;    // Starting dungeon X-position of the missile
+	LE_INT32 smisy;    // Starting dungeon Y-position of the missile
+	LE_INT32 smidx;    // Precise dungeon X-position of the missile
+	LE_INT32 smidy;    // Precise dungeon Y-position of the missile
+	LE_INT32 smizoff;  // Pixel Z-offset from tile position where the missile should be drawn
 	LE_INT32 smixvel;  // Missile tile (X - Y)-velocity while moving. This gets added onto _mitxoff each game tick
 	LE_INT32 smiyvel;  // Missile tile (X + Y)-velocity while moving. This gets added onto _mityoff each game tick
-	LE_INT32 smitxoff; // How far the missile has travelled in its lifespan along the (X - Y)-axis. mix/miy/mxoff/myoff get updated every game tick based on this
-	LE_INT32 smityoff; // How far the missile has travelled in its lifespan along the (X + Y)-axis. mix/miy/mxoff/myoff get updated every game tick based on this
+	LE_INT32 smitxoff; // How far the missile has travelled in its lifespan along the (X - Y)-axis. mipos get updated every game tick based on this
+	LE_INT32 smityoff; // How far the missile has travelled in its lifespan along the (X + Y)-axis. mipos get updated every game tick based on this
 	LE_INT32 smiSpllvl; // TODO: int?
 	LE_INT32 smiSource; // TODO: int?
 	LE_INT32 smiCaster; // TODO: int?
@@ -1928,13 +1890,12 @@ typedef struct NormalMsgPkt {
 
 typedef struct DDMonster {
 	BYTE dmCmd;
-	BYTE dmx;
-	BYTE dmy;
+	LE_INT32 dmx;
+	LE_INT32 dmy;
 	BYTE dmdir;
 	BYTE dmleaderflag;
 	BYTE dmWhoHit;
 	BYTE dmSIdx;
-	LE_UINT32 dmactive;
 	LE_INT32 dmhitpoints;
 } DDMonster;
 
@@ -1944,8 +1905,8 @@ typedef struct DDObject {
 
 typedef struct DDItem {
 	BYTE bCmd;
-	BYTE x;
-	BYTE y;
+	LE_INT32 x;
+	LE_INT32 y;
 	PkItemStruct item;
 } DDItem;
 
@@ -2200,7 +2161,7 @@ typedef struct SpellData {
 	BYTE scCurs; // cursor for scrolls/runes
 	BYTE spCurs; // cursor for spells
 	BYTE sUseFlags; // the required flags(SFLAG*) to use the skill
-	BYTE sMinMag;
+	BYTE sReqMag;
 	BYTE sSFX;     // _sfx_id
 	BYTE sMissile; // missile_id
 	BYTE sManaAdj;
@@ -2220,11 +2181,11 @@ static_warning((sizeof(SpellData) & (sizeof(SpellData) - 1)) == 0, "Align SpellD
 //////////////////////////////////////////////////
 
 typedef struct ScrollStruct {
-	int _sxoff; // X-offset of camera position. This usually corresponds to a negative version of plr[myplr]._pxoff
-	int _syoff; // Y-offset of camera position. This usually corresponds to a negative version of plr[myplr]._pyoff
+	int _sxoff; // X-offset of camera position relative to myview.dun position. (unused)
+	int _syoff; // Y-offset of camera position relative to myview.dun position. (unused)
 	// int _sdx;
 	// int _sdy;
-	int _sdir;
+	// int _sdir;
 } ScrollStruct;
 
 typedef struct ViewportStruct {
@@ -2235,6 +2196,23 @@ typedef struct ViewportStruct {
 	int _vShiftX; // X-shift in a dPiece
 	int _vShiftY; // Y-shift in a dPiece
 } ViewportStruct;
+
+typedef struct SceneEntry {
+	BYTE scType;
+	BYTE scLight;
+	BYTE scTrans;
+	int scIdx;
+	int scPosx;
+	int scPosy;
+	unsigned scZOrder;
+	union {
+		struct {
+			int scCellIdxFrom;
+			int scCellIdxTo;
+		};
+	};
+	unsigned scNext;
+} SceneEntry;
 
 //////////////////////////////////////////////////
 // gendung
@@ -2318,7 +2296,6 @@ typedef struct DrlgMem {
 		ROOMHALLNODE RoomList[L2_MAXROOMS]; // drlg_l2
 		BYTE transvalMap[DMAXX][DMAXY];     // drlg_l1, drlg_l2, drlg_l3, drlg_l4
 		BYTE transDirMap[DSIZEX][DSIZEY];   // drlg_l1, drlg_l2, drlg_l3, drlg_l4 (gendung)
-		BYTE lockoutMap[DMAXX][DMAXY];      // drlg_l3
 		BYTE dungBlock[L4BLOCKX][L4BLOCKY]; // drlg_l4
 		ThemePosDir thLocs[THEME_LOCS];     // themes
 	};
@@ -2360,20 +2337,17 @@ typedef struct InvXY {
 //////////////////////////////////////////////////
 
 typedef struct LightListStruct {
-	int _lx;
-	int _ly;
-	int _lunx;
-	int _luny;
-	BYTE _lradius;
-	BYTE _lunr;
-	int8_t _lunxoff;
-	int8_t _lunyoff;
-	BOOLEAN _ldel;
-	BOOLEAN _lunflag;
-	BOOLEAN _lmine;
-	BYTE _lAlign2;
-	int _lxoff;
-	int _lyoff;
+	int _lx;          // Tile X-position where the vision/light center is
+	int _ly;          // Tile Y-position where the vision/light center is
+	int _lxoff;       // Tile X-offset from tile position where the vision/light center is
+	int _lyoff;       // Tile Y-offset from tile position where the vision/light center is
+	int _lunx;        // Tile X-position where the vision/light center was
+	int _luny;        // Tile Y-position where the vision/light center was
+	BYTE _lradius;    // Radius of the vision/light
+	BYTE _lunr;       // Previous radius of the vision/light
+	BOOLEAN _ldel;    // Whether the vision/light should be deleted
+	BOOLEAN _lunflag; // whether the vision/light should be restored around the source
+	BOOL _lmine;      // Whether the vision belongs to the local player
 } LightListStruct;
 
 #if defined(X86_32bit_COMP) || defined(X86_64bit_COMP)
@@ -2483,6 +2457,7 @@ typedef struct _uiheroinfo {
 	BYTE hiClass;
 	BOOLEAN hiSaveFile;
 	char hiName[PLR_NAME_LEN];
+	PlrBuildType hiBuild;
 	int16_t hiStrength;
 	int16_t hiMagic;
 	int16_t hiDexterity;
@@ -2504,22 +2479,29 @@ typedef struct _uigamedata {
 // path
 //////////////////////////////////////////////////
 
+typedef struct PathResult {
+	int prDist;
+	int prDir;
+} PathResult;
+
 typedef struct PATHNODE {
-	int totalCost;
-	int remainingCost;
-	int lastStepCost;
-	int walkCost;
-	int x;
-	int y;
-	struct PATHNODE* Parent;
-	struct PATHNODE* Child[NUM_DIRS];
-	struct PATHNODE* NextNode;
-	ALIGNMENT64(6)
+	int nPathCost;
+	int nWalkCost;
+	int nx;
+	int ny;
+	struct PATHNODE* nNext;
+	ALIGNMENT(3, 2)
 } PATHNODE;
 
 #if defined(X86_32bit_COMP) || defined(X86_64bit_COMP)
 static_warning((sizeof(PATHNODE) & (sizeof(PATHNODE) - 1)) == 0, "Align PATHNODE closer to power of 2 for better performance.");
 #endif
+
+typedef struct DunPathWay {
+	uint16_t pwHealth; // the remaining health of the path or 0xFFFF if the path is blocked
+	uint8_t pwNodeRef; // reference to a path_nodes entry if it is in the frontier
+	uint8_t pwDir;     // opposite of the direction from where the path arrived here
+} DunPathWay;
 
 //////////////////////////////////////////////////
 // sha

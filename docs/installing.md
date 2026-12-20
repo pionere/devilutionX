@@ -172,6 +172,24 @@ You will no longer need `devilutionx.cia` after this step, and so it can be remo
 
 </details>
 
+<details><summary>PlayStation Portable</summary>
+
+- Copy `EBOOT.PBP` to `PSP/GAME/DevilutionX/` on the Memory Stick
+- Copy the MPQ files to `PSP/GAME/DevilutionX/`
+
+[PlayStation Portable manual](/docs/manual/platforms/psp.md)
+
+</details>
+
+<details><summary>Nintendo Wii</summary>
+
+- Copy `boot.dol` to `apps/devilutionx/` on your SD card
+- Copy the MPQ files to ``apps/devilutionx/`
+
+[Nintendo Wii manual](/docs/manual/platforms/wii.md)
+
+</details>
+
 <details><summary>ClockworkPi GameShell</summary>
 
 - Copy the `__init__.py` to a newly created folder under /home/cpi/apps/Menu and run it from the menu. The folder then symbolizes the devilutionX icon.

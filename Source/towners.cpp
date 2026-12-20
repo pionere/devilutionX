@@ -22,9 +22,9 @@ static BYTE* pCowCels;
 static const int snSFX[3][NUM_CLASSES] = {
 	// clang-format off
 #ifdef HELLFIRE
-	{ PS_WARR52, PS_ROGUE52, PS_MAGE52, PS_MONK52, PS_ROGUE52, PS_WARR52 },
-	{ PS_WARR49, PS_ROGUE49, PS_MAGE49, PS_MONK49, PS_ROGUE49, PS_WARR49 },
-	{ PS_WARR50, PS_ROGUE50, PS_MAGE50, PS_MONK50, PS_ROGUE50, PS_WARR50 },
+	{ PS_WARR52, PS_ROGUE52, PS_MAGE52, PS_MONK52 },
+	{ PS_WARR49, PS_ROGUE49, PS_MAGE49, PS_MONK49 },
+	{ PS_WARR50, PS_ROGUE50, PS_MAGE50, PS_MONK50 },
 #else
 	{ PS_WARR52, PS_ROGUE52, PS_MAGE52 },
 	{ PS_WARR49, PS_ROGUE49, PS_MAGE49 },
@@ -50,9 +50,6 @@ const int GossipList[STORE_TOWNERS][2] = {
 #define TPOS_SMITH   52 + DBORDERX, 53 + DBORDERY
 #define TPOS_TAVERN  45 + DBORDERX, 52 + DBORDERY
 #define TPOS_HEALER  45 + DBORDERX, 69 + DBORDERY
-#define TPOS_COWFARM 51 + DBORDERX, 12 + DBORDERY
-#define TPOS_FARMER  52 + DBORDERX, 6 + DBORDERY
-#define TPOS_GIRL    67 + DBORDERX, 33 + DBORDERY
 
 /** Specifies the active sound effect ID for interacting with cows. */
 static int CowPlaying = SFX_NONE;
@@ -66,13 +63,13 @@ static void CowSFX(MonsterStruct* cow, int pnum)
 
 	if (_guCowClicks < 8) {
 		CowPlaying = _guCowClicks == 4 ? TSFX_COW2 : TSFX_COW1;
-		PlaySfxLoc(CowPlaying, cow->_mx, cow->_my);
+		PlaySfxLoc(CowPlaying, cow->_mpos);
 		return;
 	}
 
 	_guCowClicks = 4;
 	CowPlaying = snSFX[_guCowMsg][plr._pClass];
-	PlaySfxLoc(CowPlaying, plr._px, plr._py);
+	PlaySfxLoc(CowPlaying, plr._ppos);
 	_guCowMsg++;
 	if (_guCowMsg >= lengthof(snSFX))
 		_guCowMsg = 0;
@@ -84,8 +81,7 @@ static void InitMonAnim(MonsterStruct* mon, const BYTE* anim)
 	// assert(mon->_mAnimData == NULL);
 	mon->_mAnimData = anim;                                    // TNR_ANIM_DATA
 	mon->_mAnimLen = LOAD_LE32(anim);                          // TNR_ANIM_LEN
-	mon->_mAnimWidth = CelClippedWidth(anim);                  // TNR_ANIM_WIDTH
-	mon->_mAnimXOffset = (mon->_mAnimWidth - TILE_WIDTH) >> 1; // TNR_ANIM_X_OFFSET
+	mon->_mAnimWidth = Cl2Width(anim);                         // TNR_ANIM_WIDTH
 	mon->_mAnimCnt = 0;                                        // TNR_ANIM_CNT
 }
 
@@ -121,21 +117,6 @@ static void InitTownerAnim(int tnum, const char* pAnimFile)
 	tw->_mAnimFrame = 1;                  // TNR_ANIM_FRAME
 }
 
-#ifdef HELLFIRE
-static void ReInitTownerAnim(int ttype, const char* pAnimFile)
-{
-	int i;
-
-	for (i = MAX_MINIONS; i < numtowners; i++) {
-		if (monsters[i]._mType != ttype) // TNR_TYPE
-			continue;
-		MemFreeConst(monsters[i]._mAnimData); // TNR_ANIM_DATA
-		monsters[i]._mAnimData = LoadFileInMem(pAnimFile);
-		break;
-	}
-}
-#endif
-
 static void InitTownerInfo(int tnum, const char* name, int type, int x, int y, int selFlag)
 {
 	MonsterStruct* tw;
@@ -146,11 +127,9 @@ static void InitTownerInfo(int tnum, const char* name, int type, int x, int y, i
 	dMonster[x][y] = tnum + 1;
 	tw->_mType = type; // TNR_TYPE
 	// set position for DrawInfoStr and FindTowner
-	tw->_mx = x;
-	tw->_my = y;
 	// set future position for CheckNewPath
-	tw->_mfutx = x;
-	tw->_mfuty = y;
+	// set grid position for scene_addTowner
+	SetMonsterLoc(tnum, x, y);
 	tw->_mgoal = MGOAL_TALKING;  // for CanTalkToMonst
 	tw->_mgoalvar1 = STORE_NONE; // TNR_STORE for TalkToTowner
 #if DEBUG_MODE || DEV_MODE
@@ -184,7 +163,7 @@ static void InitSmith()
 {
 	InitTownerInfo(numtowners, "Griswold the Blacksmith", TOWN_SMITH, TPOS_SMITH, 7);
 	InitTownerTalk(numtowners, STORE_SMITH, TEXT_SMITH1);
-	InitTownerAnim(numtowners, "Towners\\Smith\\SmithN.CEL");
+	InitTownerAnim(numtowners, "Towners\\Smith.CL2");
 	numtowners++;
 }
 
@@ -192,14 +171,14 @@ static void InitTavern()
 {
 	InitTownerInfo(numtowners, "Ogden the Tavern owner", TOWN_TAVERN, TPOS_TAVERN, 7);
 	InitTownerTalk(numtowners, STORE_TAVERN, TEXT_TAVERN1);
-	InitTownerAnim(numtowners, "Towners\\TwnF\\TwnFN.CEL");
+	InitTownerAnim(numtowners, "Towners\\Tavern.CL2");
 	numtowners++;
 }
 
 static void InitDeadguy()
 {
 	InitTownerInfo(numtowners, "Wounded Townsman", TOWN_DEADGUY, 14 + DBORDERX, 22 + DBORDERY, 1);
-	InitTownerAnim(numtowners, "Towners\\Butch\\Deadguy.CEL");
+	InitTownerAnim(numtowners, "Towners\\Deadguy.CL2");
 	numtowners++;
 }
 
@@ -207,7 +186,7 @@ static void InitWitch()
 {
 	InitTownerInfo(numtowners, "Adria the Witch", TOWN_WITCH, 70 + DBORDERX, 10 + DBORDERY, 3);
 	InitTownerTalk(numtowners, STORE_WITCH, TEXT_WITCH1);
-	InitTownerAnim(numtowners, "Towners\\TownWmn1\\Witch.CEL");
+	InitTownerAnim(numtowners, "Towners\\Witch.CL2");
 	numtowners++;
 }
 
@@ -215,7 +194,7 @@ static void InitBarmaid()
 {
 	InitTownerInfo(numtowners, "Gillian the Barmaid", TOWN_BARMAID, 33 + DBORDERX, 56 + DBORDERY, 3);
 	InitTownerTalk(numtowners, STORE_BARMAID, TEXT_BARMAID1);
-	InitTownerAnim(numtowners, "Towners\\TownWmn1\\WmnN.CEL");
+	InitTownerAnim(numtowners, "Towners\\Barmaid.CL2");
 	numtowners++;
 }
 
@@ -223,7 +202,7 @@ static void InitPegboy()
 {
 	InitTownerInfo(numtowners, "Wirt the Peg-legged boy", TOWN_PEGBOY, 1 + DBORDERX, 43 + DBORDERY, 3);
 	InitTownerTalk(numtowners, STORE_PEGBOY, TEXT_PEGBOY1);
-	InitTownerAnim(numtowners, "Towners\\TownBoy\\PegKid1.CEL");
+	InitTownerAnim(numtowners, "Towners\\PegBoy.CL2");
 	numtowners++;
 }
 
@@ -231,7 +210,7 @@ static void InitHealer()
 {
 	InitTownerInfo(numtowners, "Pepin the Healer", TOWN_HEALER, TPOS_HEALER, 7);
 	InitTownerTalk(numtowners, STORE_HEALER, TEXT_HEALER1);
-	InitTownerAnim(numtowners, "Towners\\Healer\\Healer.CEL");
+	InitTownerAnim(numtowners, "Towners\\Healer.CL2");
 	numtowners++;
 }
 
@@ -239,7 +218,7 @@ static void InitStory()
 {
 	InitTownerInfo(numtowners, "Cain the Elder", TOWN_STORY, 52 + DBORDERX, 61 + DBORDERY, 7);
 	InitTownerTalk(numtowners, STORE_STORY, TEXT_STORY1);
-	InitTownerAnim(numtowners, "Towners\\Strytell\\Strytell.CEL");
+	InitTownerAnim(numtowners, "Towners\\Story.CL2");
 	numtowners++;
 }
 
@@ -247,7 +226,7 @@ static void InitDrunk()
 {
 	InitTownerInfo(numtowners, "Farnham the Drunk", TOWN_DRUNK, 61 + DBORDERX, 74 + DBORDERY, 3);
 	InitTownerTalk(numtowners, STORE_DRUNK, TEXT_DRUNK1);
-	InitTownerAnim(numtowners, "Towners\\Drunk\\TwnDrunk.CEL");
+	InitTownerAnim(numtowners, "Towners\\Drunk.CL2");
 	numtowners++;
 }
 
@@ -255,7 +234,7 @@ static void InitPriest()
 {
 	InitTownerInfo(numtowners, "Tremain the Priest", TOWN_PRIEST, 63 + DBORDERX, 69 + DBORDERY, 3);
 	InitTownerTalk(numtowners, STORE_PRIEST, TEXT_PRIEST1);
-	InitTownerAnim(numtowners, "Towners\\Priest\\Priest8.CEL");
+	InitTownerAnim(numtowners, "Towners\\Priest.CL2");
 	numtowners++;
 }
 
@@ -267,25 +246,12 @@ static void InitCows()
 	const BYTE TownCowY[] = {  6 + DBORDERY,  4 + DBORDERY, 10 + DBORDERY };
 	/** Specifies the start directions of the cows. */
 	const BYTE TownCowDir[] = { DIR_SW, DIR_NW, DIR_N };
-	/** Maps from direction to X-coordinate delta, which is used when
-	 * placing cows in Tristram. A single cow may require space of up
-	 * to four tiles when being placed on the map.
-	 */
-	const int8_t cowoffx[NUM_DIRS] = { -1, 0, -1, -1, -1, 0, -1, -1 };
-	/** Maps from direction to Y-coordinate delta, which is used when
-	 * placing cows in Tristram. A single cow may require space of up
-	 * to four tiles when being placed on the map.
-	 */
-	const int8_t cowoffy[NUM_DIRS] = { -1, -1, -1, 0, -1, -1, -1, 0 };
-	/** Specifies the offsets from the cows to reserve space on the map. */
-	const int8_t TownCowXOff[] = { cowoffx[TownCowDir[0]], cowoffx[TownCowDir[1]], cowoffx[TownCowDir[2]] };
-	const int8_t TownCowYOff[] = { cowoffy[TownCowDir[0]], cowoffy[TownCowDir[1]], cowoffy[TownCowDir[2]] };
 	const BYTE* cowAnims[NUM_DIRS];
 	int i, dir;
-	int x, y, xo, yo;
+	int x, y;
 
 	assert(pCowCels == NULL);
-	pCowCels = LoadFileInMem("Towners\\Animals\\Cow.CEL");
+	pCowCels = LoadFileInMem("Towners\\Cow.CL2");
 	LoadFrameGroups(pCowCels, cowAnims);
 	CelMetaInfo mi;
 	LoadCelGroupMetaInfo(pCowCels, mi);
@@ -299,59 +265,9 @@ static void InitCows()
 		InitTownerInfo(numtowners, "Cow", TOWN_COW, x, y, 3);
 		InitCowAnim(numtowners, cowAnims[dir], delay);
 
-		xo = x + TownCowXOff[i];
-		yo = y + TownCowYOff[i];
-
-		//assert(dMonster[xo][yo] == 0);
-		dMonster[xo][yo] = -(numtowners + 1);
-		if (xo != x && yo != y) {
-			//assert(dMonster[x][yo] == 0);
-			//assert(dMonster[xo][y] == 0);
-			dMonster[x][yo] = -(numtowners + 1);
-			dMonster[xo][y] = -(numtowners + 1);
-		}
-
 		numtowners++;
 	}
 }
-
-#ifdef HELLFIRE
-static void InitFarmer()
-{
-	InitTownerInfo(numtowners, "Lester the farmer", TOWN_FARMER, TPOS_FARMER, 7);
-	InitTownerAnim(numtowners, "Towners\\Farmer\\Farmrn2.CEL");
-#if !USE_PATCH
-	monsters[numtowners]._mAnimFrameLen = 3;              // TNR_ANIM_FRAME_LEN
-#endif
-	numtowners++;
-}
-
-static void InitCowFarmer()
-{
-	const char* pAnimFile;
-
-	InitTownerInfo(numtowners, "Complete Nut", TOWN_COWFARM, TPOS_COWFARM, 7);
-	pAnimFile = quests[Q_JERSEY]._qactive != QUEST_DONE ? "Towners\\Farmer\\cfrmrn2.CEL" : "Towners\\Farmer\\mfrmrn2.CEL";
-	InitTownerAnim(numtowners, pAnimFile);
-#if !USE_PATCH
-	monsters[numtowners]._mAnimFrameLen = 3;              // TNR_ANIM_FRAME_LEN
-#endif
-	numtowners++;
-}
-
-static void InitGirl()
-{
-	const char* pAnimFile;
-
-	InitTownerInfo(numtowners, "Celia", TOWN_GIRL, TPOS_GIRL, 3);
-	pAnimFile = quests[Q_GIRL]._qactive != QUEST_DONE ? "Towners\\Girl\\Girlw1.CEL" : "Towners\\Girl\\Girls1.CEL";
-	InitTownerAnim(numtowners, pAnimFile);
-#if !USE_PATCH
-	monsters[numtowners]._mAnimFrameLen = 6;              // TNR_ANIM_FRAME_LEN
-#endif
-	numtowners++;
-}
-#endif
 
 void InitTowners()
 {
@@ -369,17 +285,6 @@ void InitTowners()
 	if (quests[Q_BUTCHER]._qactive != QUEST_NOTAVAIL) { // if (quests[Q_BUTCHER]._qactive != QUEST_DONE) {
 		InitDeadguy(); // in vanilla game the dead body was gone after the quest is completed, but it might cause de-sync
 	}
-#ifdef HELLFIRE
-	if (quests[Q_JERSEY]._qactive != QUEST_NOTAVAIL) {
-		InitCowFarmer();
-	}
-	if (quests[Q_FARMER]._qactive != QUEST_NOTAVAIL) { // if (quests[Q_FARMER]._qactive != QUEST_DONE || quests[Q_FARMER]._qlog) {
-		InitFarmer(); // in vanilla hellfire the farmer was gone after the quest is completed, but there is no reason for that
-	}
-	if (quests[Q_GIRL]._qactive != QUEST_NOTAVAIL) {
-		InitGirl();
-	}
-#endif
 	InitCows();
 }
 
@@ -489,24 +394,30 @@ void SyncTownerQ(int pnum, int idx)
 			return;
 		quests[Q_BANNER]._qlog = FALSE;
 		quests[Q_BANNER]._qvar1 = QV_BANNER_GIVEN;
-		if (pnum == mypnum)
-			SpawnUnique(UITEM_HARCREST, TPOS_TAVERN, ICM_SEND_FLIP);
+		if (pnum == mypnum) {
+			POS32 pos = DungeonToDunPos(TPOS_TAVERN);
+			SpawnUnique(UITEM_HARCREST, GetPosShifted(pos, DIR_SW), ICM_SEND_FLIP);
+		}
 		break;
 	case IDI_ROCK:
 		if (quests[Q_ROCK]._qactive != QUEST_ACTIVE)
 			return;
 		quests[Q_ROCK]._qactive = QUEST_DONE;
 		//quests[Q_ROCK]._qlog = FALSE;
-		if (pnum == mypnum)
-			SpawnUnique(UITEM_INFRARING, TPOS_SMITH, ICM_SEND_FLIP);
+		if (pnum == mypnum) {
+			POS32 pos = DungeonToDunPos(TPOS_SMITH);
+			SpawnUnique(UITEM_INFRARING, GetPosShifted(pos, DIR_SW), ICM_SEND_FLIP);
+		}
 		break;
 	case IDI_ANVIL:
 		if (quests[Q_ANVIL]._qactive != QUEST_ACTIVE)
 			return;
 		quests[Q_ANVIL]._qactive = QUEST_DONE;
 		//quests[Q_ANVIL]._qlog = FALSE;
-		if (pnum == mypnum)
-			SpawnUnique(UITEM_GRISWOLD, TPOS_SMITH, ICM_SEND_FLIP);
+		if (pnum == mypnum) {
+			POS32 pos = DungeonToDunPos(TPOS_SMITH);
+			SpawnUnique(UITEM_GRISWOLD, GetPosShifted(pos, DIR_SW), ICM_SEND_FLIP);
+		}
 		break;
 	case IDI_FUNGALTM:
 		if (quests[Q_MUSHROOM]._qactive != QUEST_INIT)
@@ -526,8 +437,10 @@ void SyncTownerQ(int pnum, int idx)
 			return;
 		quests[Q_MUSHROOM]._qvar1 = QV_MUSHROOM_BRAINGIVEN;
 		quests[Q_MUSHROOM]._qmsg = TEXT_MUSH4;
-		if (pnum == mypnum)
-			SpawnQuestItemAt(IDI_SPECELIX, TPOS_HEALER, ICM_SEND_FLIP);
+		if (pnum == mypnum) {
+			POS32 pos = DungeonToDunPos(TPOS_HEALER);
+			SpawnQuestItemAt(IDI_SPECELIX, GetPosShifted(pos, DIR_SW), ICM_SEND_FLIP);
+		}
 		break;
 	case IDI_LAZSTAFF:
 		if (quests[Q_BETRAYER]._qvar1 >= QV_BETRAYER_STAFFGIVEN /*|| quests[Q_BETRAYER]._qactive != QUEST_ACTIVE*/)
@@ -536,34 +449,6 @@ void SyncTownerQ(int pnum, int idx)
 		quests[Q_BETRAYER]._qactive = QUEST_ACTIVE;
 		quests[Q_BETRAYER]._qlog = TRUE;
 		break;
-#ifdef HELLFIRE
-	case IDI_GRAYSUIT:
-		break;
-	case IDI_BROWNSUIT:
-		if (quests[Q_JERSEY]._qactive != QUEST_ACTIVE)
-			return;
-		quests[Q_JERSEY]._qactive = QUEST_DONE;
-		if (currLvl._dLevelIdx == DLV_TOWN) {
-			if (pnum == mypnum)
-				SpawnUnique(UITEM_BOVINE, TPOS_COWFARM, ICM_SEND_FLIP);
-			ReInitTownerAnim(TOWN_COWFARM, "Towners\\Farmer\\mfrmrn2.CEL");
-		}
-		break;
-	case IDI_THEODORE:
-		if (quests[Q_GIRL]._qactive != QUEST_ACTIVE)
-			return;
-		quests[Q_GIRL]._qactive = QUEST_DONE;
-		// quests[Q_GIRL]._qlog = FALSE;
-		if (currLvl._dLevelIdx == DLV_TOWN) {
-			if (pnum == mypnum) {
-				uint16_t wCI = plr._pInvList[i]._iCreateInfo; // the amulet inherits the level of THEODORE
-				SetRndSeed(plr._pInvList[i]._iSeed);          // and uses its seed
-				SpawnAmulet(wCI, TPOS_GIRL/*, true*/);
-			}
-			ReInitTownerAnim(TOWN_GIRL, "Towners\\Girl\\Girls1.CEL");
-		}
-		break;
-#endif
 	default:
 		return;
 	}
@@ -630,7 +515,8 @@ void TalkToTowner(int tnum, int pnum)
 		} else if ((quests[Q_PWATER]._qactive == QUEST_INIT || quests[Q_PWATER]._qactive == QUEST_ACTIVE)
 		 && quests[Q_PWATER]._qvar1 == QV_PWATER_CLEAN) {
 			quests[Q_PWATER]._qactive = QUEST_DONE;
-			SpawnUnique(UITEM_TRING, TPOS_HEALER, ICM_SEND_FLIP);
+			POS32 pos = DungeonToDunPos(TPOS_HEALER);
+			SpawnUnique(UITEM_TRING, GetPosShifted(pos, DIR_SE), ICM_SEND_FLIP);
 			qn = Q_PWATER;
 			qt = TEXT_POISON5;
 		} else if (quests[Q_MUSHROOM]._qactive == QUEST_ACTIVE
@@ -772,144 +658,6 @@ void TalkToTowner(int tnum, int pnum)
 			break;
 		}
 		break;
-#ifdef HELLFIRE
-	case TOWN_FARMER:
-		switch (quests[Q_FARMER]._qactive) {
-		case QUEST_NOTAVAIL:
-			break;
-		case QUEST_INIT:
-			if (PlrHasStorageItem(pnum, IDI_RUNEBOMB, &i)) {
-				quests[Q_FARMER]._qactive = QUEST_ACTIVE;
-				quests[Q_FARMER]._qvar1 = QV_FARMER_BOMBGIVEN;
-				quests[Q_FARMER]._qlog = TRUE;
-				// quests[Q_FARMER]._qmsg = TEXT_FARMER1;
-				qn = Q_FARMER;
-				qt = TEXT_FARMER2;
-			} else if (!IsLvlVisited(DLV_CAVES1) && plr._pLevel < 15) {
-				if (IsLvlVisited(DLV_CATACOMBS3))
-					qt = TEXT_FARMER9;
-				else if (IsLvlVisited(DLV_CATACOMBS1))
-					qt = TEXT_FARMER7;
-				else if (IsLvlVisited(DLV_CATHEDRAL2))
-					qt = TEXT_FARMER5;
-				else
-					qt = TEXT_FARMER8;
-			} else {
-				quests[Q_FARMER]._qactive = QUEST_ACTIVE;
-				quests[Q_FARMER]._qvar1 = QV_FARMER_BOMBGIVEN;
-				quests[Q_FARMER]._qlog = TRUE;
-				// quests[Q_FARMER]._qmsg = TEXT_FARMER1;
-				qn = Q_FARMER;
-				qt = TEXT_FARMER1;
-				SpawnQuestItemAt(IDI_RUNEBOMB, TPOS_FARMER, ICM_SEND_FLIP);
-			}
-			break;
-		case QUEST_ACTIVE:
-			qt = PlrHasStorageItem(pnum, IDI_RUNEBOMB, &i) ? TEXT_FARMER2 : TEXT_FARMER3;
-			break;
-		case QUEST_DONE:
-			if (quests[Q_FARMER]._qlog && quests[Q_FARMER]._qvar1 == pnum + QV_FARMER_BOMBUSED) {
-				quests[Q_FARMER]._qlog = FALSE;
-				qn = Q_FARMER; // not necessary...
-				qt = TEXT_FARMER4;
-				SpawnQuestItemAt(IDI_MANA, TPOS_FARMER, ICM_SEND_FLIP);
-			}
-			break;
-		default:
-			ASSUME_UNREACHABLE
-			break;
-		}
-		break;
-	case TOWN_COWFARM:
-		switch (quests[Q_JERSEY]._qactive) {
-		case QUEST_NOTAVAIL:
-			break;
-		case QUEST_INIT:
-			if (PlrHasStorageItem(pnum, IDI_RUNEBOMB, &i)) {
-				quests[Q_JERSEY]._qactive = QUEST_ACTIVE;
-				quests[Q_JERSEY]._qvar1 = QV_JERSEY_BOMBGIVEN;
-				// quests[Q_JERSEY]._qmsg = TEXT_JERSEY4;
-				quests[Q_JERSEY]._qlog = TRUE;
-				qn = Q_JERSEY;
-				qt = TEXT_JERSEY5;
-				break;
-			}
-			switch (quests[Q_JERSEY]._qvar2++) {
-			case 0: qt = TEXT_JERSEY1; break;
-			case 1: qt = TEXT_JERSEY2; break;
-			default:
-				qt = TEXT_JERSEY3;
-				quests[Q_JERSEY]._qactive = QUEST_ACTIVE;
-				qn = Q_JERSEY;
-				break;
-			}
-			break;
-		case QUEST_ACTIVE:
-			if (PlrHasStorageItem(pnum, IDI_GRAYSUIT, &i)) {
-				NetSendCmdParam1(CMD_QTOWNER, IDI_GRAYSUIT);
-				qt = TEXT_JERSEY7;
-				break;
-			} else if (PlrHasStorageItem(pnum, IDI_BROWNSUIT, &i)) {
-				NetSendCmdParam1(CMD_QTOWNER, IDI_BROWNSUIT);
-				qt = TEXT_JERSEY8;
-				break;
-			}
-			if (quests[Q_JERSEY]._qvar1 != QV_INIT) {
-				qt = TEXT_JERSEY5;
-			} else if (!IsLvlVisited(DLV_CAVES1) && plr._pLevel < 15) {
-				switch (random_(0, 4)) {
-				case 0:
-					qt = TEXT_JERSEY9;
-					break;
-				case 1:
-					qt = TEXT_JERSEY10;
-					break;
-				case 2:
-					qt = TEXT_JERSEY11;
-					break;
-				default:
-					qt = TEXT_JERSEY12;
-					break;
-				}
-			} else {
-				quests[Q_JERSEY]._qvar1 = QV_JERSEY_BOMBGIVEN;
-				// quests[Q_JERSEY]._qmsg = TEXT_JERSEY4;
-				quests[Q_JERSEY]._qlog = TRUE;
-				qn = Q_JERSEY;
-				qt = TEXT_JERSEY4;
-				SpawnQuestItemAt(IDI_RUNEBOMB, TPOS_COWFARM, ICM_SEND_FLIP);
-			}
-			break;
-		case QUEST_DONE:
-			qt = TEXT_JERSEY1;
-			break;
-		default:
-			ASSUME_UNREACHABLE
-			break;
-		}
-		break;
-	case TOWN_GIRL:
-		if (quests[Q_GIRL]._qactive == QUEST_ACTIVE && PlrHasStorageItem(pnum, IDI_THEODORE, &i)) {
-			NetSendCmdParam1(CMD_QTOWNER, IDI_THEODORE);
-			qt = TEXT_GIRL4;
-		} else if (quests[Q_GIRL]._qactive != QUEST_DONE) {
-			if (quests[Q_GIRL]._qvar1 == QV_INIT) {
-				if (quests[Q_GIRL]._qvar2++ == 0) {
-					qt = TEXT_GIRL1;
-				} else {
-					qt = TEXT_GIRL2;
-					quests[Q_GIRL]._qactive = QUEST_ACTIVE;
-					quests[Q_GIRL]._qvar1 = QV_GIRL_TALK1;
-					quests[Q_GIRL]._qlog = TRUE;
-					// quests[Q_GIRL]._qmsg = TEXT_GIRL2;
-					qn = Q_GIRL;
-				}
-			} else {
-				qt = TEXT_GIRL3;
-			}
-		}
-		break;
-#endif
 	case TOWN_COW:
 		CowSFX(tw, pnum);
 		return;

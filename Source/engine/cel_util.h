@@ -48,15 +48,15 @@ const BYTE* CelGetFrameClippedAt(const BYTE* pCelBuff, int nCel, int block, int*
 CelImageBuf* CelLoadImage(const char* name, uint32_t nWidth);
 
 /*
- * @brief Retrive the offsets of the metainfo in a .CEL asset
- * @param pCelBuff pointer to CEL-frame offsets and data
+ * @brief Retrive the offsets of the metainfo in a non groupped .CEL or .CL2 asset
+ * @param pCelBuff pointer to CEL or CL2-frame offsets and data
  * @param mi Will be set to the offsets of the metainfo
  */
 void LoadCelMetaInfo(const BYTE* pCelBuff, CelMetaInfo &mi);
 
 /*
- * @brief Retrive the offsets of the metainfo in a .CEL asset
- * @param pCelBuff pointer to groupped CEL-frames offsets and data
+ * @brief Retrive the offsets of the metainfo in a groupped .CEL or CL2 asset
+ * @param pCelBuff pointer to groupped CEL or CL2-frames offsets and data
  * @param mi Will be set to the offsets of the metainfo
  */
 void LoadCelGroupMetaInfo(const BYTE* pCelBuff, CelMetaInfo &mi);
@@ -105,6 +105,28 @@ void Cl2ApplyTrans(BYTE* pCelBuff, const BYTE* ttbl);
  * @return the width of the CL2-frame
  */
 unsigned Cl2Width(const BYTE* pCelBuff);
+
+/**
+ * @brief evaluate whether the CEL-frame has a non-transparent pixel at the given position
+ * @param x x-position starting from the middle of the frame
+ * @param y y-position starting from the bottom of the frame
+ * @param nWidth width of the asset
+ * @param pCelBuff pointer to CEL-frame offsets and data
+ * @param nCel CEL-frame number
+ * @return true if the CEL-frame has a color-pixel at the given position
+ */
+bool CelClippedPixelAt(int x, int y, unsigned nWidth, const BYTE* pCelBuff, unsigned nCel);
+
+/**
+ * @brief evaluate whether the CL2-frame has a non-transparent pixel at the given position
+ * @param x x-position starting from the middle of the frame
+ * @param y y-position starting from the bottom of the frame
+ * @param nWidth width of the asset
+ * @param pCelBuff pointer to CL2-frame offsets and data
+ * @param nCel CL2-frame number
+ * @return true if the CL2-frame has a color-pixel at the given position
+ */
+bool Cl2PixelAt(int x, int y, unsigned nWidth, const BYTE* pCelBuff, unsigned nCel);
 
 DEVILUTION_END_NAMESPACE
 

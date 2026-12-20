@@ -8,8 +8,6 @@
 
 DEVILUTION_BEGIN_NAMESPACE
 
-#define WORK_LVLMTYPE (MAX_LVLMTYPES - 1)
-
 /* Limit the number of monsters to be placed. */
 int totalmonsters;
 /* Limit the number of (scattered) monster-types on the current level by the required resources (In CRYPT the values are not valid). */
@@ -37,12 +35,6 @@ BYTE mapSkelTypes[MAX_LVLMTYPES];
 /* Goat-monster types on the current level. */
 BYTE mapGoatTypes[MAX_LVLMTYPES];
 
-/* The animations of the unique monsters on the current level. */
-static BYTE* uniqAnimData[MAX_LVLMUNIQS][NUM_MON_ANIM];
-static MonAnimStruct uniqAnims[MAX_LVLMUNIQS][NUM_MON_ANIM];
-/* The number of unique monsters on the current level. */
-static BYTE numUniqAnims;
-
 /** 'leader' of monsters without leaders. */
 static_assert(MAXMONSTERS <= UCHAR_MAX, "Leader of monsters are stored in a BYTE field.");
 #define MON_NO_LEADER MAXMONSTERS
@@ -60,53 +52,20 @@ static_assert(MAXMONSTERS <= UCHAR_MAX, "Leader of monsters are stored in a BYTE
 #define MON_WALK_DELAY 20
 
 /** Check if the monster just finished a WALK (STAND_PREV_MODE, STAND_TICK)*/
-#define MON_JUST_WALKED ((mon->_mVar1 == MM_WALK || mon->_mVar1 == MM_WALK2) && mon->_mVar2 == 0)
+#define MON_JUST_WALKED (mon->_mVar1 == MM_WALK && mon->_mVar2 == 0)
 
 /** Standard MAI check if the monster has other things to do. */
 #define MON_ACTIVE (mon->_mmode != MM_STAND)
 /** Standard MAI check if the monster is (not) 'disturbed'. */
 #define MON_RELAXED (mon->_msquelch < SQUELCH_LOW)
 /** Standard MAI check if the monster has a set enemy. */
-#define MON_HAS_ENEMY (mon->_menemyx != 0)
-
-/** Temporary container to store info related to the enemy of a monster */
-static MonEnemyStruct currEnemyInfo;
+#define MON_HAS_ENEMY (mon->_menemy != 0)
 
 /** Maps from walking path step to facing direction. */
 //const int8_t walk2dir[9] = { 0, DIR_NE, DIR_NW, DIR_SE, DIR_SW, DIR_N, DIR_E, DIR_S, DIR_W };
 
 /* data */
 
-/** Maps from monster walk animation length to monster velocity. */
-// MWVel[animLen - 1] = (TILE_WIDTH << MON_WALK_SHIFT) / animLen;
-const int MWVel[24] = {
-	// clang-format off
-	(TILE_WIDTH << MON_WALK_SHIFT) / 1,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 2,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 3,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 4,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 5,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 6,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 7,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 8,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 9,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 10,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 11,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 12,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 13,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 14,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 15,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 16,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 17,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 18,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 19,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 20,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 21,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 22,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 23,
-	(TILE_WIDTH << MON_WALK_SHIFT) / 24,
-	// clang-format on
-};
 /** Maps from monster action to monster animation letter. */
 static const char animletter[NUM_MON_ANIM] = { 'n', 'w', 'a', 'h', 'd', 's' };
 /** Maps from direction to delta X-offset. */
@@ -155,6 +114,7 @@ static void (*const AiProc[])(int i) = {
 /*AI_LAZHELP*/      &MAI_Lazhelp,
 /*AI_LACHDAN*/      &MAI_Lachdanan,
 /*AI_WARLORD*/      &MAI_Warlord,
+/*AI_CLOSER*/       &MAI_Closer,
 #ifdef HELLFIRE
 /*AI_HORKDMN*/      &MAI_Horkdemon,
 #endif
@@ -192,6 +152,8 @@ static void InitMonsterGFX(int midx)
 	mfdata = &monfiledata[cmon->cmFileNum];
 	cmon->cmAFNum = mfdata->moAFNum;
 	cmon->cmAFNum2 = mfdata->moAFNum2;
+	cmon->cmAFLen = mfdata->moAFLen;
+	cmon->cmAFLen2 = mfdata->moAFLen2;
 
 	mtype = cmon->cmType;
 	auto& monAnims = cmon->cmAnims;
@@ -244,13 +206,18 @@ static void InitMonsterGFX(int midx)
 #endif
 		}
 	}
-
-	//if (monsterdata[mtype].mTransFile != NULL) {
-		InitMonsterTRN(monAnims, monsterdata[mtype].mTransFile);
-	//}
-
-	cmon->cmWidth = Cl2Width(monAnims[0].maAnimData[0]);
-	cmon->cmXOffset = (cmon->cmWidth - TILE_WIDTH) >> 1;
+	if (mtype >= MT_UNIQUE_FIRST) {
+		int minionType = uniqMonData[mtype - MT_UNIQUE_FIRST].muType;
+		if (minionType != MT_INVALID)
+			InitMonsterTRN(monAnims, monsterdata[minionType].mTransFile);
+	}
+	InitMonsterTRN(monAnims, monsterdata[mtype].mTransFile);
+	// assert(monAnims[MA_WALK].maFrameLen == 1);
+	i = monAnims[MA_WALK].maFrames;
+	cmon->cmMaxVelo = i != 0 ? DUN_WIDTH / i : 0;
+	// assert(monAnims[0].maFrameLen != 0);
+	cmon->cmAnimWidth = Cl2Width(monAnims[0].maAnimData[0]);
+	// cmon->cmXOffset = (cmon->cmAnimWidth - TILE_WIDTH) >> 1;
 }
 
 static void InitMonsterMis(int type, const MonsterAI ai)
@@ -428,7 +395,6 @@ void InitLvlMonsters()
 	numScaTypes = 0;
 	numSkelTypes = 0;
 	numGoatTypes = 0;
-	numUniqAnims = 0;
 	monstimgtot = MAX_LVLMIMAGE;
 	totalmonsters = MAXMONSTERS;
 
@@ -476,24 +442,23 @@ void GetLevelMTypes()
 			AddMonsterType(MT_HORKSPWN, TRUE);
 		if (lvl == uniqMonData[UMT_HORKDMN].muLevelIdx) {
 			AddMonsterType(MT_HORKSPWN, TRUE);
-			AddMonsterType(uniqMonData[UMT_HORKDMN].mtype, FALSE);
+			// AddMonsterType(MT_HORKDMN, FALSE);
 		}
-		if (lvl == uniqMonData[UMT_DEFILER].muLevelIdx)
-			AddMonsterType(uniqMonData[UMT_DEFILER].mtype, FALSE);
-		if (lvl == DLV_CRYPT4) {
-			// AddMonsterType(uniqMonData[UMT_NAKRUL].mtype, FALSE);
-		}
+		//if (lvl == uniqMonData[UMT_DEFILER].muLevelIdx)
+		//	AddMonsterType(MT_DEFILER, FALSE);
+		//if (lvl == DLV_CRYPT4)
+		//	AddMonsterType(MT_NAKRUL, FALSE);
 #endif
 		//if (QuestStatus(Q_BUTCHER))
-		//	AddMonsterType(uniqMonData[UMT_BUTCHER].mtype, FALSE);
-		if (lvl == uniqMonData[UMT_GARBUD].muLevelIdx && quests[Q_GARBUD]._qactive != QUEST_NOTAVAIL)
-			AddMonsterType(uniqMonData[UMT_GARBUD].mtype, FALSE);
-		if (lvl == uniqMonData[UMT_ZHAR].muLevelIdx && quests[Q_ZHAR]._qactive != QUEST_NOTAVAIL)
-			AddMonsterType(uniqMonData[UMT_ZHAR].mtype, FALSE);
-		if (lvl == uniqMonData[UMT_ZAMPHIR].muLevelIdx && quests[Q_MUSHROOM]._qactive != QUEST_NOTAVAIL)
-			AddMonsterType(uniqMonData[UMT_ZAMPHIR].mtype, FALSE);
+		//	AddMonsterType(uniqMonData[UMT_BUTCHER].muType, FALSE);
+		//if (lvl == uniqMonData[UMT_GARBUD].muLevelIdx && quests[Q_GARBUD]._qactive != QUEST_NOTAVAIL)
+		//	AddMonsterType(uniqMonData[UMT_GARBUD].muType, FALSE);
+		//if (lvl == uniqMonData[UMT_ZHAR].muLevelIdx && quests[Q_ZHAR]._qactive != QUEST_NOTAVAIL)
+		//	AddMonsterType(uniqMonData[UMT_ZHAR].muType, FALSE);
+		//if (lvl == uniqMonData[UMT_ZAMPHIR].muLevelIdx && quests[Q_MUSHROOM]._qactive != QUEST_NOTAVAIL)
+		//	AddMonsterType(uniqMonData[UMT_ZAMPHIR].muType, FALSE);
 		//if (QuestStatus(Q_BANNER)) {
-		//	AddMonsterType(uniqMonData[UMT_SNOTSPIL].mtype, FALSE);
+		//	AddMonsterType(uniqMonData[UMT_SNOTSPIL].muType, FALSE);
 		//	// AddMonsterType(MT_NFAT, FALSE);
 		//}
 		//if (QuestStatus(Q_ANVIL)) {
@@ -507,21 +472,21 @@ void GetLevelMTypes()
 		//	AddMonsterType(MT_NRHINO, FALSE);
 		//}
 		if (lvl == uniqMonData[UMT_LACHDAN].muLevelIdx && quests[Q_VEIL]._qactive != QUEST_NOTAVAIL)
-			AddMonsterType(uniqMonData[UMT_LACHDAN].mtype, TRUE);
+			AddMonsterType(uniqMonData[UMT_LACHDAN].muType, TRUE);
 		if (lvl == questlist[Q_WARLORD]._qdlvl && quests[Q_WARLORD]._qactive != QUEST_NOTAVAIL)
-			AddMonsterType(uniqMonData[UMT_WARLORD].mtype, TRUE);
+			AddMonsterType(uniqMonData[UMT_WARLORD].muType, TRUE);
 		//if (QuestStatus(Q_BETRAYER) && IsMultiGame) {
 		//if (currLvl._dLevelIdx == questlist[Q_BETRAYER]._qdlvl && IsMultiGame) {
-		//	AddMonsterType(uniqMonData[UMT_LAZARUS].mtype, FALSE);
-		//	AddMonsterType(uniqMonData[UMT_RED_VEX].mtype, FALSE);
-		//  assert(uniqMonData[UMT_RED_VEX].mtype == uniqMonData[UMT_BLACKJADE].mtype);
+		//	AddMonsterType(uniqMonData[UMT_LAZARUS].muType, FALSE);
+		//	AddMonsterType(uniqMonData[UMT_RED_VEX].muType, FALSE);
+		//  assert(uniqMonData[UMT_RED_VEX].muType == uniqMonData[UMT_BLACKJADE].muType);
 		//}
 		lvl = currLvl._dLevelNum;
 		if (lvl == DLV_HELL4) {
 			AddMonsterType(MT_BMAGE, TRUE);
 			AddMonsterType(MT_GBLACK, TRUE);
 			// AddMonsterType(MT_NBLACK, FALSE);
-			// AddMonsterType(uniqMonData[UMT_DIABLO].mtype, FALSE);
+			// AddMonsterType(MT_DIABLO, FALSE);
 			// return;
 		}
 #ifdef HELLFIRE
@@ -556,32 +521,30 @@ void GetLevelMTypes()
 		}
 	//} else {
 	//	if (lvl == SL_SKELKING) {
-	//		AddMonsterType(uniqMonData[UMT_SKELKING].mtype, FALSE);
+	//		AddMonsterType(uniqMonData[UMT_SKELKING].muType, FALSE);
 	//	} else if (lvl == SL_VILEBETRAYER) {
-	//		AddMonsterType(uniqMonData[UMT_LAZARUS].mtype, FALSE);
-	//		AddMonsterType(uniqMonData[UMT_RED_VEX].mtype, FALSE);
-	//		assert(uniqMonData[UMT_RED_VEX].mtype == uniqMonData[UMT_BLACKJADE].mtype);
+	//		AddMonsterType(uniqMonData[UMT_LAZARUS].muType, FALSE);
+	//		AddMonsterType(uniqMonData[UMT_RED_VEX].muType, FALSE);
+	//		assert(uniqMonData[UMT_RED_VEX].muType == uniqMonData[UMT_BLACKJADE].muType);
 	//	}
 	//}
 }
 
-void InitMonster(int mnum, int dir, int mtidx, int x, int y)
+static void InitMonster(int mnum, int dir, int mtidx, POS32 pos)
 {
 	MapMonData* cmon = &mapMonTypes[mtidx];
 	MonsterStruct* mon = &monsters[mnum];
 
 	mon->_mMTidx = mtidx;
 	mon->_mdir = dir;
-	SetMonsterLoc(mon, x, y);
-	mon->_mxoff = 0;
-	mon->_myoff = 0;
-	mon->_mType = cmon->cmType;
-	/*mon->_mName = cmon->cmName;
+	SetMonsterPos(mnum, pos);
+	/*mon->_mType = cmon->cmType;
 	mon->_mFileNum = cmon->cmFileNum;
 	mon->_mLevel = cmon->cmLevel;
 	mon->_mSelFlag = cmon->cmSelFlag;
+	mon->_mName = cmon->cmName;
 	mon->_mAI = cmon->cmAI; // aiType, aiInt, aiParam1, aiParam2
-	mon->_mFlags = cmon->cmFlags;
+	mon->_mBaseFlags = cmon->cmFlags;
 	mon->_mHit = cmon->cmHit;
 	mon->_mMinDamage = cmon->cmMinDamage;
 	mon->_mMaxDamage = cmon->cmMaxDamage;
@@ -594,36 +557,40 @@ void InitMonster(int mnum, int dir, int mtidx, int x, int y)
 	mon->_mMagicRes = cmon->cmMagicRes;
 	mon->_mAlign_1 = cmon->cmAlign_1;
 	mon->_mExp = cmon->cmExp;
-	mon->_mAnimWidth = cmon->cmWidth;
-	mon->_mAnimXOffset = cmon->cmXOffset;
 	mon->_mAFNum = cmon->cmAFNum;
 	mon->_mAFNum2 = cmon->cmAFNum2;
-	mon->_mAlign_0 = cmon->cmAlign_0;*/
-	static_assert(offsetof(MapMonData, cmAlign_0) > offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance I.");
-	static_assert(offsetof(MonsterStruct, _mAlign_0) > offsetof(MonsterStruct, _mName), "InitMonster uses DWORD-memcpy to optimize performance II.");
-	static_assert(((offsetof(MapMonData, cmAlign_0) - offsetof(MapMonData, cmName) + sizeof(cmon->cmAlign_0)) % 4) == 0, "InitMonster uses DWORD-memcpy to optimize performance III.");
-	static_assert(offsetof(MonsterStruct, _mFileNum) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmFileNum) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance IV.");
-	static_assert(offsetof(MonsterStruct, _mLevel) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmLevel) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance Va.");
-	static_assert(offsetof(MonsterStruct, _mSelFlag) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmSelFlag) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance Vb.");
-	static_assert(offsetof(MonsterStruct, _mAI) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmAI) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance VI.");
-	static_assert(offsetof(MonsterStruct, _mFlags) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmFlags) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance VII.");
-	static_assert(offsetof(MonsterStruct, _mHit) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmHit) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance VIII.");
-	static_assert(offsetof(MonsterStruct, _mMinDamage) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmMinDamage) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance IX.");
-	static_assert(offsetof(MonsterStruct, _mMaxDamage) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmMaxDamage) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance X.");
-	static_assert(offsetof(MonsterStruct, _mHit2) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmHit2) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XI.");
-	static_assert(offsetof(MonsterStruct, _mMinDamage2) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmMinDamage2) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XII.");
-	static_assert(offsetof(MonsterStruct, _mMaxDamage2) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmMaxDamage2) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XIII.");
-	static_assert(offsetof(MonsterStruct, _mMagic) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmMagic) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XIV.");
-	static_assert(offsetof(MonsterStruct, _mArmorClass) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmArmorClass) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XVI.");
-	static_assert(offsetof(MonsterStruct, _mEvasion) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmEvasion) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XVII.");
-	static_assert(offsetof(MonsterStruct, _mMagicRes) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmMagicRes) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XVIII.");
-	static_assert(offsetof(MonsterStruct, _mExp) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmExp) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XX.");
-	static_assert(offsetof(MonsterStruct, _mAnimWidth) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmWidth) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XXII.");
-	static_assert(offsetof(MonsterStruct, _mAnimXOffset) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmXOffset) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XXIII.");
-	static_assert(offsetof(MonsterStruct, _mAFNum) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmAFNum) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XXIV.");
-	static_assert(offsetof(MonsterStruct, _mAFNum2) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmAFNum2) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XXV.");
-	static_assert(offsetof(MonsterStruct, _mAlign_0) - offsetof(MonsterStruct, _mName) == offsetof(MapMonData, cmAlign_0) - offsetof(MapMonData, cmName), "InitMonster uses DWORD-memcpy to optimize performance XXVI.");
-	memcpy(&mon->_mName, &cmon->cmName, offsetof(MapMonData, cmAlign_0) - offsetof(MapMonData, cmName) + sizeof(cmon->cmAlign_0));
+	mon->_mAFLen = cmon->cmAFLen;
+	mon->_mAFLen2 = cmon->cmAFLen2;
+	mon->_mMaxVelo = cmon->cmMaxVelo;
+	mon->_mAnimWidth = cmon->cmAnimWidth;
+	mon->_mAnimXOffset = cmon->cmXOffset;*/
+	static_assert(offsetof(MapMonData, cmAnimWidth) > offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance I.");
+	static_assert(((offsetof(MapMonData, cmAnimWidth) - offsetof(MapMonData, cmType) + sizeof(cmon->cmAnimWidth)) % 4) == 0, "InitMonster uses DWORD-memcpy to optimize performance III.");
+	static_assert(offsetof(MonsterStruct, _mFileNum) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmFileNum) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance IV.");
+	static_assert(offsetof(MonsterStruct, _mLevel) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmLevel) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance Va.");
+	static_assert(offsetof(MonsterStruct, _mSelFlag) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmSelFlag) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance Vb.");
+	static_assert(offsetof(MonsterStruct, _mName) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmName) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance IIIb.");
+	static_assert(offsetof(MonsterStruct, _mAI) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAI) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance VI.");
+	static_assert(offsetof(MonsterStruct, _mBaseFlags) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmFlags) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance VII.");
+	static_assert(offsetof(MonsterStruct, _mHit) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmHit) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance VIII.");
+	static_assert(offsetof(MonsterStruct, _mMinDamage) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmMinDamage) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance IX.");
+	static_assert(offsetof(MonsterStruct, _mMaxDamage) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmMaxDamage) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance X.");
+	static_assert(offsetof(MonsterStruct, _mHit2) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmHit2) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XI.");
+	static_assert(offsetof(MonsterStruct, _mMinDamage2) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmMinDamage2) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XII.");
+	static_assert(offsetof(MonsterStruct, _mMaxDamage2) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmMaxDamage2) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XIII.");
+	static_assert(offsetof(MonsterStruct, _mMagic) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmMagic) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XIV.");
+	static_assert(offsetof(MonsterStruct, _mArmorClass) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmArmorClass) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XVI.");
+	static_assert(offsetof(MonsterStruct, _mEvasion) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmEvasion) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XVII.");
+	static_assert(offsetof(MonsterStruct, _mMagicRes) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmMagicRes) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XVIII.");
+	static_assert(offsetof(MonsterStruct, _mExp) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmExp) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XX.");
+	static_assert(offsetof(MonsterStruct, _mAFNum) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAFNum) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXIVa.");
+	static_assert(offsetof(MonsterStruct, _mAFNum2) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAFNum2) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXIVb.");
+	static_assert(offsetof(MonsterStruct, _mAFLen) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAFLen) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXVa.");
+	static_assert(offsetof(MonsterStruct, _mAFLen2) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAFLen2) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXVb.");
+	static_assert(offsetof(MonsterStruct, _mAnimWidth) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmAnimWidth) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXII.");
+	// static_assert(offsetof(MonsterStruct, _mAnimXOffset) - offsetof(MonsterStruct, _mType) == offsetof(MapMonData, cmXOffset) - offsetof(MapMonData, cmType), "InitMonster uses DWORD-memcpy to optimize performance XXIII.");
+	memcpy(&mon->_mType, &cmon->cmType, offsetof(MapMonData, cmAnimWidth) - offsetof(MapMonData, cmType) + sizeof(cmon->cmAnimWidth));
+	mon->_mFlags = mon->_mBaseFlags;
 	mon->_mhitpoints = mon->_mmaxhp = RandRange(cmon->cmMinHP, cmon->cmMaxHP) << 6;
 	mon->_mAnims = cmon->cmAnims;
 	mon->_mAnimData = cmon->cmAnims[MA_STAND].maAnimData[dir];
@@ -648,10 +615,10 @@ void InitMonster(int mnum, int dir, int mtidx, int x, int y)
 	//mon->_mgoalvar2 = 0;
 	//mon->_mgoalvar3 = 0;
 	mon->_menemy = 0;
-	mon->_menemyx = 0;
-	mon->_menemyy = 0;
-	mon->_mListener = 0;
-	mon->_mDelFlag = FALSE;
+	//mon->_menemyx = 0;
+	//mon->_menemyy = 0;
+	//mon->_mListener = 0;
+	//mon->_mDelFlag = FALSE;
 	mon->_mlastx = 0; // should be set before use (except for stone-rune)
 	mon->_mlasty = 0;
 	mon->_mRndSeed = NextRndSeed();
@@ -666,6 +633,22 @@ void InitMonster(int mnum, int dir, int mtidx, int x, int y)
 	mon->_mleaderflag = MLEADER_NONE;
 	mon->_mpacksize = 0;
 	mon->_mvid = NO_VISION;
+
+	if (mon->_mType >= MT_UNIQUE_FIRST) {
+		mon->_muniqtype = mon->_mType - MT_UNIQUE_FIRST + 1;
+		mon->_mNameColor = COL_GOLD;
+
+		const UniqMonData* uniqm = &uniqMonData[mon->_mType - MT_UNIQUE_FIRST];
+		if (uniqm->mtalkmsg != TEXT_NONE) {
+			mon->_mgoal = MGOAL_TALKING;
+			mon->_mgoalvar1 = FALSE;           // TALK_INQUIRING
+			mon->_mgoalvar2 = uniqm->mtalkmsg; // TALK_MESSAGE
+		}
+		static_assert(MAX_LIGHT_RAD >= MON_LIGHTRAD, "Light-radius of unique monsters are too high.");
+		if (uniqm->mUnqFlags & UMF_LIGHT) {
+			mon->_mlid = AddLight(mon->_mpos, MON_LIGHTRAD);
+		}
+	}
 }
 
 /**
@@ -687,7 +670,7 @@ void WakeNakrul()
 	if (!deltaload)
 		PlayMonSfx(MAX_MINIONS, MS_DEATH);
 	mon = &monsters[MAX_MINIONS];
-	// assert(mon->_mType == MT_NAKRUL);
+	// assert(mon->_mType == MT_UNIQUE_FIRST + MT_NAKRUL);
 	constexpr int targetRes = MORS_SLASH_PROTECTED | MORS_BLUNT_PROTECTED | MORS_PUNCTURE_PROTECTED | MORS_MAGIC_RESIST | MORS_FIRE_RESIST | MORS_LIGHTNING_RESIST | MORS_ACID_RESIST;
 	if (mon->_mMagicRes == targetRes) {
 		return;
@@ -702,12 +685,12 @@ void WakeNakrul()
 }
 #endif
 
-void InitSummonedMonster(int mnum, int dir, int mtidx, int x, int y)
+void InitSummonedMonster(int mnum, int dir, int mtidx, POS32 pos)
 {
 	static_assert(DLV_TOWN == 0, "InitSummonedMonster skips the first entry glSeedTbl assuming the 'dynamic' seed is stored there.");
 	SetRndSeed(glSeedTbl[(mnum % (NUM_FIXLVLS - 1)) + 1]);
-	InitMonster(mnum, dir, mtidx, x, y);
-	monsters[mnum]._mFlags |= MFLAG_NOCORPSE | MFLAG_NODROP;
+	InitMonster(mnum, dir, mtidx, pos);
+	monsters[mnum]._mBaseFlags = monsters[mnum]._mFlags = monsters[mnum]._mBaseFlags | MFLAG_NOCORPSE | MFLAG_NODROP;
 }
 
 int SummonMonster(int x, int y, int dir, int mtidx)
@@ -720,7 +703,7 @@ int SummonMonster(int x, int y, int dir, int mtidx)
 
 		nummonsters++;
 		dMonster[x][y] = mnum + 1;
-		InitSummonedMonster(mnum, dir, mtidx, x, y);
+		InitSummonedMonster(mnum, dir, mtidx, DungeonToDunPos(x, y));
 		NetSendCmdMonstSummon(mnum);
 		return mnum;
 	}
@@ -736,7 +719,7 @@ static int PlaceMonster(int mtidx, int x, int y)
 	dMonster[x][y] = mnum + 1;
 
 	dir = random_(90, NUM_DIRS);
-	InitMonster(mnum, dir, mtidx, x, y);
+	InitMonster(mnum, dir, mtidx, DungeonToDunPos(x, y));
 	return mnum;
 }
 
@@ -812,6 +795,8 @@ static void PlaceGroup(int mtidx, int num, int leaderf, int leader)
 					monsters[mnum]._mleader = leader;
 					monsters[mnum]._mleaderflag = MLEADER_PRESENT;
 					monsters[mnum]._mAI = monsters[leader]._mAI;
+					//if (monsters[mnum]._mAI.aiType != AI_GARG)
+					//	monsters[mnum]._mBaseFlags = monsters[mnum]._mFlags = monsters[mnum]._mBaseFlags & ~MFLAG_GARG_STONE;
 				}
 			}
 			placed++;
@@ -826,126 +811,6 @@ static void PlaceGroup(int mtidx, int num, int leaderf, int leader)
 		monsters[leader]._mleaderflag = MLEADER_SELF;
 		monsters[leader]._mpacksize = placed;
 	}
-}
-
-static unsigned InitUniqueMonster(int mnum, int uniqindex)
-{
-	const UniqMonData* uniqm;
-	MonsterStruct* mon;
-	unsigned baseLvl, lvlBonus, monLvl;
-	int anim;
-
-	mon = &monsters[mnum];
-	mon->_mNameColor = COL_GOLD;
-	mon->_muniqtype = uniqindex + 1;
-
-	uniqm = &uniqMonData[uniqindex];
-	// initialize unique-gfx
-	if (uniqm->muTrans != TRN_NONE) {
-		mapMonTypes[WORK_LVLMTYPE].cmFileNum = mon->_mFileNum;
-		mapMonTypes[WORK_LVLMTYPE].cmType = mon->_mType;
-		InitMonsterGFX(WORK_LVLMTYPE);
-		InitMonsterTRN(mapMonTypes[WORK_LVLMTYPE].cmAnims, uniqm->muTrans);
-	} else {
-		for (anim = 0; anim < NUM_MON_ANIM; anim++)
-			mapMonTypes[WORK_LVLMTYPE].cmAnimData[anim] = mapMonTypes[mon->_mMTidx].cmAnimData[anim];
-	}
-
-	anim = numUniqAnims++;
-	mon->_muniqanim = anim;
-	BYTE* (&umAnimData)[NUM_MON_ANIM] = uniqAnimData[anim];
-	MonAnimStruct* uam = uniqAnims[anim];
-
-	for (anim = 0; anim < NUM_MON_ANIM; anim++) {
-		BYTE* celBuf = mapMonTypes[WORK_LVLMTYPE].cmAnimData[anim];
-		mapMonTypes[WORK_LVLMTYPE].cmAnimData[anim] = NULL;
-		umAnimData[anim] = celBuf;
-		uam[anim].maFrameLen = mon->_mAnims[anim].maFrameLen;
-		uam[anim].maFrames = mon->_mAnims[anim].maFrames;
-		if (celBuf != NULL)
-			LoadFrameGroups(celBuf, const_cast<const BYTE*(&)[8]>(uam[anim].maAnimData));
-	}
-	mon->_mAnims = uam;
-	// initialize unique-stats
-	mon->_mLevel = uniqm->muLevel;
-
-	mon->_mExp *= 2;
-	mon->_mName = uniqm->mName;
-	mon->_mmaxhp = uniqm->mmaxhp;
-
-	mon->_mAI = uniqm->mAI;
-	mon->_mMinDamage = uniqm->mMinDamage;
-	mon->_mMaxDamage = uniqm->mMaxDamage;
-	mon->_mMinDamage2 = uniqm->mMinDamage2;
-	mon->_mMaxDamage2 = uniqm->mMaxDamage2;
-	mon->_mMagicRes = uniqm->mMagicRes;
-	if (uniqm->mtalkmsg != TEXT_NONE) {
-		mon->_mgoal = MGOAL_TALKING;
-		mon->_mgoalvar1 = FALSE;           // TALK_INQUIRING
-		mon->_mgoalvar2 = uniqm->mtalkmsg; // TALK_MESSAGE
-	}
-
-	mon->_mHit += uniqm->mUnqHit;
-	mon->_mHit2 += uniqm->mUnqHit2;
-	mon->_mMagic += uniqm->mUnqMag;
-	mon->_mEvasion += uniqm->mUnqEva;
-	mon->_mArmorClass += uniqm->mUnqAC;
-
-	lvlBonus = currLvl._dLevelBonus;
-	mon->_mAI.aiInt += lvlBonus / 16;
-
-	/*mon->_mHit += lvlBonus * 5 / 2;
-	mon->_mHit2 += lvlBonus * 5 / 2;
-	mon->_mMagic += lvlBonus * 5 / 2;
-	mon->_mEvasion += lvlBonus * 5 / 2;
-	mon->_mArmorClass += lvlBonus * 5 / 2;*/
-
-	baseLvl = mon->_mLevel;
-	monLvl = baseLvl + lvlBonus;
-	mon->_mLevel = monLvl;
-	mon->_mmaxhp = monLvl * mon->_mmaxhp / baseLvl;
-	// mon->_mExp = monLvl * mon->_mExp / baseLvl;
-	mon->_mMinDamage = monLvl * mon->_mMinDamage / baseLvl;
-	mon->_mMaxDamage = monLvl * mon->_mMaxDamage / baseLvl;
-	mon->_mMinDamage2 = monLvl * mon->_mMinDamage2 / baseLvl;
-	mon->_mMaxDamage2 = monLvl * mon->_mMaxDamage2 / baseLvl;
-
-	if (gnDifficulty == DIFF_NIGHTMARE) {
-		/*mon->_mmaxhp = 3 * mon->_mmaxhp / 2;
-		mon->_mMinDamage = 3 * mon->_mMinDamage / 2;
-		mon->_mMaxDamage = 3 * mon->_mMaxDamage / 2;
-		mon->_mMinDamage2 = 3 * mon->_mMinDamage2 / 2;
-		mon->_mMaxDamage2 = 3 * mon->_mMaxDamage2 / 2;*/
-	} else if (gnDifficulty == DIFF_HELL) {
-		/*mon->_mmaxhp *= 2;
-		mon->_mMinDamage *= 2;
-		mon->_mMaxDamage *= 2;
-		mon->_mMinDamage2 *= 2;
-		mon->_mMaxDamage2 *= 2;*/
-		mon->_mMagicRes = uniqm->mMagicRes2;
-	}
-
-	int mpl = currLvl._dLevelPlyrs;
-	// assert(mpl != 0);
-	mpl++;
-	/*mon->_mmaxhp = (mon->_mmaxhp * mpl) >> 1;
-	// mon->_mExp = (mon->_mExp * mpl) >> 1;
-
-	mon->_mmaxhp <<= 6;*/
-	mon->_mmaxhp = (mon->_mmaxhp * mpl) << (6 - 1);
-
-	mon->_mhitpoints = mon->_mmaxhp;
-
-	unsigned flags = uniqm->mUnqFlags;
-	if (flags & UMF_NODROP)
-		mon->_mFlags |= MFLAG_NODROP;
-	static_assert(MAX_LIGHT_RAD >= MON_LIGHTRAD, "Light-radius of unique monsters are too high.");
-	if (flags & UMF_LIGHT) {
-		mon->_mlid = AddLight(mon->_mx, mon->_my, MON_LIGHTRAD);
-	}
-
-	InitMonsterMis(mon->_mType, mon->_mAI);
-	return flags;
 }
 
 #define MON_PACK_AREA (1 + 2 * MON_PACK_DISTANCE)
@@ -972,7 +837,7 @@ static int MonPackSpace(int dx, int dy, int px, int py, bool (&visited)[MON_PACK
 	return result;
 }
 
-static void PlaceUniqueMonst(int uniqindex, int mtidx)
+static void PlaceUniqueMonst(int uniqindex)
 {
 	int xp, yp;
 	int count2;
@@ -1003,9 +868,11 @@ static void PlaceUniqueMonst(int uniqindex, int mtidx)
 		}
 	}
 	// assert(nummonsters < MAXMONSTERS);
+	int mtidx = AddMonsterType(MT_UNIQUE_FIRST + uniqindex, FALSE);
 	mnum = PlaceMonster(mtidx, xp, yp);
-	unsigned flags = InitUniqueMonster(mnum, uniqindex);
+	unsigned flags = uniqMonData[uniqindex].mUnqFlags;
 	if (flags & UMF_GROUP) {
+		mtidx = AddMonsterType(uniqMonData[uniqindex].muType, FALSE);
 		PlaceGroup(mtidx, MON_PACK_SIZE - 1, flags, mnum);
 	}
 }
@@ -1014,9 +881,7 @@ static void PlaceUniques()
 {
 	int u, mt;
 
-	for (u = 0; uniqMonData[u].mtype != MT_INVALID; u++) {
-		if (numUniqAnims >= MAX_LVLMUNIQS)
-			continue;
+	for (u = 0; u < NUM_UMTYPES; u++) {
 		/*if (uniqMonData[u].muLevelIdx != currLvl._dLevelIdx)
 			continue;
 		if (uniqMonData[u].mQuestId != Q_INVALID
@@ -1026,12 +891,15 @@ static void PlaceUniques()
 			continue;
 		if (uniqMonData[u].mQuestId != Q_INVALID && !QuestStatus(uniqMonData[u].mQuestId))
 			continue;
-		for (mt = 0; mt < nummtypes; mt++) {
-			if (mapMonTypes[mt].cmType == uniqMonData[u].mtype) {
-				PlaceUniqueMonst(u, mt);
-				break;
+		if (uniqMonData[u].mQuestId == Q_INVALID && uniqMonData[u].muType != MT_INVALID) {
+			for (mt = 0; mt < nummtypes; mt++) {
+				if (mapMonTypes[mt].cmType == uniqMonData[u].muType) {
+					break;
+				}
 			}
+			if (mt >= nummtypes) continue;
 		}
+		PlaceUniqueMonst(u);
 	}
 }
 
@@ -1063,16 +931,9 @@ static void SetMapMonsters(int idx)
 				mtype = SwapLE16(*lm);
 				// assert(nummonsters < MAXMONSTERS);
 				posOk = PosOkActor(i, j);
-				if ((mtype & (1 << 15)) == 0) {
-					mtidx = AddMonsterType(MonstConvTbl[mtype], FALSE);
-					mnum = PlaceMonster(mtidx, i, j);
-				} else {
-					mtype = (mtype & INT16_MAX) - 1;
-					mtidx = AddMonsterType(uniqMonData[mtype].mtype, FALSE);
-					// assert(numUniqAnims < MAX_LVLMUNIQS);
-					mnum = PlaceMonster(mtidx, i, j);
-					InitUniqueMonster(mnum, mtype);
-				}
+				mtidx = MonstConvTbl[mtype];
+				mtidx = AddMonsterType(mtidx, FALSE);
+				mnum = PlaceMonster(mtidx, i, j);
 				if (!posOk) {
 					dMonster[i][j] = 0;
 					monsters[mnum]._mmode = MM_RESERVED;
@@ -1258,7 +1119,7 @@ static bool LineClearF(bool (*Clear)(int, int), int x1, int y1, int x2, int y2)
 			dy = -dy;
 			xyinc = -1;
 		}
-		// multiply by 2 so we round up -- keep in sync with GetMissilePos + handle swap above!
+		// multiply by 2 so we round up -- keep in sync with MoveMissile + handle swap above!
 		//dy *= 2;
 		d = 0;
 		do {
@@ -1301,7 +1162,7 @@ static bool LineClearF(bool (*Clear)(int, int), int x1, int y1, int x2, int y2)
 			xyinc = -1;
 		}
 		// multiply by 2 so we round up
-		//dx *= 2; -- keep in sync with GetMissilePos + handle swap above!
+		//dx *= 2; -- keep in sync with MoveMissile + handle swap above!
 		d = 0;
 		do {
 			d += dx;
@@ -1319,80 +1180,256 @@ static bool LineClearF(bool (*Clear)(int, int), int x1, int y1, int x2, int y2)
 	return false;
 }
 
-// test if the destination (x2;y2) is 'visible' from the source (x1;y1)
+static bool LineClearF(bool (*Clear)(int, int), POS32 p1, POS32 p2)
+{
+	int dx, dy;
+	POS32 pTmp;
+	dx = p2.x - p1.x;
+	dy = p2.y - p1.y;
+	if (abs(dx) >= abs(dy)) {
+		// if (dx == 0)
+		//	return true;
+		// alway proceed from lower to higher x
+		if (dx < 0) {
+			pTmp = p1;
+			p1 = p2;
+			p2 = pTmp;
+			dx = -dx;
+			dy = -dy;
+		}
+		if ((unsigned)p1.y / DUN_WIDTH == (unsigned)p2.y / DUN_WIDTH && (unsigned)p1.x / DUN_WIDTH + 1 >= (unsigned)p2.x / DUN_WIDTH)
+			return true; // y1 == y2
+		const int64_t bdx = ((int64_t)dx * p1.y - (int64_t)dy * p1.x);
+		if (dy >= 0) {
+			for (int i = (unsigned)p1.x / DUN_WIDTH; i <= (int)((unsigned)p2.x / DUN_WIDTH); i++) {
+				for (int j = (unsigned)p1.y / DUN_WIDTH; j <= (int)((unsigned)p2.y / DUN_WIDTH); j++) {
+					// test whether the subtile is on the line
+					int x01 = i * DUN_WIDTH;
+					int y01 = j * DUN_WIDTH + DUN_WIDTH;
+					int x10 = i * DUN_WIDTH + DUN_WIDTH;
+					int y10 = j * DUN_WIDTH;
+					if ((int64_t)dy * x10 + bdx <= (int64_t)y10 * dx) continue;
+					if ((int64_t)dy * x01 + bdx >= (int64_t)y01 * dx) continue;
+					// ignore the first and last positions
+					if ((i == (unsigned)p1.x / DUN_WIDTH && j == (unsigned)p1.y / DUN_WIDTH)
+					 || (i == (unsigned)p2.x / DUN_WIDTH && j == (unsigned)p2.y / DUN_WIDTH))
+						continue;
+					if (!Clear(i, j))
+						return false;
+				}
+			}
+		} else {
+			for (int i = (unsigned)p1.x / DUN_WIDTH; i <= (int)((unsigned)p2.x / DUN_WIDTH); i++) {
+				for (int j = (unsigned)p2.y / DUN_WIDTH; j <= (int)((unsigned)p1.y / DUN_WIDTH); j++) {
+					// test whether the subtile is on the line
+					int x00 = i * DUN_WIDTH;
+					int y00 = j * DUN_WIDTH;
+					int x11 = i * DUN_WIDTH + DUN_WIDTH;
+					int y11 = j * DUN_WIDTH + DUN_WIDTH;
+					if ((int64_t)dy * x00 + bdx <= (int64_t)y00 * dx) continue;
+					if ((int64_t)dy * x11 + bdx >= (int64_t)y11 * dx) continue;
+					// ignore the first and last positions
+					if ((i == (unsigned)p1.x / DUN_WIDTH && j == (unsigned)p1.y / DUN_WIDTH)
+					 || (i == (unsigned)p2.x / DUN_WIDTH && j == (unsigned)p2.y / DUN_WIDTH))
+						continue;
+					if (!Clear(i, j))
+						return false;
+				}
+			}
+		}
+	} else {
+		// alway proceed from lower to higher y
+		if (dy < 0) {
+			pTmp = p1;
+			p1 = p2;
+			p2 = pTmp;
+			dx = -dx;
+			dy = -dy;
+		}
+		if ((unsigned)p1.x / DUN_WIDTH == (unsigned)p2.x / DUN_WIDTH && (unsigned)p1.y / DUN_WIDTH + 1 >= (unsigned)p2.y / DUN_WIDTH)
+			return true; // x1 == x2
+		const int64_t bdy = ((int64_t)dy * p1.x - (int64_t)dx * p1.y);
+		if (dx >= 0) {
+			for (int i = (unsigned)p1.x / DUN_WIDTH; i <= (int)((unsigned)p2.x / DUN_WIDTH); i++) {
+				for (int j = (unsigned)p1.y / DUN_WIDTH; j <= (int)((unsigned)p2.y / DUN_WIDTH); j++) {
+					// test whether the subtile is on the line
+					int y01 = j * DUN_WIDTH;
+					int x01 = i * DUN_WIDTH + DUN_WIDTH;
+					int y10 = j * DUN_WIDTH + DUN_WIDTH;
+					int x10 = i * DUN_WIDTH;
+					if ((int64_t)dx * y10 + bdy <= (int64_t)x10 * dy) continue;
+					if ((int64_t)dx * y01 + bdy >= (int64_t)x01 * dy) continue;
+					// ignore the first and last positions
+					if ((j == (unsigned)p1.y / DUN_WIDTH && i == (unsigned)p1.x / DUN_WIDTH)
+					 || (j == (unsigned)p2.y / DUN_WIDTH && i == (unsigned)p2.x / DUN_WIDTH))
+						continue;
+					if (!Clear(i, j))
+						return false;
+				}
+			}
+		} else {
+			for (int i = (unsigned)p2.x / DUN_WIDTH; i <= (int)((unsigned)p1.x / DUN_WIDTH); i++) {
+				for (int j = (unsigned)p1.y / DUN_WIDTH; j <= (int)((unsigned)p2.y / DUN_WIDTH); j++) {
+					// test whether the subtile is on the line
+					int y00 = j * DUN_WIDTH;
+					int x00 = i * DUN_WIDTH;
+					int y11 = j * DUN_WIDTH + DUN_WIDTH;
+					int x11 = i * DUN_WIDTH + DUN_WIDTH;
+					if ((int64_t)dx * y00 + bdy <= (int64_t)x00 * dy) continue;
+					if ((int64_t)dx * y11 + bdy >= (int64_t)x11 * dy) continue;
+					// ignore the first and last positions
+					if ((j == (unsigned)p1.y / DUN_WIDTH && i == (unsigned)p1.x / DUN_WIDTH)
+					 || (j == (unsigned)p2.y / DUN_WIDTH && i == (unsigned)p2.x / DUN_WIDTH))
+						continue;
+					if (!Clear(i, j))
+						return false;
+				}
+			}
+		}
+	}
+	return true;
+}
+
+/**
+ * Check if the destination (x2;y2) is 'visible' from the source (x1;y1)
+ */
 bool LineClear(int x1, int y1, int x2, int y2)
 {
 	return LineClearF(CheckVisible, x1, y1, x2, y2);
 }
 
-static bool EnemyInLine(int mnum)
+/**
+ * Check if the destination (p2) is 'visible' from the source (p1)
+ */
+bool LineClearPos(POS32 p1, POS32 p2)
+{
+	return LineClearF(CheckVisible, p1, p2);
+}
+
+/**
+ * Check if the enemy of the monster is in line for missiles
+ */
+static bool EnemyInLine(int mnum, const MonEnemyStruct &nmInfo)
 {
 	MonsterStruct* mon = &monsters[mnum];
 
 	//if (!MON_HAS_ENEMY) -- does not really help. usually there is an enemy. If not the LineClearF supposed to fail.
 	//	return false;
-	return LineClearF(CheckAllowMissile, mon->_mx, mon->_my, mon->_menemyx, mon->_menemyy);
+	return LineClearF(CheckAllowMissile, mon->_mpos, nmInfo._mePos);
 }
 
 /**
- * Same as LineClearF, only with a different Clear function.
+ * Check if the enemy of the monster is in line for the monster
  */
-static bool LineClearMon(int mnum, int x1, int y1, int x2, int y2)
-{
-	_gnCheckMnum = mnum;
-	return LineClearF(CheckMonMissile, x1, y1, x2, y2);
-}
-
-static void NewMonsterAnim(int mnum, int anim, int md)
+static bool EnemyInLineMon(int mnum, const MonEnemyStruct &nmInfo)
 {
 	MonsterStruct* mon = &monsters[mnum];
-	MonAnimStruct* as = &mon->_mAnims[anim];
 
+	_gnCheckMnum = mnum;
+	return LineClearF(CheckMonMissile, mon->_mpos, nmInfo._mePos);
+}
+
+static void SyncMonAnim(int mnum)
+{
+	MonsterStruct* mon;
+	int mode;
+	MON_ANIM animIdx;
+	MonAnimStruct* anim;
+
+	mon = &monsters[mnum];
+	mode = mon->_mmode;
+	if (mode == MM_STONE)
+		mode = mon->_mVar3;
+	switch (mode) {
+	case MM_WALK:
+		animIdx = MA_WALK;
+		break;
+	case MM_ATTACK:
+	case MM_RATTACK:
+		animIdx = MA_ATTACK;
+		break;
+	case MM_GOTHIT:
+		animIdx = MA_GOTHIT;
+		break;
+	case MM_DEAD:
+	case MM_DEATH:
+		animIdx = MA_DEATH;
+		break;
+	case MM_SPATTACK:
+	case MM_FADEIN:
+	case MM_FADEOUT:
+	case MM_SPSTAND:
+	case MM_RSPATTACK:
+	case MM_HEAL:
+		animIdx = MA_SPECIAL;
+		break;
+	case MM_CHARGE:
+		animIdx = (mon->_mFileNum == MOFILE_RHINO) ? MA_SPECIAL :
+			(mon->_mFileNum == MOFILE_SNAKE) ? MA_ATTACK : MA_WALK;
+		break;
+	case MM_STAND:
+	case MM_DELAY:
+	case MM_TALK:
+	case MM_UNUSED:
+	case MM_RESERVED:
+		animIdx = MA_STAND;
+		break;
+	default:
+		ASSUME_UNREACHABLE
+		break;
+	}
+	anim = &mon->_mAnims[animIdx];
+	mon->_mAnimFrameLen = anim->maFrameLen;
+	mon->_mAnimLen = anim->maFrames;
+	// mon->_mAnimWidth = anim->maAnimWidth;
+	mon->_mAnimData = anim->maAnimData[mon->_mdir];
+}
+
+static void NewMonsterAnim(int mnum, int mode, int md)
+{
+	MonsterStruct* mon = &monsters[mnum];
+	// assert(mode != MM_STONE);
+	mon->_mmode = mode;
 	mon->_mdir = md;
-	mon->_mAnimData = as->maAnimData[md];
-	mon->_mAnimLen = as->maFrames;
 	// assert(gbGameLogicMnum <= mnum || anim == MA_STAND);
 	mon->_mAnimCnt = gbGameLogicProgress < GLP_MONSTERS_DONE ? -1 : 0;
 	mon->_mAnimFrame = 1;
-	mon->_mAnimFrameLen = as->maFrameLen;
 	mon->_mFlags &= ~(MFLAG_REV_ANIMATION | MFLAG_LOCK_ANIMATION);
+	SyncMonAnim(mnum);
 }
 
 static void MonFindEnemy(int mnum)
 {
 	int i, tnum;
-	int enemy, dist, best_dist;
+	int enemy;
+	unsigned dist, best_dist;
 	bool sameroom, bestsameroom;
 	MonsterStruct *mon = &monsters[mnum], *tmon;
-	const BYTE tv = dTransVal[mon->_mfutx][mon->_mfuty];
+	const int mx = mon->_mx, my = mon->_my;
+	const BYTE tv = dTransVal[mx][my];
 	int x, y;
 
 	enemy = 0;
-	best_dist = MAXDUNX + MAXDUNY;
+	best_dist = UINT_MAX;
 	bestsameroom = false;
-	if ((dFlags[mon->_mfutx][mon->_mfuty] & BFLAG_ALERT) == 0) {
+	if ((dFlags[mx][my] & BFLAG_ALERT) == 0) {
 		// enemy = 0;
 	} else if (mnum >= MAX_MINIONS) {
 		for (i = 0; i < MAX_PLRS; i++) {
 			if (!plx(i)._pActive || currLvl._dLevelIdx != plx(i)._pDunLevel ||
 				plx(i)._pInvincible/*plx(i)._pLvlChanging || plx(i)._pHitPoints == 0*/)
 				continue;
-			if ((plx(i)._pmode < PM_WALK || plx(i)._pmode > PM_WALK2) || plx(i)._pAnimFrame <= (plx(i)._pAnimLen >> 1)) {
-				x = plx(i)._px;
-				y = plx(i)._py;
-			} else {
-				x = plx(i)._pfutx;
-				y = plx(i)._pfuty;
-			}
-			if (!LineClear(mon->_mfutx, mon->_mfuty, x, y))
+			if (!LineClearPos(mon->_mpos, plx(i)._ppos))
 				continue;
+			dist = GetDunDistance2(mon->_mpos, plx(i)._ppos);
+			x = (unsigned)plx(i)._ppos.x / DUN_WIDTH;
+			y = (unsigned)plx(i)._ppos.y / DUN_WIDTH;
 			sameroom = tv == dTransVal[x][y];
-			dist = std::max(abs(mon->_mfutx - x), abs(mon->_mfuty - y));
 			if (sameroom == bestsameroom) {
 				if (dist > best_dist)
 					continue;
 				if (dist == best_dist) {
-					if (mon->_menemy != i)
+					if (mon->_menemy != i + 1)
 						continue;
 				}
 			} else if (!sameroom)
@@ -1409,16 +1446,11 @@ static void MonFindEnemy(int mnum)
 				continue;
 			//if (tmon->_mFlags & MFLAG_HIDDEN)
 			//	continue;
-			if ((tmon->_mmode < MM_WALK || tmon->_mmode > MM_WALK2) || tmon->_mAnimFrame <= (tmon->_mAnimLen >> 1)) {
-				x = tmon->_mx;
-				y = tmon->_my;
-			} else {
-				x = tmon->_mfutx;
-				y = tmon->_mfuty;
-			}
-			if (!LineClear(mon->_mfutx, mon->_mfuty, x, y))
+			if (!LineClearPos(mon->_mpos, tmon->_mpos))
 				continue;
-			dist = std::max(abs(mon->_mfutx - x), abs(mon->_mfuty - y));
+			dist = GetDunDistance2(mon->_mpos, tmon->_mpos);
+			x = (unsigned)tmon->_mpos.x / DUN_WIDTH;
+			y = (unsigned)tmon->_mpos.y / DUN_WIDTH;
 			sameroom = tv == dTransVal[x][y];
 			if (sameroom == bestsameroom) {
 				if (dist > best_dist)
@@ -1446,18 +1478,13 @@ static void MonFindEnemy(int mnum)
 				continue;
 			if (tmon->_mgoal == MGOAL_TALKING) // CanTalkToMonst(tnum)
 				continue;
-			if ((tmon->_mmode < MM_WALK || tmon->_mmode > MM_WALK2) || tmon->_mAnimFrame <= (tmon->_mAnimLen >> 1)) {
-				x = tmon->_mx;
-				y = tmon->_my;
-			} else {
-				x = tmon->_mfutx;
-				y = tmon->_mfuty;
-			}
-			if (!LineClear(mon->_mfutx, mon->_mfuty, x, y))
+			if (!LineClearPos(mon->_mpos, tmon->_mpos))
 				continue;
+			dist = GetDunDistance2(mon->_mpos, tmon->_mpos);
+			x = (unsigned)tmon->_mpos.x / DUN_WIDTH;
+			y = (unsigned)tmon->_mpos.y / DUN_WIDTH;
 			// if (!(dFlags[x][y] & BFLAG_ALERT)) - stick to line of sight to prevent stuck golems in multiplayer games
 			//	continue;
-			dist = std::max(abs(mon->_mfutx - x), abs(mon->_mfuty - y));
 			sameroom = tv == dTransVal[x][y];
 			if (sameroom == bestsameroom) {
 				if (dist > best_dist)
@@ -1473,87 +1500,110 @@ static void MonFindEnemy(int mnum)
 			bestsameroom = sameroom;
 		}
 	}
+	mon->_menemy = enemy;
 	// clear previous target-flags
 	if (enemy != 0) {
 		if (enemy > 0) {
 			enemy--;
-			x = plx(enemy)._pfutx;
-			y = plx(enemy)._pfuty;
+			x = plx(enemy)._px;
+			y = plx(enemy)._py;
 		} else {
 			tnum = -(enemy + 1);
-			x = monsters[tnum]._mfutx;
-			y = monsters[tnum]._mfuty;
+			x = monsters[tnum]._mx;
+			y = monsters[tnum]._my;
 		}
-		mon->_menemy = enemy;
 		mon->_mlastx = x;
 		mon->_mlasty = y;
-	} else {
-		x = 0;
-		y = 0;
+	// } else {
+	//	x = 0;
+	//	y = 0;
 	}
-	mon->_menemyx = x;
-	mon->_menemyy = y;
+	// mon->_menemyx = x;
+	// mon->_menemyy = y;
 }
 
-static void MonEnemyInfo(int mnum)
+static int MonEnemyLastDir(const MonsterStruct* mon)
 {
-	int mx, my, dx, dy;
-
-	mx = monsters[mnum]._mx;
-	my = monsters[mnum]._my;
-
-	currEnemyInfo._meLastDir = GetDirection(mx, my, monsters[mnum]._mlastx, monsters[mnum]._mlasty);
-
-	dx = monsters[mnum]._menemyx - mx;
-	dy = monsters[mnum]._menemyy - my;
-
-	currEnemyInfo._meRealDir = GetDirection(0, 0, dx, dy);
-	currEnemyInfo._meRealDist = std::max(abs(dx), abs(dy));
+	return GetDirection(mon->_mx, mon->_my, mon->_mlastx, mon->_mlasty);
 }
 
-//static int MonEnemyRealDir(int mnum)
-//{
-//	return GetDirection(monsters[mnum]._mx, monsters[mnum]._my, monsters[mnum]._menemyx, monsters[mnum]._menemyy);
-//}
-
-static int MonEnemyLastDir(int mnum)
+static void MonEnemyInfo(int mnum, MonEnemyStruct &nmInfo)
 {
-	return GetDirection(monsters[mnum]._mx, monsters[mnum]._my, monsters[mnum]._mlastx, monsters[mnum]._mlasty);
+	MonsterStruct* mon;
+	int dir, dist, dx, dy;
+	POS32 epos;
+
+	mon = &monsters[mnum];
+
+	nmInfo._meLastDir = MonEnemyLastDir(mon);
+
+	epos = { 0, 0 };
+	dir = 0;
+	dist = INT_MAX;
+	if (MON_HAS_ENEMY) {
+		if (mon->_menemy >= 0) {
+			epos = players[mon->_menemy - 1]._ppos;
+		} else {
+			epos = monsters[-(mon->_menemy + 1)]._mpos;
+		}
+
+		dx = (unsigned)epos.x / DUN_WIDTH - mon->_mx;
+		dy = (unsigned)epos.y / DUN_WIDTH - mon->_my;
+
+		dir = GetDirection(0, 0, dx, dy);
+		dist = std::max(abs(dx), abs(dy));
+	}
+	nmInfo._mePos = epos;
+	nmInfo._meRealDir = dir;
+	nmInfo._meRealDist = dist;
+}
+
+// Set each location to the input location.
+void SetMonsterLoc(int mnum, int x, int y)
+{
+	MonsterStruct* mon;
+
+	mon = &monsters[mnum];
+	mon->_mx = x;
+	mon->_my = y;
+	mon->_mpos = DungeonToDunPos(x, y);
+}
+
+void SetMonsterPos(int mnum, POS32 pos)
+{
+	MonsterStruct* mon;
+
+	mon = &monsters[mnum];
+	mon->_mpos = pos;
+	mon->_mx = (unsigned)pos.x / DUN_WIDTH;
+	mon->_my = (unsigned)pos.y / DUN_WIDTH;
 }
 
 static void FixMonLocation(int mnum)
 {
-	MonsterStruct* mon;
+	MonsterStruct* mon = &monsters[mnum];
 
-	mon = &monsters[mnum];
-	mon->_mxoff = 0;
-	mon->_myoff = 0;
-	mon->_mfutx = mon->_moldx = mon->_mx;
-	mon->_mfuty = mon->_moldy = mon->_my;
+	SetMonsterLoc(mnum, mon->_mx, mon->_my);
 }
 
 static void AssertFixMonLocation(int mnum)
 {
-	MonsterStruct* mon;
+	MonsterStruct* mon = &monsters[mnum];
 
-	mon = &monsters[mnum];
-	assert(mon->_mxoff == 0);
-	assert(mon->_myoff == 0);
-	assert(mon->_mfutx == mon->_mx);
-	assert(mon->_moldx == mon->_mx);
-	assert(mon->_mfuty == mon->_my);
-	assert(mon->_moldy == mon->_my);
+	assert(mon->_mpos.x == ((mon->_mx * DUN_WIDTH) | (DUN_WIDTH / 2)));
+	assert(mon->_mpos.y == ((mon->_my * DUN_WIDTH) | (DUN_WIDTH / 2)));
 }
 
-static void MonStartStand(int mnum)
+static void StartStand(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
 
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MA_STAND, mon->_mdir);
 	mon->_mVar1 = mon->_mmode; // STAND_PREV_MODE : previous mode of the monster
 	mon->_mVar2 = 0;           // STAND_TICK : the time spent on standing
-	mon->_mmode = MM_STAND;
+	mon->_mVar4 = mon->_mAnimFrame; // WALK_LAST_FRAME
+	mon->_mVar5 = mon->_mAnimCnt;   // WALK_LAST_CNT
+	NewMonsterAnim(mnum, MM_STAND, mon->_mdir);
 	// MonFindEnemy(mnum);
 }
 
@@ -1564,61 +1614,60 @@ static void MonStartStand(int mnum)
  * Skeleton: spawning
  * SkeletonKing: raising a skeleton
 
+ * Scavengers: eating
+ * Gravediggers: digging
+ * Gargoyle: standing up
+
  * Fallen with spear: taunting
  * Fallen with sword: backflip
  */
 static void MonStartSpStand(int mnum, int md)
 {
-	MonsterStruct* mon;
-
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MA_SPECIAL, md);
-	mon = &monsters[mnum];
-	mon->_mmode = MM_SPSTAND;
+	NewMonsterAnim(mnum, MM_SPSTAND, md);
 }
 
-static void MonStartAttack(int mnum)
+static void MonStartAttack(int mnum, const MonEnemyStruct &nmInfo)
 {
-	int md = currEnemyInfo._meRealDir;
+	int md = nmInfo._meRealDir;
 	MonsterStruct* mon;
 
-	// assert(md == MonEnemyRealDir(mnum));
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MA_ATTACK, md);
+	NewMonsterAnim(mnum, MM_ATTACK, md);
 	mon = &monsters[mnum];
-	mon->_mmode = MM_ATTACK;
+	mon->_mVar4 = nmInfo._mePos.x; // ATTACK_TARGET_X
+	mon->_mVar5 = nmInfo._mePos.y; // ATTACK_TARGET_Y
 }
 
-static void MonStartRAttack(int mnum, int mitype)
+static void MonStartRAttack(int mnum, int mitype, const MonEnemyStruct &nmInfo)
 {
-	int md = currEnemyInfo._meRealDir;
+	int md = nmInfo._meRealDir;
 	MonsterStruct* mon;
 
-	// assert(md == MonEnemyRealDir(mnum));
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MA_ATTACK, md);
+	NewMonsterAnim(mnum, MM_RATTACK, md);
 	mon = &monsters[mnum];
-	mon->_mmode = MM_RATTACK;
 	mon->_mVar1 = mitype; // RATTACK_SKILL
+	mon->_mVar4 = nmInfo._mePos.x; // RATTACK_TARGET_X
+	mon->_mVar5 = nmInfo._mePos.y; // RATTACK_TARGET_Y
 }
 
 /*
  * Start the special ranged-attacks of monsters.
- * Used by: Thin(STORM), Acid, Magma, DemonSkeleton,
- *          Mega, Diablo, SpiderLord, HorkDemon, Hellbat, Torchant
+ * Used by: AI_FALLEN(Fallen), (AI_RANGED, AI_MINIONBW), AI_ROUNDRANGED(Acid, Magma, Thin, Moon Clan, Diablo, SpiderLord, Bone Demon), AI_ROUNDRANGED2(Mega), AI_HORKDMN(HorkDemon)
  * Not implemented for Nakrul.
  */
-static void MonStartRSpAttack(int mnum, int mitype)
+static void MonStartRSpAttack(int mnum, int mitype, const MonEnemyStruct &nmInfo)
 {
-	int md = currEnemyInfo._meRealDir;
+	int md = nmInfo._meRealDir;
 	MonsterStruct* mon;
 
-	// assert(md == MonEnemyRealDir(mnum));
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MA_SPECIAL, md);
+	NewMonsterAnim(mnum, MM_RSPATTACK, md);
 	mon = &monsters[mnum];
-	mon->_mmode = MM_RSPATTACK;
-	mon->_mVar1 = mitype; // SPATTACK_SKILL
+	mon->_mVar1 = mitype; // RSPATTACK_SKILL
+	mon->_mVar4 = nmInfo._mePos.x; // RSPATTACK_TARGET_X
+	mon->_mVar5 = nmInfo._mePos.y; // RSPATTACK_TARGET_Y
 }
 
 /*
@@ -1627,21 +1676,16 @@ static void MonStartRSpAttack(int mnum, int mitype)
  * Goat with maces: roundkick
  * Toad(AI_FAT): punch
  * Defiler: scorpion-hit
- *
- * Scavengers: eating
- * Gravediggers: digging
- * Gargoyle: standing up
-
- * Rhino: running effect - handled by MIS_RHINO and MM_CHARGE
+ * Rhino: running effect
  */
-static void MonStartSpAttack(int mnum)
+static void MonStartSpAttack(int mnum, const MonEnemyStruct &nmInfo)
 {
 	MonsterStruct* mon = &monsters[mnum];
 
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MA_SPECIAL, mon->_mdir);
-
-	mon->_mmode = MM_SPATTACK;
+	NewMonsterAnim(mnum, MM_SPATTACK, mon->_mdir);
+	mon->_mVar4 = nmInfo._mePos.x; // RATTACK_TARGET_X
+	mon->_mVar5 = nmInfo._mePos.y; // RATTACK_TARGET_Y
 }
 
 /*
@@ -1653,9 +1697,7 @@ static void MonStartFadein(int mnum, bool backwards)
 	MonsterStruct* mon = &monsters[mnum];
 
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MA_SPECIAL, mon->_mdir);
-
-	mon->_mmode = MM_FADEIN;
+	NewMonsterAnim(mnum, MM_FADEIN, mon->_mdir);
 	mon->_mFlags &= ~MFLAG_HIDDEN;
 	if (backwards) {
 		mon->_mFlags |= MFLAG_REV_ANIMATION;
@@ -1671,9 +1713,7 @@ static void MonStartFadeout(int mnum, bool backwards)
 	MonsterStruct* mon = &monsters[mnum];
 
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MA_SPECIAL, mon->_mdir);
-
-	mon->_mmode = MM_FADEOUT;
+	NewMonsterAnim(mnum, MM_FADEOUT, mon->_mdir);
 	if (backwards) {
 		mon->_mFlags |= MFLAG_REV_ANIMATION;
 		mon->_mAnimFrame = mon->_mAnimLen;
@@ -1688,11 +1728,9 @@ static void MonStartHeal(int mnum)
 	MonsterStruct* mon = &monsters[mnum];
 
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MA_SPECIAL, mon->_mdir);
-
+	NewMonsterAnim(mnum, MM_HEAL, mon->_mdir);
 	mon->_mAnimFrame = mon->_mAnimLen;
 	mon->_mFlags |= MFLAG_REV_ANIMATION;
-	mon->_mmode = MM_HEAL;
 	static_assert((SQUELCH_MAX - SQUELCH_LOW) >= 16 * 8, "MonStartHeal might relax while healing.");
 	// assert(mon->_msquelch == SQUELCH_MAX);
 	// assert(mon->_mmaxhp >= 2 * 64);
@@ -1701,89 +1739,58 @@ static void MonStartHeal(int mnum)
 
 static void MonStartGetHit(int mnum, int dir)
 {
-	MonsterStruct* mon = &monsters[mnum];
 	// assert(mon->_mmode != MM_DEATH && mon->_mmode != MM_STONE && mon->_mType != MT_GOLEM);
 	AssertFixMonLocation(mnum);
-	NewMonsterAnim(mnum, MA_GOTHIT, dir);
-
-	mon->_mmode = MM_GOTHIT;
+	NewMonsterAnim(mnum, MM_GOTHIT, dir);
 }
 
 static void MonStartDelay(int mnum, int len)
 {
-	MonsterStruct* mon;
+	MonsterStruct* mon = &monsters[mnum];
 
-	mon = &monsters[mnum];
 	mon->_mVar2 = len; // DELAY_TICK : length of the delay
 	mon->_mmode = MM_DELAY;
 }
 
 /**
- * @brief Starting a move action towards NW, N, NE or W
+ * @brief Starting a move action
  */
-static void MonStartWalk1(int mnum, int xvel, int yvel, int dir)
+static void MonStartWalk(int mnum, int dir)
 {
-	MonsterStruct* mon;
-	int mx, my;
+	MonsterStruct* mon = &monsters[mnum];
+	int animlen, vel, xvel, yvel, mx, my;
 
-	mon = &monsters[mnum];
-	mon->_mmode = MM_WALK;
-	mon->_mVar4 = xvel; // WALK_XVEL : velocity of the monster in the X-direction
-	mon->_mVar5 = yvel; // WALK_YVEL : velocity of the monster in the Y-direction
-	mon->_mxoff = 0;
-	mon->_myoff = 0;
-	//mon->_mVar1 = xadd; // dx after the movement
-	//mon->_mVar2 = yadd; // dy after the movement
-	mon->_mVar6 = 0;    // MWALK_XOFF : _mxoff in a higher range
-	mon->_mVar7 = 0;    // MWALK_YOFF : _myoff in a higher range
-	//mon->_mVar8 = 0;    // Value used to measure progress for moving from one tile to another
+	animlen = mon->_mAnimLen;
+	vel = mon->_mMaxVelo;
+
+	if (vel != 0) {
+		xvel = offset_x[dir] * vel;
+		yvel = offset_y[dir] * vel;
+		if (!(dir & 1)) {
+			xvel = xvel * 181 / 256;
+			yvel = yvel * 181 / 256;
+			animlen = ((unsigned)animlen * 362 + 128) / 256;
+		}
+	} else {
+		xvel = offset_x[dir] * DUN_WIDTH;
+		yvel = offset_y[dir] * DUN_WIDTH;
+		animlen = 0;
+	}
+	mon->_mVar1 = xvel * (animlen + 1); // WALK_XDIST
+	mon->_mVar2 = yvel * (animlen + 1); // WALK_YDIST
+
+	mon->_mVar6 = mon->_mVar4 = xvel; // WALK_XVEL_MAX, WALK_XVEL : velocity of the monster in the X-direction
+	mon->_mVar7 = mon->_mVar5 = yvel; // WALK_YVEL_MAX, WALK_YVEL : velocity of the monster in the Y-direction
+	//mon->_mVar8 = 0;                // Value used to measure progress for moving from one tile to another
 
 	mx = mon->_mx;
 	my = mon->_my;
-	assert(mon->_moldx == mx);
-	assert(mon->_moldy == my);
-
+	assert(dMonster[mx][my] == mnum + 1);
 	mx += offset_x[dir];
 	my += offset_y[dir];
-	mon->_mfutx = mx;
-	mon->_mfuty = my;
-
-	dMonster[mx][my] = -(mnum + 1);
-}
-
-/**
- * @brief Starting a move action towards SW, S, SE or E
- */
-static void MonStartWalk2(int mnum, int xvel, int yvel, int xoff, int yoff, int dir)
-{
-	MonsterStruct* mon;
-	int mx, my;
-
-	mon = &monsters[mnum];
-	mon->_mmode = MM_WALK2;
-	mon->_mVar4 = xvel; // WALK_XVEL : velocity of the monster in the X-direction
-	mon->_mVar5 = yvel; // WALK_YVEL : velocity of the monster in the Y-direction
-	mon->_mxoff = xoff;
-	mon->_myoff = yoff;
-	mon->_mVar6 = xoff << MON_WALK_SHIFT; // MWALK_XOFF : _mxoff in a higher range
-	mon->_mVar7 = yoff << MON_WALK_SHIFT; // MWALK_YOFF : _myoff in a higher range
-	//mon->_mVar8 = 0;         // Value used to measure progress for moving from one tile to another
-
-	mx = mon->_mx;
-	my = mon->_my;
-	assert(mon->_moldx == mx);
-	assert(mon->_moldy == my);
-	dMonster[mx][my] = -(mnum + 1);
-	mx += offset_x[dir];
-	my += offset_y[dir];
-	mon->_mx = mon->_mfutx = mx;
-	mon->_my = mon->_mfuty = my;
+	mon->_mx = mx; // the Monster's x-coordinate after the movement
+	mon->_my = my; // the Monster's y-coordinate after the movement
 	dMonster[mx][my] = mnum + 1;
-	// assert(mon->_mlid == NO_LIGHT);
-	//if (mon->_mlid != NO_LIGHT && !(mon->_mFlags & MFLAG_HIDDEN)) {
-	//	ChangeLightXY(mon->_mlid, mx, my);
-	//	ChangeLightScreenOff(mon->_mlid, mon->_mxoff, mon->_myoff);
-	//}
 }
 
 /*
@@ -1842,23 +1849,27 @@ void MonUpdateLeader(int mnum)
 void RemoveMonFromMap(int mnum)
 {
 	MonsterStruct* mon;
-	int m1;
+	int m1, dx, dy, x, y;
 
 	m1 = mnum + 1;
 	mon = &monsters[mnum];
-	if (abs(dMonster[mon->_moldx][mon->_moldy]) == m1)
-		dMonster[mon->_moldx][mon->_moldy] = 0;
-	if (abs(dMonster[mon->_mfutx][mon->_mfuty]) == m1)
-		dMonster[mon->_mfutx][mon->_mfuty] = 0;
-#if DEV_MODE
-	int x, y, mx, my;
-
-	mx = mon->_moldx;
-	my = mon->_moldy;
-	for (x = mx - 1; x <= mx + 1; x++) {
-		for (y = my - 1; y <= my + 1; y++) {
+	dx = (unsigned)mon->_mpos.x / DUN_WIDTH;
+	dy = (unsigned)mon->_mpos.y / DUN_WIDTH;
+	assert(dx > 0 && dx < MAXDUNX - 1);
+	assert(dy > 0 && dy < MAXDUNY - 1);
+	static_assert(DBORDERX > 0 && DBORDERY > 0, "RemoveMonFromMap expects a large enough border.");
+	for (x = dx - 1; x <= dx + 1; x++) {
+		for (y = dy - 1; y <= dy + 1; y++) {
+			if (dMonster[x][y] == m1) {
+				dMonster[x][y] = 0;
+			}
+		}
+	}
+#if DEBUG_MODE || DEV_MODE
+	for (x = 0; x < MAXDUNX; x++) {
+		for (y = 0; y < MAXDUNY; y++) {
 			if (abs(dMonster[x][y]) == m1)
-				app_fatal("dMonster not cleared on %d:%d mode:%d ai:%d goal:%d", x, y, mon->_mmode, mon->_mAI.aiType, mon->_mgoal);
+				app_fatal("dMonster not cleared on %d:%d mode:%d ai:%d goal:%d", x, y, mon->_mmode, mon->_mAI.aiType, mon->_mgoal, dMonster[x][y], (unsigned)mon->_mpos.x / DUN_WIDTH, (unsigned)mon->_mpos.y / DUN_WIDTH, mon->_mdir);
 		}
 	}
 #endif
@@ -1877,11 +1888,18 @@ static void MonPlace(int mnum)
 	my = mon->_my;
 	// assert(mon->_mlid == NO_LIGHT || (LightList[mon->_mlid]._lx == mx && LightList[mon->_mlid]._ly == my));
 	//if (mon->_mlid != NO_LIGHT && !(mon->_mFlags & MFLAG_HIDDEN))
-	//	ChangeLightXYOff(mon->_mlid, mx, my);
-	if (mon->_mvid != NO_VISION)
-		ChangeVisionXY(mon->_mvid, mx, my);
+	//	ChangeLightXY(mon->_mlid, mon->_mpos);
+	// if (mon->_mvid != NO_VISION)
+		ChangeVisionXY(mon->_mvid, mon->_mpos);
 	// place monster in the new position
 	dMonster[mx][my] = mnum + 1;
+}
+
+static void MonStartStand(int mnum)
+{
+	RemoveMonFromMap(mnum);
+	MonPlace(mnum);
+	StartStand(mnum);
 }
 
 static void MonStopWalk(int mnum)
@@ -1890,21 +1908,13 @@ static void MonStopWalk(int mnum)
 	int x, y;
 
 	// assert(mon->_mmode != MM_STONE);
-	if (mon->_mmode < MM_WALK || mon->_mmode > MM_WALK2)
+	if (mon->_mmode != MM_WALK)
 		return;
 
-	// assert(mon->_mAnims[MA_WALK].maFrames == mon->_mAnimLen);
-	if (mon->_mAnimFrame > (mon->_mAnimLen >> 1)) {
-		x = mon->_mfutx;
-		y = mon->_mfuty;
-	} else {
-		x = mon->_moldx;
-		y = mon->_moldy;
-	}
+	x = (unsigned)mon->_mpos.x / DUN_WIDTH;
+	y = (unsigned)mon->_mpos.y / DUN_WIDTH;
 	mon->_mx = x;
 	mon->_my = y;
-	RemoveMonFromMap(mnum);
-	MonPlace(mnum);
 	MonStartStand(mnum);
 }
 
@@ -1980,7 +1990,7 @@ void MonHitByPlr(int mnum, int pnum, int dam, unsigned hitflags, int dir)
 	if (mon->_mmode != MM_STONE) {
 		if (mon->_mFlags & MFLAG_CAN_BLEED && (hitflags & ISPL_FAKE_CAN_BLEED)
 		 && random_(47, 64) < (((hitflags & ISPL_BLEED)) ? 8 : 1))
-			AddMissile(0, 0, 0, 0, 0, MIS_BLEED, MST_PLAYER, pnum, mnum);
+			AddMissile({ 0, 0 }, { 0, 0 }, 0, MIS_BLEED, MST_PLAYER, pnum, mnum);
 		if (!(mon->_mFlags & MFLAG_NOGETHIT)) {
 			knockback = (hitflags & ISPL_KNOCKBACK) != 0;
 			stun = (dam << ((hitflags & ISPL_STUN) ? 3 : 2)) >= mon->_mmaxhp;
@@ -1989,17 +1999,17 @@ void MonHitByPlr(int mnum, int pnum, int dam, unsigned hitflags, int dir)
 				if (knockback)
 					MonGetKnockback(mnum, dir);
 				if (stun && mon->_mType == MT_NBAT)
-					dir = MonTeleport(mnum, plr._pfutx, plr._pfuty, dir);
+					dir = MonTeleport(mnum, plr._px, plr._py, dir);
 				MonStartGetHit(mnum, OPPOSITE(dir));
 			}
 		}
 	}
 }
 
-void MonHitByMon(int defm, int offm, int dam, int dir)
+void MonHitByMon(int defm, int offm, int dam, unsigned hitflags, int dir)
 {
 	MonsterStruct* dmon;
-	bool stun;
+	bool knockback, stun;
 
 	if ((unsigned)defm >= MAXMONSTERS) {
 		dev_fatal("Invalid monster %d getting hit by monster/trap", defm);
@@ -2012,21 +2022,25 @@ void MonHitByMon(int defm, int offm, int dam, int dir)
 	}
 	PlayMonSfx(defm, MS_GOTHIT);
 	if (dmon->_mmode != MM_STONE) {
-		// TODO: implement monster vs. monster knockback & bleed?
-		//       assert(!(monsterdata[MT_GOLEM].mFlags & (MFLAG_KNOCKBACK | MFLAG_CAN_BLEED)));
+		if ((dmon->_mFlags & MFLAG_CAN_BLEED) && (hitflags & ISPL_FAKE_CAN_BLEED)
+		 && random_(47, 64) < ((hitflags & ISPL_BLEED) ? 8 : 1))
+			AddMissile({ 0, 0 }, { 0, 0 }, 0, MIS_BLEED, offm >= 0 ? MST_MONSTER : MST_OBJECT, offm, defm);
 		if (!(dmon->_mFlags & MFLAG_NOGETHIT)) {
-			stun = (dam << 2) >= dmon->_mmaxhp;
-			if (stun) {
+			knockback = (hitflags & ISPL_KNOCKBACK) != 0;
+			stun = (dam << ((hitflags & ISPL_STUN) ? 3 : 2)) >= dmon->_mmaxhp;
+			if (knockback || stun) {
 				MonStopWalk(defm);
-				if (/*stun && */dmon->_mType == MT_NBAT && offm >= 0)
-					dir = MonTeleport(defm, monsters[offm]._mfutx, monsters[offm]._mfuty, dir);
+				if (knockback)
+					MonGetKnockback(defm, dir);
+				if (stun && dmon->_mType == MT_NBAT && offm >= 0)
+					dir = MonTeleport(defm, monsters[offm]._mx, monsters[offm]._my, dir);
 				MonStartGetHit(defm, OPPOSITE(dir));
 			}
 		}
 	}
 }
 
-static void MonFallenFear(int x, int y)
+static void MonFallenFear(POS32 pos)
 {
 	MonsterStruct* mon;
 	int i;
@@ -2035,8 +2049,8 @@ static void MonFallenFear(int x, int y)
 		mon = &monsters[i];
 		if (!MON_RELAXED // TODO: use LineClear instead to prevent retreat behind walls?
 		 && mon->_mAI.aiType == AI_FALLEN
-		 && abs(x - mon->_mx) < 5
-		 && abs(y - mon->_my) < 5
+		 && abs(pos.x - mon->_mpos.x) < 5 * DUN_WIDTH
+		 && abs(pos.y - mon->_mpos.y) < 5 * DUN_WIDTH
 		 && mon->_mhitpoints != 0
 		 && mon->_mAI.aiInt < 4) {
 #if DEBUG
@@ -2047,7 +2061,7 @@ static void MonFallenFear(int x, int y)
 			mon->_msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
 			mon->_mgoal = MGOAL_RETREAT;
 			mon->_mgoalvar1 = 8 - 2 * mon->_mAI.aiInt; // RETREAT_DISTANCE
-			mon->_mdir = GetDirection(x, y, mon->_mx, mon->_my);
+			mon->_mgoalvar2 = GetDirection(pos, mon->_mpos); // RETREAT_DIRECTION
 		}
 	}
 }
@@ -2055,7 +2069,7 @@ static void MonFallenFear(int x, int y)
 static void MonDiabloDeath(int mnum)
 {
 	MonsterStruct* mon;
-	int i, mx, my;
+	int i;
 	unsigned killLevel;
 
 	for (i = 0; i < MAXMONSTERS; i++) {
@@ -2065,28 +2079,24 @@ static void MonDiabloDeath(int mnum)
 		mon = &monsters[i];
 		if (mon->_mmode > MM_INGAME_LAST)
 			continue;
+		mon->_mhitpoints = 0;
 		RemoveMonFromMap(i);
-		MonPlace(i);
+		SetMonsterPos(i, mon->_mpos);
 		//if (mon->_msquelch == 0)
 		//	continue;
-		mon->_mhitpoints = 0;
 		// if (mnum < MAX_MINIONS)
 			AddUnVision(mon->_mvid);
 		if (mon->_mmode != MM_STONE) {
-			NewMonsterAnim(i, MA_DEATH, mon->_mdir);
-			mon->_mmode = MM_DEATH;
-		} else {
-			dMonster[mon->_mx][mon->_my] = 0;
+			NewMonsterAnim(i, MM_DEATH, mon->_mdir);
+			dMonster[mon->_mx][mon->_my] = i + 1;
 		}
 	}
 	mon = &monsters[mnum];
 	mon->_mVar1 = 7 * gnTicksRate; // DIABLO_TICK
-	mx = mon->_mx;
-	my = mon->_my;
-	PlaySfxLoc(USFX_DIABLOD, mx, my);
+	PlaySfxLoc(USFX_DIABLOD, mon->_mpos);
 	static_assert(MAX_LIGHT_RAD >= 8, "MonDiabloDeath needs at least light-radius of 8.");
-	AddLight(mx, my, 8);
-	DoVision(mx, my, 8, true);
+	AddLight(mon->_mpos, 8);
+	DoVision(mon->_mx, mon->_my, 8, true);
 
 	// assert(currLvl._dLevelIdx == DLV_HELL4);
 	killLevel = gnDifficulty + 1;
@@ -2107,46 +2117,37 @@ static void MonDiabloDeath(int mnum)
 static void SpawnLoot(int mnum, bool sendmsg)
 {
 	MonsterStruct* mon;
-	int mx, my;
 
 	mon = &monsters[mnum];
 	if (mon->_mFlags & MFLAG_NODROP) {
 		return;
 	}
 	SetRndSeed(mon->_mRndSeed);
-	mx = mon->_mx;
-	my = mon->_my;
-	switch (mon->_muniqtype - 1) {
-	case UMT_GARBUD:
+	switch (mon->_mType) {
+	case MT_GARBUD:
 		// assert(QuestStatus(Q_GARBUD));
-		CreateTypeItem(mx, my, CFDQ_GOOD, ITYPE_MACE, IMISC_NONE, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
+		SpawnTypeItem(mon->_mpos, CFDQ_GOOD, ITYPE_MACE, IMISC_NONE, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 		return;
-	case UMT_LAZARUS:
+	case MT_LAZARUS:
 		//if (IsSfxStreaming(USFX_LAZ1)) // minitxtdata[TEXT_VILE13].sfxnr
 			StopStreamSFX();
 		break;
-	case UMT_SKELKING:
-	case UMT_BUTCHER:
+	case MT_SKELKING:
+	case MT_BUTCHER:
 		if (!IsMultiGame) {
-			int idx = (mon->_muniqtype - 1 == UMT_BUTCHER) ? UITEM_CLEAVER : UITEM_SKCROWN;
-			SpawnUnique(idx, mx, my, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
+			int idx = (mon->_mType == MT_BUTCHER) ? UITEM_CLEAVER : UITEM_SKCROWN;
+			SpawnUnique(idx, mon->_mpos, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 			return;
 		}
 		break;
-	case UMT_ZAMPHIR:
+	case MT_ZAMPHIR:
 		if (quests[Q_MUSHROOM]._qactive != QUEST_NOTAVAIL && currLvl._dLevelIdx == uniqMonData[UMT_ZAMPHIR].muLevelIdx) {
-			SpawnQuestItemAt(IDI_BRAIN, mx, my, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
+			SpawnQuestItemAt(IDI_BRAIN, mon->_mpos, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 			return;
 		}
 		break;
 #ifdef HELLFIRE
-	case UMT_HORKDMN:
-		if (quests[Q_GIRL]._qactive != QUEST_NOTAVAIL && currLvl._dLevelIdx == uniqMonData[UMT_HORKDMN].muLevelIdx) {
-			SpawnQuestItemAt(IDI_THEODORE, mx, my, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
-			return;
-		}
-		break;
-	case UMT_DEFILER:
+	case MT_DEFILER:
 		// assert(QuestStatus(Q_DEFILER));
 		//if (IsSfxStreaming(USFX_DEFILER8)) // minitxtdata[TEXT_DEFILER5].sfxnr
 			StopStreamSFX();
@@ -2154,9 +2155,9 @@ static void SpawnLoot(int mnum, bool sendmsg)
 		quests[Q_DEFILER]._qactive = QUEST_DONE;
 		if (sendmsg)
 			NetSendCmdQuest(Q_DEFILER, false); // recipient should not matter
-		SpawnQuestItemAt(IDI_FANG, mx, my, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
+		SpawnQuestItemAt(IDI_FANG, mon->_mpos, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 		return;
-	case UMT_NAKRUL:
+	case MT_NAKRUL:
 		//    minitxtdata[TEXT_NAKRUL4].sfxnr   minitxtdata[TEXT_NAKRUL5].sfxnr   minitxtdata[TEXT_NAKRUL?].sfxnr
 		//if (IsSfxStreaming(USFX_NAKRUL4) || IsSfxStreaming(USFX_NAKRUL5) || IsSfxStreaming(USFX_NAKRUL6))
 			StopStreamSFX();
@@ -2164,31 +2165,28 @@ static void SpawnLoot(int mnum, bool sendmsg)
 		// quests[Q_NAKRUL]._qvar1 = quests[Q_NAKRUL]._qvar1 == QV_NAKRUL_BOOKOPEN ? QV_NAKRUL_DEADOPEN : QV_NAKRUL_DEAD; // set to new state so innocent monsters are not 'woke' -- does not sync if quest was done
 		if (sendmsg)
 			NetSendCmdQuest(Q_NAKRUL, false); // recipient should not matter
-		/*SpawnMagicItem(ITYPE_SWORD, ICURS_GREAT_SWORD, mon->_mx, mon->_my, sendmsg);
-		SpawnMagicItem(ITYPE_STAFF, ICURS_WAR_STAFF, mon->_mx, mon->_my, sendmsg);
-		SpawnMagicItem(ITYPE_BOW, ICURS_LONG_WAR_BOW, mon->_mx, mon->_my, sendmsg);*/
-		SpawnMonItem(mnum, mx, my, sendmsg); // double reward
+		/*SpawnMagicItem(ITYPE_SWORD, ICURS_GREAT_SWORD, mon->_mpos, sendmsg);
+		SpawnMagicItem(ITYPE_STAFF, ICURS_WAR_STAFF, mon->_mpos, sendmsg);
+		SpawnMagicItem(ITYPE_BOW, ICURS_LONG_WAR_BOW, mon->_mpos, sendmsg);*/
+		SpawnMonItem(mnum, mon->_mpos, sendmsg); // double reward
 		break;
 #endif
 	}
-	SpawnMonItem(mnum, mx, my, sendmsg);
+	SpawnMonItem(mnum, mon->_mpos, sendmsg);
 }
 
 static void MonInitKill(int mnum, int mpnum, bool sendmsg)
 {
 	MonsterStruct* mon;
 
-	// fix the location of the monster before spawning loot or sending a message
 	RemoveMonFromMap(mnum);
-	MonPlace(mnum);
 
 	mon = &monsters[mnum];
+	SetMonsterPos(mnum, mon->_mpos);
 	if (mon->_mmode != MM_STONE) {
-		mon->_mmode = MM_DEATH;
+		dMonster[mon->_mx][mon->_my] = mnum + 1;
 		// TODO: might want to turn towards the offending enemy. Might not, though...
-		NewMonsterAnim(mnum, MA_DEATH, mon->_mdir);
-	} else {
-		dMonster[mon->_mx][mon->_my] = 0;
+		NewMonsterAnim(mnum, MM_DEATH, mon->_mdir);
 	}
 	mon->_msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
 	mon->_mhitpoints = 0;
@@ -2209,13 +2207,13 @@ static void MonInitKill(int mnum, int mpnum, bool sendmsg)
 	else
 		PlayMonSfx(mnum, MS_DEATH);
 
-	MonFallenFear(mon->_mx, mon->_my);
+	MonFallenFear(mon->_mpos);
 #ifdef HELLFIRE
 	if ((mon->_mType >= MT_NACID && mon->_mType <= MT_XACID) || mon->_mType == MT_SPIDLORD)
 #else
 	if (mon->_mType >= MT_NACID && mon->_mType <= MT_XACID)
 #endif
-		AddMissile(mon->_mx, mon->_my, 0, 0, 0, MIS_ACIDPUD, MST_MONSTER, mnum, 1);
+		AddMissile(mon->_mpos, { 0, 0 }, 0, MIS_ACIDPUD, MST_MONSTER, mnum, 1);
 }
 
 void MonKill(int mnum, int mpnum)
@@ -2248,7 +2246,7 @@ void MonKill(int mnum, int mpnum)
 	MonInitKill(mnum, mpnum, sendmsg);
 }
 
-void MonSyncKill(int mnum, int x, int y, int pnum)
+void MonSyncKill(int mnum, POS32 pos, int pnum)
 {
 	if ((unsigned)mnum >= MAXMONSTERS) {
 		dev_fatal("MonSyncKill: Invalid monster %d", mnum);
@@ -2261,13 +2259,11 @@ void MonSyncKill(int mnum, int x, int y, int pnum)
 #endif
 		return;
 	}
-	if (monsters[mnum]._mx != x || monsters[mnum]._my != y) {
+	if (monsters[mnum]._mpos.x != pos.x || monsters[mnum]._mpos.y != pos.y) {
 		RemoveMonFromMap(mnum);
-		//dMonster[x][y] = mnum + 1;
-		monsters[mnum]._mx = x;
-		monsters[mnum]._my = y;
-		//monsters[mnum]._moldx = x;
-		//monsters[mnum]._moldy = y;
+		// dMonster[(unsigned)pos.x / DUN_WIDTH][(unsigned)pos.y / DUN_WIDTH] = mnum + 1;
+		// SetMonsterPos(mnum, pos);
+		monsters[mnum]._mpos = pos;
 	}
 
 	MonInitKill(mnum, pnum, false);
@@ -2287,45 +2283,71 @@ static bool MonDoStand(int mnum)
 	return false;
 }
 
+static void MonChangeOffset(int mnum)
+{
+	MonsterStruct* mon;
+
+	mon = &monsters[mnum];
+
+	mon->_mpos.x += mon->_mVar4; // WALK_XVEL
+	mon->_mpos.y += mon->_mVar5; // WALK_YVEL
+
+	mon->_mVar1 -= mon->_mVar4; // WALK_XDIST
+	mon->_mVar2 -= mon->_mVar5; // WALK_YDIST
+
+	mon->_mVar4 = mon->_mVar6; // WALK_XVEL <- WALK_XVEL_MAX
+	mon->_mVar5 = mon->_mVar7; // WALK_YVEL <- WALK_YVEL_MAX
+
+	// assert(mon->_mlid == NO_LIGHT);
+	//if (mon->_mlid != NO_LIGHT && !(mon->_mFlags & MFLAG_HIDDEN))
+	//	ChangeLightXY(mon->_mlid, mon->_mpos);
+	// if (mon->_mvid != NO_VISION)
+		ChangeVisionXY(mon->_mvid, mon->_mpos);
+}
+
 static bool MonDoWalk(int mnum)
 {
 	MonsterStruct* mon;
 	bool rv;
 
+	MonChangeOffset(mnum);
+
 	mon = &monsters[mnum];
-	if (mon->_mAnimFrame == mon->_mAnimLen) {
-		dMonster[mon->_moldx][mon->_moldy] = 0;
-		mon->_mx = mon->_mfutx;
-		mon->_my = mon->_mfuty;
+	// assert(mon->_mAnimFrameLen == 1);
+#ifdef HELLFIRE
+	if (mon->_mType == MT_FLESTHNG && mon->_mAnimFrame == 1/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/)
+		PlayMonSfx(mnum, MS_SPECIAL);
+#endif
+	if (mon->_mVar1 == 0 && mon->_mVar2 == 0) { // WALK_XDIST, WALK_YDIST
+		// MonStartStand(mnum);
+		RemoveMonFromMap(mnum);
+		mon->_mx = (unsigned)mon->_mpos.x / DUN_WIDTH;
+		mon->_my = (unsigned)mon->_mpos.y / DUN_WIDTH;
 		MonPlace(mnum);
-		MonStartStand(mnum);
+		StartStand(mnum);
 		rv = true;
 	} else {
-		//if (mon->_mAnimCnt == 0) {
-			//mon->_mVar8++;
-			mon->_mVar6 += mon->_mVar4; // MWALK_XOFF <- WALK_XVEL
-			mon->_mVar7 += mon->_mVar5; // MWALK_YOFF <- WALK_YVEL
-			mon->_mxoff = mon->_mVar6 >> MON_WALK_SHIFT;
-			mon->_myoff = mon->_mVar7 >> MON_WALK_SHIFT;
-			// assert(mon->_mlid == NO_LIGHT);
-			//if (mon->_mlid != NO_LIGHT && !(mon->_mFlags & MFLAG_HIDDEN))
-			//	CondChangeLightScreenOff(mon->_mlid, mon->_mxoff, mon->_myoff);
-		//}
 		rv = false;
 	}
 
 	return rv;
 }
 
-static void MonHitMon(int offm, int defm, int hper, int mind, int maxd)
+static bool MonHitMon(int offm, int defm, int hper, int mind, int maxd)
 {
+	unsigned hitFlags;
 	bool ret;
 
 	if ((unsigned)defm >= MAXMONSTERS) {
 		dev_fatal("MonHitMon: Invalid monster %d", defm);
 	}
+	if (defm == offm || (defm >= MAX_MINIONS && offm >= MAX_MINIONS)) {
+		return false; // monster vs. monster
+	}
+	// if (defm < MAX_MINIONS && offm < MAX_MINIONS && plx(defm)._pTeam == plx(offm)._pTeam)
+	//	return false; // minion vs. minion
 	if (!CheckMonsterHit(defm, &ret))
-		return;
+		return false;
 
 	hper += 30 + 2 * monsters[offm]._mLevel;
 	hper -= monsters[defm]._mArmorClass;
@@ -2335,32 +2357,35 @@ static void MonHitMon(int offm, int defm, int hper, int mind, int maxd)
 		if (monsters[defm]._mhitpoints < (1 << 6)) {
 			MonKill(defm, offm);
 		} else {
-			MonHitByMon(defm, offm, dam, monsters[offm]._mdir);
+			hitFlags = (monsters[offm]._mFlags & ISPL_HITFLAGS_MASK) | ISPL_FAKE_CAN_BLEED;
+			static_assert((int)MFLAG_KNOCKBACK == (int)ISPL_KNOCKBACK, "MonHitMon uses _mFlags as hitFlags.");
+			MonHitByMon(defm, offm, dam, hitFlags, monsters[offm]._mdir);
 		}
+		return true;
 	}
+	return false;
 }
 
-static void MonHitPlr(int mnum, int pnum, int hper, int MinDam, int MaxDam)
+static bool MonHitPlr(int mnum, int pnum, int hper, int MinDam, int MaxDam)
 {
 	MonsterStruct* mon;
 	int dam;
 	unsigned hitFlags;
 
-	if ((unsigned)pnum >= MAX_PLRS) {
-		dev_fatal("MonHitPlr: Invalid player %d", pnum);
-	}
+	if (mnum < MAX_MINIONS && plx(mnum)._pTeam == plr._pTeam)
+		return false; // player vs. minion
 	mon = &monsters[mnum];
 
 	if (plr._pInvincible)
-		return;
+		return false;
 
 	hper += 30 + (2 * mon->_mLevel);
 	hper -= plr._pIAC;
 	if (!CheckHit(hper))
-		return;
+		return false;
 
 	if (PlrCheckBlock(pnum, mon->_mLevel, OPPOSITE(mon->_mdir)))
-		return;
+		return false;
 
 	if (mon->_mType == MT_YZOMBIE && pnum == mypnum) {
 		NetSendCmd(CMD_DECHP);
@@ -2388,31 +2413,67 @@ static void MonHitPlr(int mnum, int pnum, int hper, int MinDam, int MaxDam)
 		static_assert((int)MFLAG_KNOCKBACK == (int)ISPL_KNOCKBACK, "MonHitPlr uses _mFlags as hitFlags.");
 		PlrHitByAny(pnum, mnum, dam, hitFlags, mon->_mdir);
 	}
+	return true;
 }
 
-static void MonTryH2HHit(int mnum, int Hit, int MinDam, int MaxDam)
+static bool MonHitCallback(int mponum, int mnumHit)
 {
 	MonsterStruct* mon;
-	int mpnum;
+	int mnum, mode, Hit, MinDam, MaxDam;
+	bool result;
+	static_assert(MAXMONSTERS <= (1 << 16), "Hit mode information can not propagated to MonHitCallback.");
+	mnum = mnumHit & 0xFFFF;
+	mode = mnumHit >> 16;
+	mon = &monsters[mnum];
+	Hit = mon->_mHit;
+	MinDam = mon->_mMinDamage;
+	MaxDam = mon->_mMaxDamage;
+	switch (mode) {
+	case MOH_NORMAL: break;
+	case MOH_QUICK: Hit += 10; MinDam -= 2; MaxDam -= 2; break;
+	case MOH_HEAVY: Hit -= 20; MinDam += 4; MaxDam += 4; break;
+	case MOH_SPECIAL:
+		Hit = mon->_mHit2; MinDam = mon->_mMinDamage2; MaxDam = mon->_mMaxDamage2;
+		break;
+	case MOH_CHARGE:
+		// TODO: prevent bleeding if MonsterAI is AI_RHINO ?
+		Hit = 8 * mon->_mHit2; MinDam = mon->_mMinDamage2; MaxDam = mon->_mMaxDamage2;
+		break;
+	default: ASSUME_UNREACHABLE; break;
+	}
+	if (mponum >= 0) {
+		{
+			result = MonHitMon(mnum, mponum, Hit, MinDam, MaxDam);
+			if (!result && mode == MOH_CHARGE && mon->_mAI.aiType == AI_RHINO) { /* mon->_mType < MT_NSNAKE || mon->_mType > MT_GSNAKE */
+				// TODO: use MonHitByMon ?
+				PlayMonSfx(mponum, MS_GOTHIT);
+			}
+		}
+	} else {
+		mponum = -(mponum + 1);
+		if (mponum < MAX_PLRS) {
+			result = MonHitPlr(mnum, mponum, Hit, MinDam, MaxDam);
+			if (!result && mode == MOH_CHARGE && mon->_mAI.aiType == AI_RHINO) { /* mon->_mType < MT_NSNAKE || mon->_mType > MT_GSNAKE */
+				PlrHitByAny(mponum, mnum, 0, ISPL_KNOCKBACK, mon->_mdir);
+			}
+		} else {
+			mponum -= MAX_PLRS;
+			ObjHitByAny(mponum);
+		}
+	}
+	// does not matter
+	return false;
+}
+
+static void MonTryH2HHit(int mnum, int mode)
+{
+	MonsterStruct* mon;
+	int mx, my;
 
 	mon = &monsters[mnum];
-	if (mon->_menemy >= 0) {
-		mpnum = dPlayer[mon->_mx + offset_x[mon->_mdir]][mon->_my + offset_y[mon->_mdir]];
-		if (mpnum == 0)
-			return;
-		mpnum = CheckPlrCol(mpnum);
-		if (mpnum < 0)
-			return;
-		MonHitPlr(mnum, mpnum, Hit, MinDam, MaxDam);
-	} else {
-		mpnum = dMonster[mon->_mx + offset_x[mon->_mdir]][mon->_my + offset_y[mon->_mdir]];
-		if (mpnum == 0)
-			return;
-		mpnum = CheckMonCol(mpnum);
-		if (mpnum < 0)
-			return;
-		MonHitMon(mnum, mpnum, Hit, MinDam, MaxDam);
-	}
+	mx = mon->_mVar4 - DUN_WIDTH / 2; // ATTACK_TARGET_X, SPATTACK_TARGET_X
+	my = mon->_mVar5 - DUN_WIDTH / 2; // ATTACK_TARGET_Y, SPATTACK_TARGET_Y
+	CheckHRectAreaHit({ mx, my, DUN_WIDTH, DUN_WIDTH }, MonHitCallback, (mode << 16) | mnum);
 }
 
 static bool MonDoAttack(int mnum)
@@ -2420,23 +2481,24 @@ static bool MonDoAttack(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mAnimFrame == mon->_mAFNum) {
-		MonTryH2HHit(mnum, mon->_mHit, mon->_mMinDamage, mon->_mMaxDamage);
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mAnimFrame == mon->_mAFNum/*&& mon->_mAnimCnt == 0*/) {
+		MonTryH2HHit(mnum, MOH_NORMAL);
 		if (mon->_mAI.aiType != AI_SNAKE)
 			PlayMonSfx(mnum, MS_ATTACK);
-	} else if (mon->_mFileNum == MOFILE_MAGMA && mon->_mAnimFrame == 9) {
+	} else if (mon->_mFileNum == MOFILE_MAGMA && mon->_mAnimFrame == 9/*&& mon->_mAnimCnt == 0*/) {
 		// mon->_mType >= MT_NMAGMA && mon->_mType <= MT_WMAGMA
-		MonTryH2HHit(mnum, mon->_mHit + 10, mon->_mMinDamage - 2, mon->_mMaxDamage - 2);
+		MonTryH2HHit(mnum, MOH_QUICK);
 		PlayMonSfx(mnum, MS_ATTACK);
-	} else if (mon->_mFileNum == MOFILE_THIN && mon->_mAnimFrame == 13) {
+	} else if (mon->_mFileNum == MOFILE_THIN && mon->_mAnimFrame == 13/*&& mon->_mAnimCnt == 0*/) {
 		// mon->_mType >= MT_RTHIN && mon->_mType <= MT_GTHIN
-		MonTryH2HHit(mnum, mon->_mHit - 20, mon->_mMinDamage + 4, mon->_mMaxDamage + 4);
+		MonTryH2HHit(mnum, MOH_HEAVY);
 		PlayMonSfx(mnum, MS_ATTACK);
-	} else if (mon->_mFileNum == MOFILE_SNAKE && mon->_mAnimFrame == 1)
+	} else if (mon->_mFileNum == MOFILE_SNAKE && mon->_mAnimFrame == 1/*&& mon->_mAnimCnt == 0*/)
 		PlayMonSfx(mnum, MS_ATTACK);
 
-	if (mon->_mAnimFrame == mon->_mAnimLen) {
-		MonStartStand(mnum);
+	if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
+		StartStand(mnum);
 		return true;
 	}
 
@@ -2448,13 +2510,15 @@ static bool MonDoRAttack(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mAnimFrame == mon->_mAFNum) {
-		AddMissile(mon->_mx, mon->_my, mon->_menemyx, mon->_menemyy, mon->_mdir, mon->_mVar1, MST_MONSTER, mnum, 0); // RATTACK_SKILL
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mAnimFrame == mon->_mAFNum/*&& mon->_mAnimCnt == 0*/) {
+		const POS32 dp = { mon->_mVar4, mon->_mVar5 }; // RATTACK_TARGET_X, RATTACK_TARGET_Y
+		AddMissile(mon->_mpos, dp, mon->_mdir, mon->_mVar1, MST_MONSTER, mnum, 0); // RATTACK_SKILL
 		PlayMonSfx(mnum, MS_ATTACK);
 	}
 
-	if (mon->_mAnimFrame == mon->_mAnimLen) {
-		MonStartStand(mnum);
+	if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
+		StartStand(mnum);
 		return true;
 	}
 
@@ -2468,21 +2532,20 @@ static bool MonDoRSpAttack(int mnum)
 	mon = &monsters[mnum];
 	if (mon->_mAnimFrame == mon->_mAFNum2) {
 		if (mon->_mAnimCnt == 0) {
-			AddMissile(mon->_mx, mon->_my, mon->_menemyx, mon->_menemyy, mon->_mdir, mon->_mVar1, MST_MONSTER, mnum, 0); // SPATTACK_SKILL
+			const POS32 dp = { mon->_mVar4, mon->_mVar5 }; // RSPATTACK_TARGET_X, RSPATTACK_TARGET_Y
+			AddMissile(mon->_mpos, dp, mon->_mdir, mon->_mVar1, MST_MONSTER, mnum, 0); // RSPATTACK_SKILL
 			PlayMonSfx(mnum, MS_SPECIAL);
 		}
 
-		if (mon->_mFileNum == MOFILE_MEGA) {
-			if (mon->_mAnimCnt++ == 0) {
-				mon->_mFlags |= MFLAG_LOCK_ANIMATION;
-			} else if (mon->_mAnimCnt == 15) {
-				mon->_mFlags &= ~MFLAG_LOCK_ANIMATION;
-			}
+		if (++mon->_mAnimCnt < mon->_mAFLen2) {
+			mon->_mFlags |= MFLAG_LOCK_ANIMATION;
+		} else {
+			mon->_mFlags &= ~MFLAG_LOCK_ANIMATION;
 		}
 	}
-
-	if (mon->_mAnimFrame == mon->_mAnimLen) {
-		MonStartStand(mnum);
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
+		StartStand(mnum);
 		return true;
 	}
 
@@ -2494,11 +2557,12 @@ static bool MonDoSpAttack(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mAnimFrame == mon->_mAFNum2)
-		MonTryH2HHit(mnum, mon->_mHit2, mon->_mMinDamage2, mon->_mMaxDamage2);
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mAnimFrame == mon->_mAFNum2/*&& mon->_mAnimCnt == 0*/)
+		MonTryH2HHit(mnum, MOH_SPECIAL);
 
-	if (mon->_mAnimFrame == mon->_mAnimLen) {
-		MonStartStand(mnum);
+	if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
+		StartStand(mnum);
 		return true;
 	}
 
@@ -2510,16 +2574,16 @@ static bool MonDoFadein(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mVar8 != mon->_mAnimFrame) // FADE_END
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mVar8 != mon->_mAnimFrame/*|| mon->_mAnimCnt != mon->_mAnimFrameLen - 1*/) // FADE_END
 		return false;
-
 	mon->_mFlags &= ~MFLAG_REV_ANIMATION;
 	// assert(mon->_mlid == NO_LIGHT);
 	//if (mon->_mlid != NO_LIGHT) { // && !(mon->_mFlags & MFLAG_HIDDEN)) {
 	//	ChangeLightRadius(mon->_mlid, MON_LIGHTRAD);
-	//	ChangeLightXYOff(mon->_mlid, mon->_mx, mon->_my);
+	//	ChangeLightXY(mon->_mlid, mon->_mpos);
 	//}
-	MonStartStand(mnum);
+	StartStand(mnum);
 	return true;
 }
 
@@ -2528,16 +2592,16 @@ static bool MonDoFadeout(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mVar8 != mon->_mAnimFrame) // FADE_END
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mVar8 != mon->_mAnimFrame/*|| mon->_mAnimCnt != mon->_mAnimFrameLen - 1*/) // FADE_END
 		return false;
-
 	mon->_mFlags &= ~MFLAG_REV_ANIMATION;
 	//if (mon->_mType < MT_INCIN || mon->_mType > MT_HELLBURN) {
 		mon->_mFlags |= MFLAG_HIDDEN;
 		// assert(mon->_mlid == NO_LIGHT);
 		//ChangeLightRadius(mon->_mlid, 0);
 	//}
-	MonStartStand(mnum);
+	StartStand(mnum);
 	return true;
 }
 
@@ -2552,14 +2616,15 @@ static bool MonDoHeal(int mnum)
 		return false;
 	}*/
 
-	if (mon->_mAnimFrame == 1) {
+	if (mon->_mAnimFrame == 1/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
+		// assert(mon->_mAnimFrameLen == 1);
 		mon->_mFlags &= ~MFLAG_REV_ANIMATION;
 		if (mon->_mVar1 + mon->_mhitpoints < mon->_mmaxhp) { // HEAL_SPEED
 			mon->_mhitpoints = mon->_mVar1 + mon->_mhitpoints;
 			mon->_mFlags |= MFLAG_LOCK_ANIMATION;
 		} else {
 			mon->_mhitpoints = mon->_mmaxhp;
-			// MonStartSpAttack(mnum);
+			// MonStartSpStand(mnum, mon->_mdir);
 			mon->_mFlags &= ~MFLAG_LOCK_ANIMATION;
 			mon->_mmode = MM_SPATTACK;
 		}
@@ -2572,7 +2637,7 @@ static bool MonDoTalk(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	MonStartStand(mnum);
+	StartStand(mnum);
 	// assert(mon->_mgoal == MGOAL_TALKING);
 	mon->_mgoalvar1 = TRUE; // TALK_SPEAKING
 	if (!IsSfxStreaming(minitxtdata[mon->_mgoalvar2].sfxnr)) // TALK_MESSAGE
@@ -2582,8 +2647,9 @@ static bool MonDoTalk(int mnum)
 
 static bool MonDoGotHit(int mnum)
 {
-	if (monsters[mnum]._mAnimFrame == monsters[mnum]._mAnimLen) {
-		MonStartStand(mnum);
+	// assert(mon->_mAnimFrameLen == 1);
+	if (monsters[mnum]._mAnimFrame == monsters[mnum]._mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
+		StartStand(mnum);
 		return true;
 	}
 	return false;
@@ -2596,7 +2662,7 @@ void DoEnding()
 	const char* vicSets[NUM_CLASSES] = {
 		"gendata\\DiabVic2.smk", "gendata\\DiabVic3.smk", "gendata\\DiabVic1.smk",
 #ifdef HELLFIRE
-		"gendata\\DiabVic1.smk", "gendata\\DiabVic3.smk", "gendata\\DiabVic2.smk",
+		"gendata\\DiabVic1.smk",
 #endif
 	};
 	if (play_movie(vicSets[myplr._pClass], 0) == MPR_DONE
@@ -2613,33 +2679,38 @@ static void PrepDoEnding()
 	NetSendCmd(CMD_RETOWN);
 }
 
-/*
- * Add the corpse of the monster.
- *
- * @param mnum: the monster which died
- */
-void MonAddDead(int mnum)
-{
-	MonsterStruct* mon;
-
-	mon = &monsters[mnum];
-	dDead[mon->_mx][mon->_my] = dDead[mon->_mx][mon->_my] == 0 ? mnum + 1 : DEAD_MULTI;
-}
-
 static bool MonDoDeath(int mnum)
 {
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
 	if (mon->_mType == MT_DIABLO) {
-		if (mon->_mx != myview.x)
-			myview.x += mon->_mx > myview.x ? 1 : -1;
-		if (mon->_my != myview.y)
-			myview.y += mon->_my > myview.y ? 1 : -1;
-
+		int dx = mon->_mpos.x - myview.dun.x;
+		if (dx != 0) {
+			if (dx < 0) {
+				if (dx < -DUN_WIDTH)
+					dx = -DUN_WIDTH;
+			} else {
+				if (dx > DUN_WIDTH)
+					dx = DUN_WIDTH;
+			}
+			myview.dun.x += dx;
+		}
+		int dy = mon->_mpos.y - myview.dun.y;
+		if (dy != 0) {
+			if (dy < 0) {
+				if (dy < -DUN_WIDTH)
+					dy = -DUN_WIDTH;
+			} else {
+				if (dy > DUN_WIDTH)
+					dy = DUN_WIDTH;
+			}
+			myview.dun.y += dy;
+		}
 		if (--mon->_mVar1 == 0) // DIABLO_TICK
 			PrepDoEnding();
-	} else if (mon->_mAnimFrame == mon->_mAnimLen) {
+	} else if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
+		// assert(mon->_mAnimFrameLen == 1); ! not true for many (hellfire) monsters, but it does not matter because the last frame is the dead 'animation'
 		// TODO: RemoveMonFromGame ?
 		mon->_mAnimCnt = -1;
 		// reset squelch value to simplify MonFallenFear, sync_all_monsters and LevelDeltaExport
@@ -2648,8 +2719,6 @@ static bool MonDoDeath(int mnum)
 		if (mnum >= MAX_MINIONS)
 			nummonsters--;
 		dMonster[mon->_mx][mon->_my] = 0;
-		if (!(mon->_mFlags & MFLAG_NOCORPSE))
-			MonAddDead(mnum);
 	}
 	return false;
 }
@@ -2659,11 +2728,12 @@ static bool MonDoSpStand(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	if (mon->_mAnimFrame == mon->_mAFNum2)
+	// assert(mon->_mAnimFrameLen == 1);
+	if (mon->_mAnimFrame == mon->_mAFNum2/*&& mon->_mAnimCnt == 0*/)
 		PlayMonSfx(mnum, MS_SPECIAL);
 
-	if (mon->_mAnimFrame == mon->_mAnimLen) {
-		MonStartStand(mnum);
+	if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
+		StartStand(mnum);
 		return true;
 	}
 
@@ -2675,7 +2745,7 @@ static bool MonDoDelay(int mnum)
 	MonsterStruct* mon;
 
 	mon = &monsters[mnum];
-	mon->_mdir = MonEnemyLastDir(mnum);
+	mon->_mdir = MonEnemyLastDir(mon);
 	mon->_mAnimData = mon->_mAnims[MA_STAND].maAnimData[mon->_mdir];
 
 	if (mon->_mVar2-- <= 0) { // DELAY_TICK
@@ -2698,15 +2768,52 @@ static bool monster_posok(int mnum, int x, int y)
 static bool MonDoCharge(int mnum)
 {
 	MonsterStruct* mon;
-	int dir;
+	int mx, my;
+	POS32 np;
 
 	mon = &monsters[mnum];
-	dir = mon->_mdir;
-	if (!monster_posok(mnum, mon->_mx + offset_x[dir], mon->_my + offset_y[dir])) {
-		//assert(dMonster[mon->_mx][mon->_my] == -(mnum + 1));
-		dMonster[mon->_mx][mon->_my] = mnum + 1;
+	mx = (unsigned)mon->_mpos.x / DUN_WIDTH;
+	my = (unsigned)mon->_mpos.y / DUN_WIDTH;
+
+	assert(dMonster[mx][my] == mnum + 1);
+	dMonster[mx][my] = 0;
+	np = mon->_mpos;
+	np.x += mon->_mVar7; // CHARGE_VELO_X
+	np.y += mon->_mVar8; // CHARGE_VELO_Y
+	mx = (unsigned)np.x / DUN_WIDTH;
+	my = (unsigned)np.y / DUN_WIDTH;
+	// assert(monsters[mnum]._mFileNum != MOFILE_SNAKE || (monsters[mnum]._mAnims[MA_ATTACK].maFrames == 13 && monsters[mnum]._mAnims[MA_ATTACK].maFrameLen == 1));
+	// assert(monfiledata[MOFILE_SNAKE].moAnimFrameLen[MA_ATTACK] == 1);
+	if (!PosOkMonst(mnum, mx, my) || (mon->_mAnimFrame == 13 && mon->_mFileNum == MOFILE_SNAKE)) {
+		// assert(!(mon->_mFlags & MFLAG_HIDDEN));
 		MonStartStand(mnum);
-		return true;
+		/*if (mon->_mType >= MT_INCIN && mon->_mType <= MT_HELLBURN) {
+			MonStartFadein(mnum, false);
+			return;
+		}*/
+		PlayMonSfx(mnum, MS_GOTHIT);
+		if (mon->_mType != MT_GBAT) { /* mon->_mAI.aiType == AI_BAT Foulwing? */
+			// assert(mon->_mHit != 0);
+			// assert(mon->_mMaxDamage2 != 0);
+
+			RECT32 rect = { mx * DUN_WIDTH, my * DUN_WIDTH, DUN_WIDTH, DUN_WIDTH };
+			CheckHRectAreaHit(rect, MonHitCallback, (MOH_CHARGE << 16) | mnum);
+		}
+	} else {
+		SetMonsterPos(mnum, np);
+		// assert(mon->_mvid == NO_VISION);
+		// assert(mon->_mlid == NO_LIGHT);
+		// ChangeLightXY(mon->_mlid, mon->_mpos);
+		// ChangeVisionXY(mon->_mvid, mon->_mpos);
+
+		//assert(dMonster[mx][my] == 0);
+		//assert(dPlayer[mx][my] == 0);
+		dMonster[mx][my] = mnum + 1;
+		mon->_msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
+		// assert(mon->_mAnimFrameLen == 1);
+		mon->_mAnimFrame += mon->_mVar6; // CHARGE_ANIM_ADD
+		if (mon->_mAnimFrame > mon->_mAnimLen)
+			mon->_mAnimFrame = 1;
 	}
 	return false;
 }
@@ -2733,51 +2840,34 @@ static bool MonDoStone(int mnum)
 
 static void MonWalkDir(int mnum, int md)
 {
-	int mwi;
+	MonsterStruct* mon;
+	int walkFrame = 0;
+	int walkFrameCnt/* = 0*/;
 
-	NewMonsterAnim(mnum, MA_WALK, md);
-#ifdef HELLFIRE
-	if (monsters[mnum]._mType == MT_FLESTHNG)
-		PlayMonSfx(mnum, MS_SPECIAL);
-#endif
-	// assert(monsters[mnum]._mAnimFrameLen == 1);
-	mwi = MWVel[monsters[mnum]._mAnimLen - 1];
-	static_assert(TILE_WIDTH / TILE_HEIGHT == 2, "MonWalkDir relies on fix width/height ratio of the floor-tile.");
-	switch (md) {
-	case DIR_N:
-		MonStartWalk1(mnum, 0, -(mwi >> 1), md);
-		break;
-	case DIR_NE:
-		MonStartWalk1(mnum, (mwi >> 1), -(mwi >> 2), md);
-		break;
-	case DIR_E:
-		MonStartWalk2(mnum, mwi, 0, -TILE_WIDTH, 0, md);
-		break;
-	case DIR_SE:
-		MonStartWalk2(mnum, (mwi >> 1), (mwi >> 2), -TILE_WIDTH/2, -TILE_HEIGHT/2, md);
-		break;
-	case DIR_S:
-		MonStartWalk2(mnum, 0, (mwi >> 1), 0, -TILE_HEIGHT, md);
-		break;
-	case DIR_SW:
-		MonStartWalk2(mnum, -(mwi >> 1), (mwi >> 2), TILE_WIDTH/2, -TILE_HEIGHT/2, md);
-		break;
-	case DIR_W:
-		MonStartWalk1(mnum, -mwi, 0, md);
-		break;
-	case DIR_NW:
-		MonStartWalk1(mnum, -(mwi >> 1), -(mwi >> 2), md);
-		break;
-	default:
-		ASSUME_UNREACHABLE
-		break;
+	mon = &monsters[mnum];
+	if (MON_JUST_WALKED) {
+		walkFrame = mon->_mVar4;    // WALK_LAST_FRAME
+		walkFrameCnt = mon->_mVar5; // WALK_LAST_CNT
+	}
+
+	NewMonsterAnim(mnum, MM_WALK, md);
+
+	MonStartWalk(mnum, md);
+
+	if (walkFrame != 0) {
+		mon->_mAnimFrame = walkFrame;
+		mon->_mAnimCnt = walkFrameCnt;
 	}
 }
 
-static void ActivateSpawn(int mnum, int x, int y, int dir)
+void ActivateSpawn(int mnum, POS32 pos, int dir)
 {
+	int x, y;
+
+	x = (unsigned)pos.x / DUN_WIDTH;
+	y = (unsigned)pos.y / DUN_WIDTH;
 	dMonster[x][y] = mnum + 1;
-	SetMonsterLoc(&monsters[mnum], x, y);
+	SetMonsterPos(mnum, pos);
 	MonStartSpStand(mnum, dir);
 	monsters[mnum]._msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
 }
@@ -2794,10 +2884,10 @@ static void GroupUnity(int mnum)
 	// check if the leader is still available and update its squelch value + enemy location
 	if (mon->_mleader != MON_NO_LEADER) {
 		leader = &monsters[mon->_mleader];
-		clear = LineClear(mon->_mx, mon->_my, leader->_mfutx, leader->_mfuty);
+		clear = LineClearPos(mon->_mpos, leader->_mpos);
 		if (clear
-		 && abs(mon->_mx - leader->_mfutx) <= MON_PACK_DISTANCE
-		 && abs(mon->_my - leader->_mfuty) <= MON_PACK_DISTANCE) {
+		 && abs(mon->_mx - leader->_mx) <= MON_PACK_DISTANCE
+		 && abs(mon->_my - leader->_my) <= MON_PACK_DISTANCE) {
 			if (mon->_mleaderflag == MLEADER_AWAY) {
 				leader->_mpacksize++;
 				mon->_mleaderflag = MLEADER_PRESENT;
@@ -2812,6 +2902,9 @@ static void GroupUnity(int mnum)
 				leader->_mlasty = mon->_mlasty; // BUGFIX: use _mlasty instead of _my (fixed)
 				leader->_msquelch = mon->_msquelch - 1;
 			}
+			if (leader->_mFlags & MFLAG_GARG_STONE) {
+				leader->_mFlags &= ~(MFLAG_LOCK_ANIMATION | MFLAG_GARG_STONE);
+			}
 		}
 	}
 	// update squelch value + enemy location of the pack monsters
@@ -2824,6 +2917,9 @@ static void GroupUnity(int mnum)
 					bmon->_mlastx = mon->_mlastx; // BUGFIX: use _mlastx instead of _mx (fixed)
 					bmon->_mlasty = mon->_mlasty; // BUGFIX: use _mlasty instead of _my (fixed)
 					bmon->_msquelch = mon->_msquelch - 1;
+				}
+				if (bmon->_mFlags & MFLAG_GARG_STONE) {
+					bmon->_mFlags &= ~(MFLAG_LOCK_ANIMATION | MFLAG_GARG_STONE);
 				}
 			}
 		}
@@ -2850,8 +2946,8 @@ static bool MonDirOK(int mnum, int mdir)
 		return false;
 
 	if (monsters[mnum]._mleaderflag == MLEADER_PRESENT) {
-		return abs(fx - monsters[monsters[mnum]._mleader]._mfutx) <= MON_PACK_DISTANCE
-		    && abs(fy - monsters[monsters[mnum]._mleader]._mfuty) <= MON_PACK_DISTANCE;
+		return abs(fx - monsters[monsters[mnum]._mleader]._mx) <= MON_PACK_DISTANCE
+		    && abs(fy - monsters[monsters[mnum]._mleader]._my) <= MON_PACK_DISTANCE;
 	}
 	mcount = monsters[mnum]._mpacksize;
 	if (mcount == 0)
@@ -2859,8 +2955,8 @@ static bool MonDirOK(int mnum, int mdir)
 	// assert(mnum + MON_PACK_SIZE <= MAXMONSTERS);
 	for (ma = mnum + 1; ma < mnum + MON_PACK_SIZE; ma++) {
 		if (monsters[ma]._mleaderflag == MLEADER_PRESENT && monsters[ma]._mleader == mnum
-		 && abs(fx - monsters[ma]._mfutx) <= MON_PACK_DISTANCE
-		 && abs(fy - monsters[ma]._mfuty) <= MON_PACK_DISTANCE) {
+		 && abs(fx - monsters[ma]._mx) <= MON_PACK_DISTANCE
+		 && abs(fy - monsters[ma]._my) <= MON_PACK_DISTANCE) {
 			mcount--;
 		}
 	}
@@ -2906,10 +3002,10 @@ static bool MonCallWalk(int mnum, int md)
 	return md >= 0;
 }
 
-static bool MonDestWalk(int mnum)
+static bool MonDestWalk(int mnum, const MonEnemyStruct &nmInfo)
 {
 	MonsterStruct* mon;
-	int8_t walkdir;
+	PathResult pr;
 	bool (*Check)(int, int, int);
 	int md;
 
@@ -2917,12 +3013,12 @@ static bool MonDestWalk(int mnum)
 	if (mon->_mFlags & MFLAG_SEARCH) {
 		Check = (mon->_mFlags & MFLAG_CAN_OPEN_DOOR) != 0 ? PosOkMonst3 : PosOkMonst;
 		if (mon->_mFlags & MFLAG_CAN_OPEN_DOOR)
-			MonstCheckDoors(mon->_mx, mon->_my);
-		md = FindPath(Check, mnum, mon->_mx, mon->_my, mon->_mlastx, mon->_mlasty, &walkdir);
-		if (md > 0) { // found path to the enemy -> go
-			md = walkdir;
-		} else if (md != 0) { // could not find path to the enemy -> just go in its generic direction
-			md = currEnemyInfo._meLastDir;
+			MonstCheckDoors(mon->_mpos);
+		pr = FindPath(Check, mnum, mon->_mx, mon->_my, mon->_mlastx, mon->_mlasty, !MON_HAS_ENEMY);
+		if (pr.prDist > 0) { // found path to the enemy -> go
+			md = pr.prDir;
+		} else if (pr.prDist != 0) { // could not find path to the enemy -> just go in its generic direction
+			md = nmInfo._meLastDir;
 		} else { // enemy disappeared -> walk around randomly
 			md = random_(145, NUM_DIRS);
 			for (int i = 0; i < NUM_DIRS; i++) {
@@ -2935,7 +3031,7 @@ static bool MonDestWalk(int mnum)
 			}
 		}
 	} else {
-		md = currEnemyInfo._meLastDir;
+		md = nmInfo._meLastDir;
 	}
 
 	return MonCallWalk(mnum, md);
@@ -2985,13 +3081,14 @@ static bool MonRoundWalk(int mnum, int md, int* dir)
 void MAI_Zombie(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int md;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
 	if (random_(103, 100) < 2 * mon->_mAI.aiInt + 10) {
-		MonEnemyInfo(mnum);
-		md = currEnemyInfo._meRealDist;
+		MonEnemyInfo(mnum, nmInfo);
+		md = nmInfo._meRealDist;
 		if (md >= 2) {
 			if (md >= 2 * mon->_mAI.aiInt + 4) {
 				md = mon->_mdir;
@@ -2999,11 +3096,11 @@ void MAI_Zombie(int mnum)
 					md = random_(104, NUM_DIRS);
 				}
 			} else {
-				md = currEnemyInfo._meLastDir;
+				md = nmInfo._meLastDir;
 			}
 			MonCallWalk(mnum, md);
 		} else {
-			MonStartAttack(mnum);
+			MonStartAttack(mnum, nmInfo);
 		}
 	}
 }
@@ -3011,46 +3108,68 @@ void MAI_Zombie(int mnum)
 void MAI_SkelSd(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	if (mon->_msquelch < SQUELCH_MAX && (mon->_mFlags & MFLAG_CAN_OPEN_DOOR))
-		MonstCheckDoors(mon->_mx, mon->_my);
-	mon->_mdir = currEnemyInfo._meLastDir;
-	if (currEnemyInfo._meRealDist >= 2) { // STAND_PREV_MODE
+		MonstCheckDoors(mon->_mpos);
+	mon->_mdir = nmInfo._meLastDir;
+	if (nmInfo._meRealDist >= 2) { // STAND_PREV_MODE
 		if (mon->_mVar1 == MM_DELAY || (random_(106, 100) >= 35 - 4 * mon->_mAI.aiInt)) {
-			MonDestWalk(mnum);
+			MonDestWalk(mnum, nmInfo);
 		} else {
 			MonStartDelay(mnum, RandRange(16, 23) - 2 * mon->_mAI.aiInt);
 		}
 	} else {
 		if (mon->_mVar1 == MM_DELAY || (random_(105, 100) < 2 * mon->_mAI.aiInt + 20)) {
-			MonStartAttack(mnum);
+			MonStartAttack(mnum, nmInfo);
 		} else {
 			MonStartDelay(mnum, RandRange(11, 18) - 2 * mon->_mAI.aiInt);
 		}
 	}
 }
 
+static void MonStartCharge(int mnum, const MonEnemyStruct &nmInfo)
+{
+	MonsterStruct* mon = &monsters[mnum];
+	int dir, chv;
+
+	dir = nmInfo._meLastDir;
+	NewMonsterAnim(mnum, MM_CHARGE, dir);
+
+	MonLeaveLeader(mnum);
+
+	mon->_mVar6 = mon->_mFileNum == MOFILE_SNAKE ? 1 : 0; // CHARGE_ANIM_ADD
+	// mon->_mVar4 = nmInfo._mePos.x; // CHARGE_TARGET_X
+	// mon->_mVar5 = nmInfo._mePos.y; // CHARGE_TARGET_Y
+
+	chv = 3 * (DUN_WIDTH / 8); // 3 * mon->_mMaxVelo;
+
+	POS32 v = GetVelo(mon->_mpos, nmInfo._mePos, chv);
+	mon->_mVar7 = v.x; // CHARGE_VELO_X
+	mon->_mVar8 = v.y; // CHARGE_VELO_Y
+	// assert(dMonster[(unsigned)mon->_mpos.x / DUN_WIDTH][(unsigned)mon->_mpos.y / DUN_WIDTH] == mnum + 1);
+}
+
 void MAI_Snake(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int dist, md;
 	const BYTE pattern[6] = { 1, 1, 0, 7, 7, 0 };
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	// assert(!(mon->_mFlags & MFLAG_CAN_OPEN_DOOR));
-	mon->_mdir = currEnemyInfo._meLastDir;
-	dist = currEnemyInfo._meRealDist;
+	mon->_mdir = nmInfo._meLastDir;
+	dist = nmInfo._meRealDist;
 	if (dist >= 2) { // STAND_PREV_MODE
-		if (dist == 2 && LineClearMon(mnum, mon->_mx, mon->_my, mon->_menemyx, mon->_menemyy) && mon->_mVar1 != MM_CHARGE) {
-			if (AddMissile(mon->_mx, mon->_my, mon->_menemyx, mon->_menemyy, mon->_mdir, MIS_RHINO, MST_MONSTER, mnum, 0) != -1) {
-				PlayMonSfx(mnum, MS_ATTACK);
-				MonLeaveLeader(mnum);
-			}
+		if (dist == 2 && EnemyInLineMon(mnum, nmInfo) && mon->_mVar1 != MM_CHARGE) {
+			PlayMonSfx(mnum, MS_ATTACK);
+			MonStartCharge(mnum, nmInfo);
 		} else if (mon->_mVar1 == MM_DELAY || random_(106, 100) >= 35 - 2 * mon->_mAI.aiInt) {
 			// calculate the desired direction
 			md = mon->_mdir + pattern[mon->_mgoalvar1]; // SNAKE_DIRECTION_DELTA
@@ -3075,7 +3194,7 @@ void MAI_Snake(int mnum)
 				mon->_mgoalvar2 = (mon->_mgoalvar2 + md) & 7;
 			}
 			if (!MonDumbWalk(mnum, mon->_mgoalvar2))
-				MonDestWalk(mnum);
+				MonDestWalk(mnum, nmInfo);
 		} else {
 			MonStartDelay(mnum, RandRange(16, 23) - mon->_mAI.aiInt);
 		}
@@ -3083,7 +3202,7 @@ void MAI_Snake(int mnum)
 		if (mon->_mVar1 == MM_DELAY
 		 || mon->_mVar1 == MM_CHARGE
 		 || (random_(105, 100) < mon->_mAI.aiInt + 20)) {
-			MonStartAttack(mnum);
+			MonStartAttack(mnum, nmInfo);
 		} else
 			MonStartDelay(mnum, RandRange(11, 18) - mon->_mAI.aiInt);
 	}
@@ -3092,15 +3211,16 @@ void MAI_Snake(int mnum)
 void MAI_Bat(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int md, v, dist;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	// commented out because only a single retreating, unique monster would benefit from this
 	// if (mon->_msquelch < SQUELCH_MAX && (mon->_mFlags & MFLAG_CAN_OPEN_DOOR))
-	//	MonstCheckDoors(mon->_mx, mon->_my);
-	mon->_mdir = currEnemyInfo._meLastDir;
+	//	MonstCheckDoors(mon->_mpos);
+	mon->_mdir = nmInfo._meLastDir;
 	if (mon->_mgoal == MGOAL_RETREAT) {
 		md = mon->_mdir;
 		if (mon->_mgoalvar1 == 0) { // RETREAT_FINISHED
@@ -3116,25 +3236,23 @@ void MAI_Bat(int mnum)
 	}
 
 	v = random_(107, 100);
-	dist = currEnemyInfo._meRealDist;
+	dist = nmInfo._meRealDist;
 	if (mon->_mType == MT_GBAT
 	 && dist >= 5
 	 && v < 4 * mon->_mAI.aiInt + 33
-	 && LineClearMon(mnum, mon->_mx, mon->_my, mon->_menemyx, mon->_menemyy)) {
-		if (AddMissile(mon->_mx, mon->_my, mon->_menemyx, mon->_menemyy, mon->_mdir, MIS_RHINO, MST_MONSTER, mnum, 0) != -1) {
-			MonLeaveLeader(mnum);
-		}
+	 && EnemyInLineMon(mnum, nmInfo)) {
+		MonStartCharge(mnum, nmInfo);
 	} else if (dist >= 2) {
 		if (((unsigned)mon->_mVar2 > MON_WALK_DELAY && v < mon->_mAI.aiInt + 13) // STAND_TICK
 		 || (MON_JUST_WALKED && v < mon->_mAI.aiInt + 63)) {
-			MonDestWalk(mnum);
+			MonDestWalk(mnum, nmInfo);
 		}
 	} else if (v < 4 * mon->_mAI.aiInt + 8) {
-		MonStartAttack(mnum);
+		MonStartAttack(mnum, nmInfo);
 		mon->_mgoal = MGOAL_RETREAT;
 		mon->_mgoalvar1 = 0; // RETREAT_FINISHED
 		if (mon->_mType == MT_XBAT) {
-			AddMissile(mon->_menemyx, mon->_menemyy, 0, 0, -1, MIS_LIGHTNING, MST_MONSTER, mnum, -1);
+			AddMissile(nmInfo._mePos, { 0, 0 }, 0, MIS_LIGHTNING, MST_MONSTER, mnum, -1);
 		}
 	}
 }
@@ -3142,15 +3260,16 @@ void MAI_Bat(int mnum)
 void MAI_SkelBow(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int v;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	// assert(!(mon->_mFlags & MFLAG_CAN_OPEN_DOOR));
-	mon->_mdir = currEnemyInfo._meLastDir;
+	mon->_mdir = nmInfo._meLastDir;
 
-	if (currEnemyInfo._meRealDist < 4) {
+	if (nmInfo._meRealDist < 4) {
 		v = random_(110, 100);
 		if (v < (70 + 8 * mon->_mAI.aiInt)) {
 			if (MonDumbWalk(mnum, OPPOSITE(mon->_mdir)))
@@ -3160,9 +3279,9 @@ void MAI_SkelBow(int mnum)
 
 	// STAND_PREV_MODE
 	if (mon->_mVar1 == MM_DELAY) {
-		if (MON_HAS_ENEMY /*&& EnemyInLine(mnum)*/) {
-			// assert(LineClear(mon->_mx, mon->_my, mon->_menemyx, mon->_menemyy)); -- or just left the view, but who cares...
-			MonStartRAttack(mnum, MIS_ARROW);
+		if (MON_HAS_ENEMY /*&& EnemyInLine(mnum, nmInfo)*/) {
+			// assert(LineClearPos(mon->_mpos, nmInfo._mePos)); -- or just left the view, but who cares...
+			MonStartRAttack(mnum, MIS_ARROW, nmInfo);
 		} else {
 			mon->_mVar1 = MM_STAND; // STAND_PREV_MODE
 		}
@@ -3174,29 +3293,31 @@ void MAI_SkelBow(int mnum)
 void MAI_Fat(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int v;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	// assert(!(mon->_mFlags & MFLAG_CAN_OPEN_DOOR) || (mon->_mFlags & MFLAG_SEARCH));
-	mon->_mdir = currEnemyInfo._meLastDir;
+	mon->_mdir = nmInfo._meLastDir;
 	v = random_(111, 100);
-	if (currEnemyInfo._meRealDist >= 2) {
+	if (nmInfo._meRealDist >= 2) {
 		if (((unsigned)mon->_mVar2 > MON_WALK_DELAY && v < 4 * mon->_mAI.aiInt + 20) // STAND_TICK
 		 || (MON_JUST_WALKED && v < 4 * mon->_mAI.aiInt + 70)) {
-			MonDestWalk(mnum);
+			MonDestWalk(mnum, nmInfo);
 		}
 	} else if (v < 4 * mon->_mAI.aiInt + 15) {
-		MonStartAttack(mnum);
+		MonStartAttack(mnum, nmInfo);
 	} else if (v < 5 * mon->_mAI.aiInt + 18) {
-		MonStartSpAttack(mnum);
+		MonStartSpAttack(mnum, nmInfo);
 	}
 }
 
 void MAI_Sneak(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int md, dist, range, v;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
@@ -3211,9 +3332,9 @@ void MAI_Sneak(int mnum)
 	//	return;
 	//}
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	// assert(!(mon->_mFlags & MFLAG_CAN_OPEN_DOOR));
-	dist = currEnemyInfo._meRealDist;
+	dist = nmInfo._meRealDist;
 	range = 7 - mon->_mAI.aiInt;
 	if (range < 4)
 		range = 4;
@@ -3231,7 +3352,7 @@ void MAI_Sneak(int mnum)
 			mon->_mgoal = MGOAL_NORMAL;
 		}
 	}
-	md = currEnemyInfo._meLastDir;
+	md = nmInfo._meLastDir;
 	if (mon->_mgoal != MGOAL_NORMAL) {
 		// assert(mon->_mgoal == MGOAL_RETREAT);
 		md = OPPOSITE(md);
@@ -3254,10 +3375,10 @@ void MAI_Sneak(int mnum)
 		if (dist >= 2) {
 			if (((unsigned)mon->_mVar2 > MON_WALK_DELAY && v < 4 * mon->_mAI.aiInt + 14) // STAND_TICK
 			 || (MON_JUST_WALKED && v < 4 * mon->_mAI.aiInt + 64))
-				MonDestWalk(mnum);
+				MonDestWalk(mnum, nmInfo);
 		} else {
 			if (v < 4 * mon->_mAI.aiInt + 10)
-				MonStartAttack(mnum);
+				MonStartAttack(mnum, nmInfo);
 		}
 	}
 }
@@ -3265,26 +3386,25 @@ void MAI_Sneak(int mnum)
 /*void MAI_Fireman(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
-	int mx, my, fx, fy, md;
+	MonEnemyStruct nmInfo;
+	int mx, my, md;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	mx = mon->_mx;
 	my = mon->_my;
-	fx = mon->_menemyx;
-	fy = mon->_menemyy;
-	md = currEnemyInfo._meRealDir;
+	md = nmInfo._meRealDir;
 	mon->_mdir = md;
 	if (mon->_mgoal == MGOAL_NORMAL) {
-		if (EnemyInLine(mnum)
-		 && AddMissile(mx, my, fx, fy, md, MIS_FIREMAN, MST_MONSTER, mnum, 0) != -1) {
+		if (EnemyInLine(mnum, nmInfo)
+		 && AddMissile(mon->_mpos, nmInfo._mePos, md, MIS_FIREMAN, MST_MONSTER, mnum, 0) != -1) {
 			mon->_mmode = MM_CHARGE;
 			mon->_mgoal = MGOAL_ATTACK;
 			//mon->_mgoalvar1 = 0; // FIREMAN_ACTION_PROGRESS
 		} else {
-			if (currEnemyInfo._meRealDist < 2) {
-				MonTryH2HHit(mnum, mon->_mHit, mon->_mMinDamage, mon->_mMaxDamage);
+			if (nmInfo._meRealDist < 2) {
+				MonTryH2HHit(mnum, MOH_NORMAL);
 				mon->_mgoal = MGOAL_RETREAT;
 				md = OPPOSITE(md);
 			}
@@ -3298,8 +3418,8 @@ void MAI_Sneak(int mnum)
 			mon->_mgoal = MGOAL_NORMAL;
 			mon->_mgoalvar1 = 0;
 			MonStartFadeout(mnum, true);
-		} else if (EnemyInLine(mnum)) {
-			MonStartRAttack(mnum, MIS_KRULL);
+		} else if (EnemyInLine(mnum, nmInfo)) {
+			MonStartRAttack(mnum, MIS_KRULL, nmInfo);
 		} else {
 			MonStartDelay(mnum, RandRange(6, 13) - mon->_mAI.aiInt);
 		}
@@ -3310,55 +3430,42 @@ void MAI_Sneak(int mnum)
 	}
 }*/
 
-void MonCallToArms(int mnum)
+void MonCallToArms(int mnum, POS32 pos)
 {
 	MonsterStruct* mon = &monsters[mnum];
-	int i, j, x, y, mx, my, tx, ty, m, rad, amount;
-	const int8_t* cr;
+	int i, rad, amount;
 	const int MAX_RAD = 5;
 	rad = mon->_mAI.aiInt;
 	//if (!(mon->_mFlags & MFLAG_NOHEAL)) {
 		amount = mon->_mhitpoints + 2 * rad + 2;
 		mon->_mhitpoints = std::min(mon->_mmaxhp, amount);
 	//}
-	if (MON_HAS_ENEMY) {
-		if (rad > MAX_RAD) {
-			rad = MAX_RAD;
-		}
-		amount = 2 * rad + 8;
-		rad = 2 * rad + 4;
-		static_assert(DBORDERX == DBORDERY && DBORDERX >= 2 * MAX_RAD + 4, "MonCallToArm expects a large enough border.");
-		mx = mon->_mx;
-		my = mon->_my;
-		tx = mon->_menemyx;
-		ty = mon->_menemyy;
-		static_assert(lengthof(CrawlNum) > 2 * MAX_RAD + 4, "MonCallToArm uses CrawlTable/CrawlNum up to radius 5.");
-		for (i = 0; i <= rad; i++) {
-			cr = &CrawlTable[CrawlNum[i]];
-			for (j = (BYTE)*cr; j > 0; j--) {
-				x = mx + *++cr;
-				y = my + *++cr;
-				// assert(IN_DUNGEON_AREA(x, y));
-				m = dMonster[x][y];
-				if (m > 0) {
-					mon = &monsters[m - 1];
-					if (/*!MON_RELAXED && */(mon->_mleader == MON_NO_LEADER || mon->_mleader == mnum) && LineClear(mx, my, mon->_mx, mon->_my)) {
-						mon->_msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
-						if (mon->_mAI.aiType == AI_FALLEN) {
+	if (rad > MAX_RAD) {
+		rad = MAX_RAD;
+	}
+	amount = 2 * rad + 8;
+	rad = 2 * rad + 4;
+	rad = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * rad * rad;
+	for (i = MAX_MINIONS; i < MAXMONSTERS; i++) {
+		MonsterStruct *bmon = &monsters[i];
+		if (bmon->_mmode > MM_INGAME_LAST || bmon->_mmode == MM_DEATH) continue;
+		int dist = GetDunDistance2(mon->_mpos, bmon->_mpos);
+		if (dist > rad) continue;
+		if (!LineClearPos(mon->_mpos, bmon->_mpos)) continue;
+		if (/*!MON_RELAXED && */(bmon->_mleader == MON_NO_LEADER || bmon->_mleader == mnum)) {
+			bmon->_msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
+			if (bmon->_mAI.aiType == AI_FALLEN) {
 #if DEBUG
-							assert(mon->_mAnims[MA_WALK].maFrames * mon->_mAnims[MA_WALK].maFrameLen * (2 * MAX_RAD + 8) < SQUELCH_MAX - SQUELCH_LOW);
-							assert(mon->_mAnims[MA_ATTACK].maFrames * mon->_mAnims[MA_ATTACK].maFrameLen * (2 * MAX_RAD + 8) < SQUELCH_MAX - SQUELCH_LOW);
-							assert(amount * 13 < SQUELCH_MAX - SQUELCH_LOW);
+				assert(bmon->_mAnims[MA_WALK].maFrames * bmon->_mAnims[MA_WALK].maFrameLen * (2 * MAX_RAD + 8) < SQUELCH_MAX - SQUELCH_LOW);
+				assert(bmon->_mAnims[MA_ATTACK].maFrames * bmon->_mAnims[MA_ATTACK].maFrameLen * (2 * MAX_RAD + 8) < SQUELCH_MAX - SQUELCH_LOW);
+				assert(amount * 13 < SQUELCH_MAX - SQUELCH_LOW);
 #endif
-							static_assert((2 * MAX_RAD + 8) * 13 < SQUELCH_MAX - SQUELCH_LOW, "MAI_Fallen might relax with attack goal.");
-							mon->_mgoal = MGOAL_ATTACK;
-							mon->_mgoalvar1 = amount; // FALLEN_ATTACK_AMOUNT
-						}
-						mon->_mlastx = tx;
-						mon->_mlasty = ty;
-					}
-				}
+				static_assert((2 * MAX_RAD + 8) * 13 < SQUELCH_MAX - SQUELCH_LOW, "MAI_Fallen might relax with attack goal.");
+				bmon->_mgoal = MGOAL_ATTACK;
+				bmon->_mgoalvar1 = amount; // FALLEN_ATTACK_AMOUNT
 			}
+			bmon->_mlastx = (unsigned)pos.x / DUN_WIDTH;
+			bmon->_mlasty = (unsigned)pos.y / DUN_WIDTH;
 		}
 	}
 }
@@ -3366,32 +3473,33 @@ void MonCallToArms(int mnum)
 void MAI_Fallen(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
 	// assert(!(mon->_mFlags & MFLAG_CAN_OPEN_DOOR));
+	MonEnemyInfo(mnum, nmInfo);
 	if (mon->_mgoal == MGOAL_NORMAL) {
-		if (random_(113, 48) == 0) {
-			MonStartRSpAttack(mnum, MIS_CTA);
+		if (MON_HAS_ENEMY && random_(113, 48) == 0) {
+			MonStartRSpAttack(mnum, MIS_CTA, nmInfo);
 		} else {
 			MAI_SkelSd(mnum);
 		}
 	} else if (mon->_mgoal == MGOAL_RETREAT) {
 		if (--mon->_mgoalvar1 != 0) { // RETREAT_DISTANCE
-			MonCallWalk(mnum, mon->_mdir);
+			MonCallWalk(mnum, mon->_mgoalvar2); // RETREAT_DIRECTION
 		} else {
 			mon->_mgoal = MGOAL_NORMAL;
 			mon->_mdir = OPPOSITE(mon->_mdir);
-			MonStartStand(mnum);
+			StartStand(mnum);
 		}
 	} else {
 		assert(mon->_mgoal == MGOAL_ATTACK);
 		if (--mon->_mgoalvar1 != 0) { // FALLEN_ATTACK_AMOUNT
-			MonEnemyInfo(mnum);
-			if (currEnemyInfo._meRealDist < 2) {
-				MonStartAttack(mnum);
+			if (nmInfo._meRealDist < 2) {
+				MonStartAttack(mnum, nmInfo);
 			} else {
-				if (!MonDestWalk(mnum)) {
+				if (!MonDestWalk(mnum, nmInfo)) {
 					// prevent isolated fallens from burnout
 					int m = 12 - 1; // mon->_mAnims[MA_WALK].maFrameLen * mon->_mAnims[MA_WALK].maFrames - 1;
 					if (mon->_msquelch > (unsigned)m)
@@ -3407,17 +3515,18 @@ void MAI_Fallen(int mnum)
 void MAI_Cleaver(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	// assert(!(mon->_mFlags & MFLAG_CAN_OPEN_DOOR) || (mon->_mFlags & MFLAG_SEARCH));
-	mon->_mdir = currEnemyInfo._meLastDir;
+	mon->_mdir = nmInfo._meLastDir;
 
-	if (currEnemyInfo._meRealDist >= 2)
-		MonDestWalk(mnum);
+	if (nmInfo._meRealDist >= 2)
+		MonDestWalk(mnum, nmInfo);
 	else
-		MonStartAttack(mnum);
+		MonStartAttack(mnum, nmInfo);
 }
 
 /*
@@ -3430,17 +3539,18 @@ void MAI_Cleaver(int mnum)
 void MAI_Round(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int md, dist, v;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	if (mon->_msquelch < SQUELCH_MAX && (mon->_mFlags & MFLAG_CAN_OPEN_DOOR))
-		MonstCheckDoors(mon->_mx, mon->_my);
-	md = currEnemyInfo._meLastDir;
-	dist = currEnemyInfo._meRealDist;
+		MonstCheckDoors(mon->_mpos);
+	md = nmInfo._meLastDir;
+	dist = nmInfo._meRealDist;
 	v = random_(114, 100);
-	if (dist >= 2 && mon->_msquelch == SQUELCH_MAX /*&& dTransVal[mon->_mx][mon->_my] == dTransVal[mon->_menemyx][mon->_menemyy]*/) {
+	if (dist >= 2 && mon->_msquelch == SQUELCH_MAX /*&& dTransVal[mon->_mx][mon->_my] == dTransVal[(unsigned)nmInfo._mePos.x / DUN_WIDTH][(unsigned)nmInfo._mePos.y / DUN_WIDTH]*/) {
 		if (mon->_mgoal == MGOAL_MOVE || (dist >= 4 && random_(115, 4) == 0)) {
 			if (mon->_mgoal != MGOAL_MOVE) {
 				mon->_mgoal = MGOAL_MOVE;
@@ -3461,14 +3571,14 @@ void MAI_Round(int mnum)
 		if (dist >= 2) {
 			if (((unsigned)mon->_mVar2 > MON_WALK_DELAY && v < 2 * mon->_mAI.aiInt + 28) // STAND_TICK
 			 || (MON_JUST_WALKED && v < 2 * mon->_mAI.aiInt + 78)) {
-				MonDestWalk(mnum);
+				MonDestWalk(mnum, nmInfo);
 			}
 		} else if (v < 2 * mon->_mAI.aiInt + 23) {
 			mon->_mdir = md;
 			if (mon->_mAI.aiParam1 && mon->_mhitpoints < (mon->_mmaxhp >> 1) && random_(117, 2) != 0)
-				MonStartSpAttack(mnum);
+				MonStartSpAttack(mnum, nmInfo);
 			else
-				MonStartAttack(mnum);
+				MonStartAttack(mnum, nmInfo);
 		}
 	}
 }
@@ -3484,17 +3594,18 @@ void MAI_Round(int mnum)
 void MAI_Ranged(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int md;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	if (mon->_msquelch < SQUELCH_MAX && (mon->_mFlags & MFLAG_CAN_OPEN_DOOR))
-		MonstCheckDoors(mon->_mx, mon->_my);
-	mon->_mdir = currEnemyInfo._meLastDir;
+		MonstCheckDoors(mon->_mpos);
+	mon->_mdir = nmInfo._meLastDir;
 	if (mon->_msquelch >= SQUELCH_MAX - 1 /* || mon->_menemy < 0*/) {
 		bool walking = false;
-		if (currEnemyInfo._meRealDist < 4) {
+		if (nmInfo._meRealDist < 4) {
 			if (random_(119, 100) < (76 + 8 * mon->_mAI.aiInt))
 				walking = MonCallWalk(mnum, OPPOSITE(mon->_mdir));
 		}
@@ -3502,21 +3613,21 @@ void MAI_Ranged(int mnum)
 			md = std::max(1, 20 - mon->_mAI.aiInt);
 			md = random_low(118, md); // STAND_PREV_MODE
 			if (md == 0 || mon->_mVar1 == MM_DELAY) {
-				if (EnemyInLine(mnum)) {
+				if (EnemyInLine(mnum, nmInfo)) {
 					if (mon->_mAI.aiParam2)
-						MonStartRSpAttack(mnum, mon->_mAI.aiParam1);
+						MonStartRSpAttack(mnum, mon->_mAI.aiParam1, nmInfo);
 					else
-						MonStartRAttack(mnum, mon->_mAI.aiParam1);
-				} else if (currEnemyInfo._meRealDist >= 4
-				 && random_(120, 100) < 10 * (mon->_mAI.aiInt + (currEnemyInfo._meRealDist != 4 ? 4 : 0))) {
-					MonDestWalk(mnum);
+						MonStartRAttack(mnum, mon->_mAI.aiParam1, nmInfo);
+				} else if (nmInfo._meRealDist >= 4
+				 && random_(120, 100) < 10 * (mon->_mAI.aiInt + (nmInfo._meRealDist != 4 ? 4 : 0))) {
+					MonDestWalk(mnum, nmInfo);
 				}
 			} else {
 				MonStartDelay(mnum, md + 1);
 			}
 		}
 	} else {
-		MonDestWalk(mnum);
+		MonDestWalk(mnum, nmInfo);
 	}
 }
 
@@ -3531,17 +3642,18 @@ void MAI_Ranged(int mnum)
 static void MAI_RangedDist(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int md;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	if (mon->_msquelch < SQUELCH_MAX && (mon->_mFlags & MFLAG_CAN_OPEN_DOOR))
-		MonstCheckDoors(mon->_mx, mon->_my);
-	mon->_mdir = currEnemyInfo._meLastDir;
+		MonstCheckDoors(mon->_mpos);
+	mon->_mdir = nmInfo._meLastDir;
 	if (mon->_msquelch >= SQUELCH_MAX - 1 /* || (mon->_menemy < 0)*/) {
 		bool walking = false;
-		if (currEnemyInfo._meRealDist < 4) {
+		if (nmInfo._meRealDist < 4) {
 			if (random_(119, 100) < (76 + 8 * mon->_mAI.aiInt))
 				walking = MonCallWalk(mnum, OPPOSITE(mon->_mdir));
 		}
@@ -3549,87 +3661,55 @@ static void MAI_RangedDist(int mnum)
 			md = std::max(1, 20 - mon->_mAI.aiInt);
 			md = random_low(118, md); // STAND_PREV_MODE
 			if (md == 0 || mon->_mVar1 == MM_DELAY) {
-				if (currEnemyInfo._meRealDist <= 8 && EnemyInLine(mnum)) {
+				if (nmInfo._meRealDist <= 8 && EnemyInLine(mnum, nmInfo)) {
 					if (mon->_mAI.aiParam2)
-						MonStartRSpAttack(mnum, mon->_mAI.aiParam1);
+						MonStartRSpAttack(mnum, mon->_mAI.aiParam1, nmInfo);
 					else
-						MonStartRAttack(mnum, mon->_mAI.aiParam1);
-				} else if (currEnemyInfo._meRealDist >= 4
-				 && random_(120, 100) < 10 * (mon->_mAI.aiInt + (currEnemyInfo._meRealDist != 4 ? 4 : 0))) {
-					MonDestWalk(mnum);
+						MonStartRAttack(mnum, mon->_mAI.aiParam1, nmInfo);
+				} else if (nmInfo._meRealDist >= 4
+				 && random_(120, 100) < 10 * (mon->_mAI.aiInt + (nmInfo._meRealDist != 4 ? 4 : 0))) {
+					MonDestWalk(mnum, nmInfo);
 				}
 			} else {
 				MonStartDelay(mnum, md + 1);
 			}
 		}
 	} else {
-		MonDestWalk(mnum);
+		MonDestWalk(mnum, nmInfo);
 	}
 }
 
 #ifdef HELLFIRE
 static void MonConsumeCorpse(MonsterStruct* mon)
 {
-	int i, n, mx, my;
+	int i, mx, my;
 
 	mx = mon->_mx;
 	my = mon->_my;
-	i = dDead[mx][my];
-	if (i != DEAD_MULTI) {
-		// single body -> consume it
-		i--;
+	//  1. find the last(top) corpse
+	for (i = MAXMONSTERS - 1; i >= 0; i--) {
 		mon = &monsters[i];
-		assert(mon->_mmode == MM_DEAD);
+		if (mon->_mmode != MM_DEAD || mon->_mx != mx || mon->_my != my)
+			continue;
 		mon->_mmode = MM_UNUSED;
 		static_assert(MAXMONSTERS < UCHAR_MAX, "ConsumeCorpse sends mnum in BYTE.");
 		NetSendCmdBParam2(CMD_MONSTCORPSE, currLvl._dLevelIdx, i);
-		n = 0;
-	} else {
-		// multiple bodies
-		//  1. find the last(top) one
-		for (i = MAXMONSTERS - 1; i >= 0; i--) {
-			mon = &monsters[i];
-			if (mon->_mmode != MM_DEAD || mon->_mx != mx || mon->_my != my)
-				continue;
-			mon->_mmode = MM_UNUSED;
-			static_assert(MAXMONSTERS < UCHAR_MAX, "ConsumeCorpse sends mnum in BYTE.");
-			NetSendCmdBParam2(CMD_MONSTCORPSE, currLvl._dLevelIdx, i);
-			break;
-		}
-		assert(i >= 0);
-		//  2. find out how many left
-		n = DEAD_MULTI;
-		while (--i >= 0) {
-			mon = &monsters[i];
-			if (mon->_mmode != MM_DEAD || mon->_mx != mx || mon->_my != my)
-				continue;
-			if (n == DEAD_MULTI) {
-				n = i;
-				continue;
-			}
-			n = DEAD_MULTI;
-			break;
-		}
-		assert(n == DEAD_MULTI || i < 0);
-		n = n == DEAD_MULTI ? n : n + 1;
+		break;
 	}
-	//  3. update the matrix
-	dDead[mx][my] = n;
 }
 #endif
 
 void MAI_Scav(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
-	int i, j, tx, ty, maxhp, tmp;
-	const int8_t* cr;
+	int i, maxhp, tmp;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
 	if (mon->_mhitpoints < (mon->_mmaxhp >> 1) && mon->_mgoal != MGOAL_HEALING) {
 		MonLeaveLeader(mnum);
 		mon->_mgoal = MGOAL_HEALING;
-		mon->_mgoalvar1 = 0; // HEALING_LOCATION_X
+		mon->_mgoalvar1 = 0; // DEAD_MONSTER
 		//mon->_mgoalvar2 = 0;
 #if DEBUG
 		assert(mon->_mAnims[MA_SPECIAL].maFrames * mon->_mAnims[MA_SPECIAL].maFrameLen * 9 < SQUELCH_MAX - SQUELCH_LOW);
@@ -3642,8 +3722,9 @@ void MAI_Scav(int mnum)
 	if (mon->_mgoal == MGOAL_HEALING) {
 		if (mon->_mgoalvar3 != 0) {
 			mon->_mgoalvar3--; // HEALING_ROUNDS
-			if (dDead[mon->_mx][mon->_my] != 0) {
-				MonStartSpAttack(mnum);
+			if (mon->_mgoalvar1 != 0 // DEAD_MONSTER
+			 && monsters[mon->_mgoalvar1 - 1]._mmode == MM_DEAD && mon->_mx == monsters[mon->_mgoalvar1 - 1]._mx && mon->_my == monsters[mon->_mgoalvar1 - 1]._my) {
+				MonStartSpStand(mnum, mon->_mdir);
 				maxhp = mon->_mmaxhp;
 				//if (!(mon->_mFlags & MFLAG_NOHEAL)) {
 #ifdef HELLFIRE
@@ -3662,40 +3743,48 @@ void MAI_Scav(int mnum)
 #endif
 				//}
 			} else {
-				if (mon->_mgoalvar1 == 0) { // HEALING_LOCATION_X
-					static_assert(DBORDERX >= 4, "MAI_Scav expects a large enough border I.");
-					static_assert(DBORDERY >= 4, "MAI_Scav expects a large enough border II.");
-					static_assert(MAXDUNX < UCHAR_MAX, "MAI_Scav stores dungeon coordinates in BYTE field I.");
-					static_assert(MAXDUNY < UCHAR_MAX, "MAI_Scav stores dungeon coordinates in BYTE field II.");
-					static_assert(lengthof(CrawlNum) > 4, "MAI_Scav uses CrawlTable/CrawlNum up to radius 4.");
-					// assert(CrawlTable[CrawlNum[4]] == 24);
-					BYTE corpseLocs[24 * 2];
+				if (mon->_mgoalvar1 == 0 || monsters[mon->_mgoalvar1 - 1]._mmode != MM_DEAD) {
+					INTPAIR corpses[MAXMONSTERS + 1];
 					tmp = 0;
-					for (i = 1; i <= 4; i++) {
-						cr = &CrawlTable[CrawlNum[i]];
-						for (j = (BYTE)*cr; j > 0; j--) {
-							tx = mon->_mx + *++cr;
-							ty = mon->_my + *++cr;
-							if (dDead[tx][ty] != 0
-							 && LineClear(mon->_mx, mon->_my, tx, ty)) {
-								corpseLocs[tmp] = tx;
-								tmp++;
-								corpseLocs[tmp] = ty;
-								tmp++;
+					int mindist = INT_MAX;
+					for (i = MAXMONSTERS - 1; i >= 0; i--) {
+						MonsterStruct* dmon = &monsters[i];
+						if (dmon->_mmode != MM_DEAD) continue;
+						// check if corpse is too far
+						int dist = GetDunDistance2(mon->_mpos, dmon->_mpos);
+						if (dist > (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 16) continue;
+						// check if corpse is accessible and visible
+						if (!LineClearPos(mon->_mpos, dmon->_mpos)) continue;
+						if (mon->_mAI.aiInt > 2) {
+							if (!PosOkMonst(mnum, dmon->_mx, dmon->_my)) continue;
+							if (mon->_mAI.aiInt > 4) {
+								dist = FindPath(PosOkMonst, mnum, mon->_mx, mon->_my, dmon->_mx, dmon->_my, true).prDist;
+								if (dist < 0)
+									continue;
 							}
 						}
-						if (tmp != 0) {
-							tmp = random_low(0, tmp);
-							tmp &= ~1;
-							mon->_mgoalvar1 = corpseLocs[tmp];     // HEALING_LOCATION_X
-							mon->_mgoalvar2 = corpseLocs[tmp + 1]; // HEALING_LOCATION_Y
-							break;
-						}
+						corpses[tmp] = { i, dist };
+						tmp++;
+						if (mindist > dist)
+							mindist = dist;
 					}
+					if (tmp != 0) {
+						// filter corpses which are relatively too far
+						mindist += (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT);
+						for (i = tmp - 1; i >= 0; i--) {
+							if (corpses[i].v1 > mindist) {
+								tmp--;
+								corpses[i] = corpses[tmp];
+							}
+						}
+						tmp = random_low(0, tmp);
+						tmp = corpses[tmp].v0 + 1;
+					}
+					mon->_mgoalvar1 = tmp; // DEAD_MONSTER
 				}
-				if (mon->_mgoalvar1 != 0) {
-					//                                  HEALING_LOCATION_X, HEALING_LOCATION_Y
-					tmp = GetDirection(mon->_mx, mon->_my, mon->_mgoalvar1, mon->_mgoalvar2);
+				if (mon->_mgoalvar1 != 0) { // DEAD_MONSTER
+					const MonsterStruct* dmon = &monsters[mon->_mgoalvar1 - 1]; // DEAD_MONSTER
+					tmp = GetDirection(mon->_mx, mon->_my, dmon->_mx, dmon->_my);
 					if (!MonCallWalk(mnum, tmp))
 						mon->_mgoalvar3 = 0; // reset HEALING_ROUNDS to prevent back-and-forth with MAI_SkelSd
 				}
@@ -3712,23 +3801,19 @@ void MAI_Scav(int mnum)
 
 void MAI_Garg(int mnum)
 {
-	MonsterStruct* mon;
+	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 
-	mon = &monsters[mnum];
 	if (mon->_mFlags & MFLAG_GARG_STONE) {
-		if (mon->_mmode != MM_SPATTACK) {
+		if (mon->_mmode != MM_SPSTAND) {
 			// assert(mon->_mmode != MM_STONE);
-			if (mon->_mleaderflag == MLEADER_NONE) {
-				MonStartSpAttack(mnum);
-				mon->_mFlags |= MFLAG_LOCK_ANIMATION;
-			} else {
-				mon->_mFlags &= ~MFLAG_GARG_STONE;
-			}
+			MonStartSpStand(mnum, mon->_mdir);
+			mon->_mFlags |= MFLAG_LOCK_ANIMATION;
 		}
 		if (MON_HAS_ENEMY) {
-			MonEnemyInfo(mnum);
+			MonEnemyInfo(mnum, nmInfo);
 			// wake up if the enemy is close
-			if (currEnemyInfo._meRealDist < mon->_mAI.aiInt + 2) {
+			if (nmInfo._meRealDist < mon->_mAI.aiInt + 2) {
 				mon->_mFlags &= ~(MFLAG_LOCK_ANIMATION | MFLAG_GARG_STONE);
 			}
 		}
@@ -3742,19 +3827,19 @@ void MAI_Garg(int mnum)
 #ifndef HELLFIRE
 //		if (!(mon->_mFlags & MFLAG_NOHEAL))
 #endif
-			mon->_mgoal = MGOAL_RETREAT;
-	if (mon->_mgoal == MGOAL_RETREAT) {
+			mon->_mgoal = MGOAL_HEALING;
+	if (mon->_mgoal == MGOAL_HEALING) {
 		mon->_msquelch = SQUELCH_MAX;
-		MonEnemyInfo(mnum);
-		if (currEnemyInfo._meRealDist >= mon->_mAI.aiInt + 2) {
+		MonEnemyInfo(mnum, nmInfo);
+		if (nmInfo._meRealDist >= mon->_mAI.aiInt + 2) {
 			mon->_mgoal = MGOAL_NORMAL;
 			MonStartHeal(mnum);
 		} else if (mon->_mhitpoints == mon->_mmaxhp ||
-		 !MonCallWalk(mnum, OPPOSITE(currEnemyInfo._meLastDir))) {
+		 !MonCallWalk(mnum, OPPOSITE(nmInfo._meLastDir))) {
 			mon->_mgoal = MGOAL_NORMAL;
 		}
 	}
-	MAI_Round(mnum);
+	AiProc[mon->_mAI.aiParam2](mnum);
 }
 
 /*
@@ -3768,14 +3853,15 @@ void MAI_Garg(int mnum)
 void MAI_RoundRanged(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int dist, v;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	if (mon->_msquelch < SQUELCH_MAX && (mon->_mFlags & MFLAG_CAN_OPEN_DOOR))
-		MonstCheckDoors(mon->_mx, mon->_my);
-	dist = currEnemyInfo._meRealDist;
+		MonstCheckDoors(mon->_mpos);
+	dist = nmInfo._meRealDist;
 	//v = random_(121, 10000);
 	if (dist >= 2 && mon->_msquelch == SQUELCH_MAX /*&& dTransVal[mon->_mx][mon->_my] == dTransVal[fx][fy]*/) {
 		if (mon->_mgoal == MGOAL_MOVE || (dist > 2 && random_low(122, 4 << mon->_mAI.aiParam2) == 0)) {
@@ -3784,15 +3870,15 @@ void MAI_RoundRanged(int mnum)
 				mon->_mgoalvar1 = 0;               // MOVE_DISTANCE
 				mon->_mgoalvar2 = random_(123, 2); // MOVE_TURN_DIRECTION
 			}
-			/*if (mon->_mgoalvar1++ >= 2 * dist && MonDirOK(mnum, currEnemyInfo._meLastDir)) {
+			/*if (mon->_mgoalvar1++ >= 2 * dist && MonDirOK(mnum, nmInfo._meLastDir)) {
 				mon->_mgoal = MGOAL_NORMAL;
-			} else if (v < ((6 * (mon->_mAI.aiInt + 1)) >> mon->_mAI.aiParam2) && EnemyInLine(mnum)) {
-				MonStartRSpAttack(mnum, mon->_mAI.aiParam1);
+			} else if (v < ((6 * (mon->_mAI.aiInt + 1)) >> mon->_mAI.aiParam2) && EnemyInLine(mnum, nmInfo)) {
+				MonStartRSpAttack(mnum, mon->_mAI.aiParam1, nmInfo);
 			} else {
-				MonRoundWalk(mnum, currEnemyInfo._meLastDir, &mon->_mgoalvar2); // MOVE_TURN_DIRECTION
+				MonRoundWalk(mnum, nmInfo._meLastDir, &mon->_mgoalvar2); // MOVE_TURN_DIRECTION
 			}*/
-			if (mon->_mgoalvar1++ < 2 * dist || !EnemyInLine(mnum)/*|| !MonDirOK(mnum, currEnemyInfo._meLastDir)*/) { // MOVE_DISTANCE
-				MonRoundWalk(mnum, currEnemyInfo._meLastDir, &mon->_mgoalvar2); // MOVE_TURN_DIRECTION
+			if (mon->_mgoalvar1++ < 2 * dist || !EnemyInLine(mnum, nmInfo)/*|| !MonDirOK(mnum, nmInfo._meLastDir)*/) { // MOVE_DISTANCE
+				MonRoundWalk(mnum, nmInfo._meLastDir, &mon->_mgoalvar2); // MOVE_TURN_DIRECTION
 			} else {
 				mon->_mgoal = MGOAL_NORMAL;
 			}
@@ -3805,17 +3891,17 @@ void MAI_RoundRanged(int mnum)
 		v = random_(124, 100);
 		if (((dist > 2 && v < ((8 * (mon->_mAI.aiInt + 2)) >> mon->_mAI.aiParam2))
 		        || v < ((8 * (mon->_mAI.aiInt + 1)) >> mon->_mAI.aiParam2))
-			&& EnemyInLine(mnum)) {
-			MonStartRSpAttack(mnum, mon->_mAI.aiParam1);
+			&& EnemyInLine(mnum, nmInfo)) {
+			MonStartRSpAttack(mnum, mon->_mAI.aiParam1, nmInfo);
 			return;
 		} else if (dist >= 2) {
 			if (v < 10 * (mon->_mAI.aiInt + 5)
 			 || (MON_JUST_WALKED && v < 10 * (mon->_mAI.aiInt + 8))) {
-				MonDestWalk(mnum);
+				MonDestWalk(mnum, nmInfo);
 				return;
 			}
 		} else if (v < 10 * (mon->_mAI.aiInt + 6)) {
-			MonStartAttack(mnum);
+			MonStartAttack(mnum, nmInfo);
 			return;
 		}
 		MonStartDelay(mnum, RandRange(6, 13) - mon->_mAI.aiInt);
@@ -3832,12 +3918,13 @@ void MAI_RoundRanged(int mnum)
 void MAI_RoundRanged2(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int dist, v;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
-	dist = currEnemyInfo._meRealDist;
+	MonEnemyInfo(mnum, nmInfo);
+	dist = nmInfo._meRealDist;
 	/*if (dist >= 5) {
 		mon->_mgoal = MGOAL_NORMAL;
 		MAI_SkelSd(mnum);
@@ -3845,18 +3932,18 @@ void MAI_RoundRanged2(int mnum)
 	}*/
 
 	if (mon->_msquelch < SQUELCH_MAX && (mon->_mFlags & MFLAG_CAN_OPEN_DOOR))
-		MonstCheckDoors(mon->_mx, mon->_my);
+		MonstCheckDoors(mon->_mpos);
 	v = random_(121, 100);
-	if (dist >= 2 && mon->_msquelch == SQUELCH_MAX /*&& dTransVal[mon->_mx][mon->_my] == dTransVal[mon->_menemyx][mon->_menemyy]*/) {
+	if (dist >= 2 && mon->_msquelch == SQUELCH_MAX /*&& dTransVal[mon->_mx][mon->_my] == dTransVal[(unsigned)nmInfo._mePos.x / DUN_WIDTH][(unsigned)nmInfo._mePos.y / DUN_WIDTH]*/) {
 		if (mon->_mgoal == MGOAL_MOVE || (dist > 2 && dist < 5)) {
 			if (mon->_mgoal != MGOAL_MOVE) {
 				mon->_mgoal = MGOAL_MOVE;
 				mon->_mgoalvar1 = 0;               // MOVE_DISTANCE
 				mon->_mgoalvar2 = random_(123, 2); // MOVE_TURN_DIRECTION
 			}
-			if (mon->_mgoalvar1++ < 2 * dist || !EnemyInLine(mnum)/* || !MonDirOK(mnum, currEnemyInfo._meLastDir)*/) {
+			if (mon->_mgoalvar1++ < 2 * dist || !EnemyInLine(mnum, nmInfo)/* || !MonDirOK(mnum, nmInfo._meLastDir)*/) {
 				if (v < 5 * (mon->_mAI.aiInt + 16))
-					MonRoundWalk(mnum, currEnemyInfo._meLastDir, &mon->_mgoalvar2); // MOVE_TURN_DIRECTION
+					MonRoundWalk(mnum, nmInfo._meLastDir, &mon->_mgoalvar2); // MOVE_TURN_DIRECTION
 			} else {
 				mon->_mgoal = MGOAL_NORMAL;
 			}
@@ -3866,23 +3953,23 @@ void MAI_RoundRanged2(int mnum)
 	}
 
 	if (mon->_mgoal == MGOAL_NORMAL) {
-		if (dist < 5 && (dist > 2 || v < 5 * (mon->_mAI.aiInt + 1)) && EnemyInLine(mnum)) {
-			MonStartRSpAttack(mnum, mon->_mAI.aiParam1);
+		if (dist < 5 && (dist > 2 || v < 5 * (mon->_mAI.aiInt + 1)) && EnemyInLine(mnum, nmInfo)) {
+			MonStartRSpAttack(mnum, mon->_mAI.aiParam1, nmInfo);
 			return;
 		}
 		v = random_(124, 100);
 		if (dist >= 2) {
 			if (v < 10 * (mon->_mAI.aiInt + 5)
 			 || (MON_JUST_WALKED && v < 10 * (mon->_mAI.aiInt + 8))) {
-				MonDestWalk(mnum);
+				MonDestWalk(mnum, nmInfo);
 				return;
 			}
 		} else {
 			if (v < 10 * (mon->_mAI.aiInt + 4)) {
 				if (random_(124, 2) != 0)
-					MonStartAttack(mnum);
+					MonStartAttack(mnum, nmInfo);
 				else
-					MonStartRSpAttack(mnum, mon->_mAI.aiParam1);
+					MonStartRSpAttack(mnum, mon->_mAI.aiParam1, nmInfo);
 				return;
 			}
 		}
@@ -3900,13 +3987,13 @@ void MAI_Follow(int mnum)
 		return;
 	Check = (mon->_mFlags & MFLAG_CAN_OPEN_DOOR) != 0 ? PosOkMonst3 : PosOkMonst;
 	if (mon->_mFlags & MFLAG_CAN_OPEN_DOOR)
-		MonstCheckDoors(mon->_mx, mon->_my);
+		MonstCheckDoors(mon->_mpos);
 	static_assert(MAX_MINIONS == MAX_PLRS, "MAI_Follow requires that owner of a monster has the same id as the monster itself.");
 	if (mon->_mgoal == MGOAL_NORMAL) {
 		// go to the player
-		int8_t walkdir;
-		if (FindPath(Check, mnum, mon->_mx, mon->_my, plx(mnum)._px, plx(mnum)._py, &walkdir) > 1) {
-			md = walkdir;
+		PathResult pr = FindPath(Check, mnum, mon->_mx, mon->_my, plx(mnum)._px, plx(mnum)._py, false);
+		if (pr.prDist > 3) {
+			md = pr.prDir;
 			MonCallWalk(mnum, md);
 			return;
 		}
@@ -3960,6 +4047,10 @@ void MAI_BldGolem(int mnum)
 	MAI_Golem(mnum);
 
 	mon = &monsters[mnum];
+	const unsigned DUN_DIST2 = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT);
+	const unsigned MAX_HEAL_DIST2 = 8 * 8 * DUN_DIST2;
+	if ((gdwGameLogicTurn % (MAX_HEAL_DIST2 / DUN_DIST2)) < GetDunDistance2(mon->_mpos, plx(mnum)._ppos) / DUN_DIST2)
+		return; // player is too far away -> skip
 	for (int i = (mon->_mLevel - monsterdata[MT_BLDGOLEM].mLevel) >> 4; i >= 0; i--) {
 		mhp = mon->_mhitpoints * plx(mnum)._pMaxHP;
 		php = mon->_mmaxhp * plx(mnum)._pHitPoints;
@@ -4011,19 +4102,19 @@ void MAI_MinionBw(int mnum)
 void MAI_SkelKing(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int nx, ny, md, v, dist;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	if (mon->_msquelch < SQUELCH_MAX) {
-		assert(monsterdata[MT_SKING].mFlags & MFLAG_CAN_OPEN_DOOR);
 		// assert(mon->_mFlags & MFLAG_CAN_OPEN_DOOR);
-		MonstCheckDoors(mon->_mx, mon->_my);
+		MonstCheckDoors(mon->_mpos);
 	}
-	md = currEnemyInfo._meLastDir;
+	md = nmInfo._meLastDir;
 	v = random_(126, 100);
-	dist = currEnemyInfo._meRealDist;
+	dist = nmInfo._meRealDist;
 	if (dist >= 2 && mon->_msquelch == SQUELCH_MAX) {
 		if (mon->_mgoal == MGOAL_MOVE || (dist > 2 && random_(127, 4) == 0)) {
 			if (mon->_mgoal != MGOAL_MOVE) {
@@ -4031,7 +4122,7 @@ void MAI_SkelKing(int mnum)
 				mon->_mgoalvar1 = 0;               // MOVE_DISTANCE
 				mon->_mgoalvar2 = random_(128, 2); // MOVE_TURN_DIRECTION
 			}
-			if ((mon->_mgoalvar1++ < 2 * dist && MonDirOK(mnum, md)) /*&& dTransVal[mon->_mx][mon->_my] == dTransVal[mon->_menemyx][mon->_menemyy]*/) {
+			if ((mon->_mgoalvar1++ < 2 * dist && MonDirOK(mnum, md)) /*&& dTransVal[mon->_mx][mon->_my] == dTransVal[(unsigned)nmInfo._mePos.x / DUN_WIDTH][(unsigned)nmInfo._mePos.y / DUN_WIDTH]*/) {
 				MonRoundWalk(mnum, md, &mon->_mgoalvar2); // MOVE_TURN_DIRECTION
 			} else {
 				mon->_mgoal = MGOAL_NORMAL;
@@ -4043,8 +4134,8 @@ void MAI_SkelKing(int mnum)
 
 	if (mon->_mgoal == MGOAL_NORMAL) {
 		if (((dist > 2 && v < 4 * mon->_mAI.aiInt + 35) || v < 6)
-			&& MON_HAS_ENEMY /*&& EnemyInLine(mnum)*/) {
-			// assert(LineClear(mon->_mx, mon->_my, mon->_menemyx, mon->_menemyy)); -- or just left the view, but who cares...
+			&& MON_HAS_ENEMY /*&& EnemyInLine(mnum, nmInfo)*/) {
+			// assert(LineClearPos(mon->_mpos, nmInfo._mePos)); -- or just left the view, but who cares...
 			nx = mon->_mx + offset_x[md];
 			ny = mon->_my + offset_y[md];
 			if (PosOkMonst(mnum, nx, ny)) {
@@ -4057,13 +4148,13 @@ void MAI_SkelKing(int mnum)
 			}
 		} else if (dist < 2) {
 			if (v < mon->_mAI.aiInt + 20) {
-				MonStartAttack(mnum);
+				MonStartAttack(mnum, nmInfo);
 			}
 		} else {
 			v = random_(129, 100);
 			if (v < mon->_mAI.aiInt + 25
 			 || (MON_JUST_WALKED && v < mon->_mAI.aiInt + 75)) {
-				MonDestWalk(mnum);
+				MonDestWalk(mnum, nmInfo);
 			} else {
 				MonStartDelay(mnum, RandRange(11, 18) - mon->_mAI.aiInt);
 			}
@@ -4074,15 +4165,16 @@ void MAI_SkelKing(int mnum)
 void MAI_Rhino(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int v, dist;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	if (mon->_msquelch < SQUELCH_MAX && (mon->_mFlags & MFLAG_CAN_OPEN_DOOR))
-		MonstCheckDoors(mon->_mx, mon->_my);
+		MonstCheckDoors(mon->_mpos);
 	v = random_(131, 100);
-	dist = currEnemyInfo._meRealDist;
+	dist = nmInfo._meRealDist;
 	if (dist >= 2 && mon->_msquelch == SQUELCH_MAX) {
 		if (mon->_mgoal == MGOAL_MOVE || (dist >= 5 && random_(132, 4) != 0)) {
 			if (mon->_mgoal != MGOAL_MOVE) {
@@ -4090,8 +4182,8 @@ void MAI_Rhino(int mnum)
 				mon->_mgoalvar1 = 0;               // MOVE_DISTANCE
 				mon->_mgoalvar2 = random_(133, 2); // MOVE_TURN_DIRECTION
 			}
-			if (mon->_mgoalvar1++ < 2 * dist /*&& dTransVal[mon->_mx][mon->_my] == dTransVal[mon->_menemyx][mon->_menemyy]*/) {
-				MonRoundWalk(mnum, currEnemyInfo._meLastDir, &mon->_mgoalvar2); // MOVE_TURN_DIRECTION
+			if (mon->_mgoalvar1++ < 2 * dist /*&& dTransVal[mon->_mx][mon->_my] == dTransVal[(unsigned)nmInfo._mePos.x / DUN_WIDTH][(unsigned)nmInfo._mePos.y / DUN_WIDTH]*/) {
+				MonRoundWalk(mnum, nmInfo._meLastDir, &mon->_mgoalvar2); // MOVE_TURN_DIRECTION
 			} else {
 				mon->_mgoal = MGOAL_NORMAL;
 			}
@@ -4102,21 +4194,18 @@ void MAI_Rhino(int mnum)
 
 	if (mon->_mgoal == MGOAL_NORMAL) {
 		if (dist >= 5 && v < 2 * mon->_mAI.aiInt + 43
-		 && LineClearMon(mnum, mon->_mx, mon->_my, mon->_menemyx, mon->_menemyy)) {
-			mon->_mdir = currEnemyInfo._meLastDir;
-			if (AddMissile(mon->_mx, mon->_my, mon->_menemyx, mon->_menemyy, mon->_mdir, MIS_RHINO, MST_MONSTER, mnum, 0) != -1) {
-				PlayMonSfx(mnum, MS_SPECIAL);
-				MonLeaveLeader(mnum);
-			}
+		 && EnemyInLineMon(mnum, nmInfo)) {
+			PlayMonSfx(mnum, MS_SPECIAL);
+			MonStartCharge(mnum, nmInfo);
 		} else if (dist < 2) {
 			if (v < 2 * mon->_mAI.aiInt + 28) {
-				MonStartAttack(mnum);
+				MonStartAttack(mnum, nmInfo);
 			}
 		} else {
 			v = random_(134, 100);
 			if (v < 2 * mon->_mAI.aiInt + 33
 			 || (MON_JUST_WALKED && v < 2 * mon->_mAI.aiInt + 83)) {
-				MonDestWalk(mnum);
+				MonDestWalk(mnum, nmInfo);
 			} else {
 				MonStartDelay(mnum, RandRange(11, 18) - mon->_mAI.aiInt);
 			}
@@ -4128,14 +4217,15 @@ void MAI_Rhino(int mnum)
 void MAI_Horkdemon(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int v, dist;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	// assert(!(mon->_mFlags & MFLAG_CAN_OPEN_DOOR));
 	v = random_(131, 100);
-	dist = currEnemyInfo._meRealDist;
+	dist = nmInfo._meRealDist;
 	if (dist >= 2 && mon->_msquelch == SQUELCH_MAX) {
 		if (mon->_mgoal == MGOAL_MOVE || (dist >= 5 && random_(132, 4) != 0)) {
 			if (mon->_mgoal != MGOAL_MOVE) {
@@ -4143,8 +4233,8 @@ void MAI_Horkdemon(int mnum)
 				mon->_mgoalvar1 = 0;               // MOVE_DISTANCE
 				mon->_mgoalvar2 = random_(133, 2); // MOVE_TURN_DIRECTION
 			}
-			if (mon->_mgoalvar1++ < 2 * dist /*&& dTransVal[mon->_mx][mon->_my] == dTransVal[mon->_menemyx][mon->_menemyy]*/) {
-				MonRoundWalk(mnum, currEnemyInfo._meLastDir, &mon->_mgoalvar2); // MOVE_TURN_DIRECTION
+			if (mon->_mgoalvar1++ < 2 * dist /*&& dTransVal[mon->_mx][mon->_my] == dTransVal[(unsigned)nmInfo._mePos.x / DUN_WIDTH][(unsigned)nmInfo._mePos.y / DUN_WIDTH]*/) {
+				MonRoundWalk(mnum, nmInfo._meLastDir, &mon->_mgoalvar2); // MOVE_TURN_DIRECTION
 			} else {
 				mon->_mgoal = MGOAL_NORMAL;
 			}
@@ -4156,17 +4246,17 @@ void MAI_Horkdemon(int mnum)
 	if (mon->_mgoal == MGOAL_NORMAL) {
 		if (dist > 2 && v < 2 * mon->_mAI.aiInt + 43) {
 			if (PosOkMonst(mnum, mon->_mx + offset_x[mon->_mdir], mon->_my + offset_y[mon->_mdir]) && nummonsters < MAXMONSTERS) {
-				MonStartRSpAttack(mnum, MIS_HORKDMN);
+				MonStartRSpAttack(mnum, MIS_HORKDMN, nmInfo);
 			}
 		} else if (dist < 2) {
 			if (v < 2 * mon->_mAI.aiInt + 28) {
-				MonStartAttack(mnum);
+				MonStartAttack(mnum, nmInfo);
 			}
 		} else {
 			v = random_(134, 100);
 			if (v < 2 * mon->_mAI.aiInt + 33
 			 || (MON_JUST_WALKED && v < 2 * mon->_mAI.aiInt + 83)) {
-				MonDestWalk(mnum);
+				MonDestWalk(mnum, nmInfo);
 			} else {
 				MonStartDelay(mnum, RandRange(11, 18) - mon->_mAI.aiInt);
 			}
@@ -4186,21 +4276,22 @@ void MAI_Horkdemon(int mnum)
 void MAI_Counselor(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int md, v, dist;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	if (mon->_msquelch < SQUELCH_MAX && (mon->_mFlags & MFLAG_CAN_OPEN_DOOR))
-		MonstCheckDoors(mon->_mx, mon->_my);
-	md = currEnemyInfo._meLastDir;
-	dist = currEnemyInfo._meRealDist;
+		MonstCheckDoors(mon->_mpos);
+	md = nmInfo._meLastDir;
+	dist = nmInfo._meRealDist;
 	mon->_mdir = md;
 	if (mon->_mgoal == MGOAL_NORMAL) {
 		v = random_(121, 100);
 		if (dist >= 2) {
-			if (v < 5 * (mon->_mAI.aiInt + 10) && EnemyInLine(mnum)) {
-				MonStartRAttack(mnum, mon->_mAI.aiParam1);
+			if (v < 5 * (mon->_mAI.aiInt + 10) && EnemyInLine(mnum, nmInfo)) {
+				MonStartRAttack(mnum, mon->_mAI.aiParam1, nmInfo);
 			} else if (random_(124, 128) < 39 && mon->_msquelch == SQUELCH_MAX) {
 #if DEBUG
 				assert((mon->_mAnims[MA_SPECIAL].maFrames - 1) * mon->_mAnims[MA_SPECIAL].maFrameLen * 2 +
@@ -4225,7 +4316,7 @@ void MAI_Counselor(int mnum)
 				mon->_mgoalvar1 = 5; // RETREAT_DISTANCE
 				MonStartFadeout(mnum, false);
 			} else if (mon->_mVar1 == MM_DELAY || v < 2 * mon->_mAI.aiInt + 20) {
-				MonStartRAttack(mnum, MIS_FLASH);
+				MonStartRAttack(mnum, MIS_FLASH, nmInfo);
 			}
 		}
 		if (mon->_mmode == MM_STAND && mon->_mAI.aiType != AI_LAZARUS) {
@@ -4240,7 +4331,7 @@ void MAI_Counselor(int mnum)
 		}
 	} else {
 		assert(mon->_mgoal == MGOAL_MOVE);
-		if (dist >= 2 /*&& mon->_msquelch == SQUELCH_MAX && dTransVal[mon->_mx][mon->_my] == dTransVal[mon->_menemyx][mon->_menemyy]*/
+		if (dist >= 2 /*&& mon->_msquelch == SQUELCH_MAX && dTransVal[mon->_mx][mon->_my] == dTransVal[(unsigned)nmInfo._mePos.x / DUN_WIDTH][(unsigned)nmInfo._mePos.y / DUN_WIDTH]*/
 		 && (--mon->_mgoalvar1 > 4 || (mon->_mgoalvar1 > 0 && !MonDirOK(mnum, md))) // MOVE_DISTANCE
 		 && MonRoundWalk(mnum, md, &mon->_mgoalvar2)) { // MOVE_TURN_DIRECTION
 			;
@@ -4263,21 +4354,22 @@ void MAI_Counselor(int mnum)
 void MAI_Mage(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
 	int md, v, dist;
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	MonEnemyInfo(mnum);
+	MonEnemyInfo(mnum, nmInfo);
 	// if (mon->_msquelch < SQUELCH_MAX && (mon->_mFlags & MFLAG_CAN_OPEN_DOOR))
-	//	MonstCheckDoors(mon->_mx, mon->_my);
-	md = currEnemyInfo._meLastDir;
-	dist = currEnemyInfo._meRealDist;
+	//	MonstCheckDoors(mon->_mpos);
+	md = nmInfo._meLastDir;
+	dist = nmInfo._meRealDist;
 	mon->_mdir = md;
 	if (mon->_mgoal == MGOAL_NORMAL) {
 		v = random_(121, 100);
 		if (dist >= 2) {
-			if (v < 5 * (mon->_mAI.aiInt + 10) && EnemyInLine(mnum)) {
-				MonStartRAttack(mnum, v == (5 * (4 + 10) - 1) ? mon->_mAI.aiParam1 : MIS_MAGE /*mon->_mAI.aiParam2*/);
+			if (v < 5 * (mon->_mAI.aiInt + 10) && EnemyInLine(mnum, nmInfo)) {
+				MonStartRAttack(mnum, v == (5 * (4 + 10) - 1) ? mon->_mAI.aiParam1 : MIS_MAGE /*mon->_mAI.aiParam2*/, nmInfo);
 			} else if (mon->_msquelch >= SQUELCH_MAX && random_(124, 128) < 39) {
 #if DEBUG
 				assert((mon->_mAnims[MA_SPECIAL].maFrames - 1) * mon->_mAnims[MA_SPECIAL].maFrameLen * 2 +
@@ -4298,7 +4390,7 @@ void MAI_Mage(int mnum)
 			if (mon->_mVar1 == MM_FADEIN) // STAND_PREV_MODE
 				v >>= 1;
 			if (mon->_mVar1 == MM_DELAY || v < 2 * mon->_mAI.aiInt + 20) {
-				MonStartRAttack(mnum, v < 10 ? MIS_FLASH : MIS_MAGE /*mon->_mAI.aiParam2*/);
+				MonStartRAttack(mnum, v < 10 ? MIS_FLASH : MIS_MAGE /*mon->_mAI.aiParam2*/, nmInfo);
 			}
 		}
 		if (mon->_mmode == MM_STAND) {
@@ -4313,7 +4405,7 @@ void MAI_Mage(int mnum)
 		}
 	} else {
 		assert(mon->_mgoal == MGOAL_MOVE);
-		if (dist >= 2 /*&& mon->_msquelch == SQUELCH_MAX && dTransVal[mon->_mx][mon->_my] == dTransVal[mon->_menemyx][mon->_menemyy]*/
+		if (dist >= 2 /*&& mon->_msquelch == SQUELCH_MAX && dTransVal[mon->_mx][mon->_my] == dTransVal[(unsigned)nmInfo._mePos.x / DUN_WIDTH][(unsigned)nmInfo._mePos.y / DUN_WIDTH]*/
 		 && (--mon->_mgoalvar1 > 4 || (mon->_mgoalvar1 > 0 && !MonDirOK(mnum, md))) // MOVE_DISTANCE
 		 && MonRoundWalk(mnum, md, &mon->_mgoalvar2)) { // MOVE_TURN_DIRECTION
 			;
@@ -4326,13 +4418,12 @@ void MAI_Mage(int mnum)
 
 void MAI_Garbud(int mnum)
 {
-	MonsterStruct* mon;
+	MonsterStruct* mon = &monsters[mnum];
 
-	mon = &monsters[mnum];
 	if (MON_ACTIVE)
 		return;
 
-	mon->_mdir = MonEnemyLastDir(mnum);
+	mon->_mdir = MonEnemyLastDir(mon);
 	if (mon->_mgoal == MGOAL_TALKING) {
 		if (mon->_mgoalvar1) { // TALK_SPEAKING
 			if (dFlags[mon->_mx][mon->_my] & BFLAG_ALERT) { // MON_TIMER
@@ -4357,13 +4448,12 @@ void MAI_Garbud(int mnum)
 
 void MAI_Zhar(int mnum)
 {
-	MonsterStruct* mon;
+	MonsterStruct* mon = &monsters[mnum];
 
-	mon = &monsters[mnum];
 	if (MON_ACTIVE)
 		return;
 
-	mon->_mdir = MonEnemyLastDir(mnum);
+	mon->_mdir = MonEnemyLastDir(mon);
 	if (mon->_mgoal == MGOAL_TALKING) {
 		if (quests[Q_ZHAR]._qvar1 < QV_ZHAR_ATTACK) {
 			// assert(zharlib != -1);
@@ -4396,13 +4486,12 @@ void MAI_Zhar(int mnum)
 
 void MAI_SnotSpil(int mnum)
 {
-	MonsterStruct* mon;
+	MonsterStruct* mon = &monsters[mnum];
 
-	mon = &monsters[mnum];
 	if (MON_ACTIVE)
 		return;
 
-	mon->_mdir = MonEnemyLastDir(mnum);
+	mon->_mdir = MonEnemyLastDir(mon);
 
 	switch (quests[Q_BANNER]._qvar1) {
 	case QV_INIT: // quest not started -> skip
@@ -4445,13 +4534,12 @@ void MAI_SnotSpil(int mnum)
 
 void MAI_Lazarus(int mnum)
 {
-	MonsterStruct* mon;
+	MonsterStruct* mon = &monsters[mnum];
 
-	mon = &monsters[mnum];
 	if (MON_ACTIVE)
 		return;
 
-	mon->_mdir = MonEnemyLastDir(mnum);
+	mon->_mdir = MonEnemyLastDir(mon);
 
 	if (IsMultiGame) {
 		if (mon->_mgoal == MGOAL_TALKING) {
@@ -4498,13 +4586,12 @@ void MAI_Lazarus(int mnum)
 
 void MAI_Lazhelp(int mnum)
 {
-	MonsterStruct* mon;
+	MonsterStruct* mon = &monsters[mnum];
 
-	mon = &monsters[mnum];
 	if (MON_ACTIVE)
 		return;
 
-	mon->_mdir = MonEnemyLastDir(mnum);
+	mon->_mdir = MonEnemyLastDir(mon);
 
 	if (mon->_mgoal == MGOAL_TALKING) {
 		if (!IsMultiGame && quests[Q_BETRAYER]._qvar1 < QV_BETRAYER_TALK1)
@@ -4521,7 +4608,7 @@ void MAI_Lachdanan(int mnum)
 	if (MON_RELAXED || MON_ACTIVE)
 		return;
 
-	mon->_mdir = MonEnemyLastDir(mnum);
+	mon->_mdir = MonEnemyLastDir(mon);
 
 	if (quests[Q_VEIL]._qactive == QUEST_DONE) { // MON_TIMER
 		//if (mon->_mVar8++ >= gnTicksRate * 32) {
@@ -4542,14 +4629,13 @@ void MAI_Lachdanan(int mnum)
 
 void MAI_Warlord(int mnum)
 {
-	MonsterStruct* mon;
+	MonsterStruct* mon = &monsters[mnum];
 	int pnum;
 
-	mon = &monsters[mnum];
 	if (MON_ACTIVE)
 		return;
 
-	mon->_mdir = MonEnemyLastDir(mnum);
+	mon->_mdir = MonEnemyLastDir(mon);
 
 	switch (quests[Q_WARLORD]._qvar1) {
 	case QV_INIT: // quest not started
@@ -4557,7 +4643,7 @@ void MAI_Warlord(int mnum)
 		if (!MON_HAS_ENEMY)
 			return;
 		quests[Q_WARLORD]._qvar1 = IsMultiGame ? QV_WARLORD_ATTACK : QV_WARLORD_TALK;
-		pnum = mon->_menemy >= 0 ? mon->_menemy : -(mon->_menemy + 1);
+		pnum = mon->_menemy >= 0 ? mon->_menemy - 1 : -(mon->_menemy + 1);
 		// assert(plr._pActive && plr._pDunLevel == currLvl._dLevelIdx && !plr._pLvlChanging);
 		if (pnum == mypnum) {
 			NetSendCmdQuest(Q_WARLORD, true);
@@ -4592,6 +4678,74 @@ void MAI_Warlord(int mnum)
 		MAI_SkelSd(mnum);
 }
 
+static bool MonCloserWalk(int mnum, int md, int* dir)
+{
+	int mdtemp;
+	bool ok;
+
+	if (*dir)
+		md = (md - 1) & 7;
+	else
+		md = (md + 1) & 7;
+
+	ok = MonDirOK(mnum, md);
+	mdtemp = md;
+	if (!ok) {
+		ok = (md = (mdtemp + 1) & 7, MonDirOK(mnum, md))
+		  || (md = (mdtemp - 1) & 7, MonDirOK(mnum, md));
+	}
+	if (ok) {
+		MonWalkDir(mnum, md);
+	} else {
+		*dir = !*dir;
+		ok = MonCallWalk(mnum, OPPOSITE(mdtemp));
+	}
+	return ok;
+}
+
+void MAI_Closer(int mnum)
+{
+	MonsterStruct* mon = &monsters[mnum];
+	MonEnemyStruct nmInfo;
+	int md, dist, v;
+	if (MON_RELAXED || MON_ACTIVE)
+		return;
+
+	MonEnemyInfo(mnum, nmInfo);
+	if (mon->_msquelch < SQUELCH_MAX && (mon->_mFlags & MFLAG_CAN_OPEN_DOOR))
+		MonstCheckDoors(mon->_mpos);
+	md = nmInfo._meLastDir;
+	dist = nmInfo._meRealDist;
+	v = random_(114, 100);
+	if (dist >= 2 && mon->_msquelch == SQUELCH_MAX /*&& dTransVal[mon->_mx][mon->_my] == dTransVal[(unsigned)nmInfo._mePos.x / DUN_WIDTH][(unsigned)nmInfo._mePos.y / DUN_WIDTH]*/) {
+		if (mon->_mgoal == MGOAL_MOVE || (dist >= 2 && random_(115, 4) == 0)) {
+			if (mon->_mgoal != MGOAL_MOVE) {
+				mon->_mgoal = MGOAL_MOVE;
+				mon->_mgoalvar1 = 0;               // MOVE_DISTANCE
+				mon->_mgoalvar2 = random_(116, 2); // MOVE_TURN_DIRECTION
+			}
+			if (mon->_mgoalvar1++ < 2 * dist/* || !MonDirOK(mnum, md)*/) {
+				MonCloserWalk(mnum, md, &mon->_mgoalvar2); // MOVE_TURN_DIRECTION
+			} else {
+				mon->_mgoal = MGOAL_NORMAL;
+			}
+		}
+	} else {
+		mon->_mgoal = MGOAL_NORMAL;
+	}
+
+	if (mon->_mgoal == MGOAL_NORMAL) {
+		if (dist >= 2) {
+			if (((unsigned)mon->_mVar2 > MON_WALK_DELAY && v < 2 * mon->_mAI.aiInt + 28) // STAND_TICK
+			 || (MON_JUST_WALKED && v < 2 * mon->_mAI.aiInt + 78)) {
+				MonDestWalk(mnum, nmInfo);
+			}
+		} else if (v < 2 * mon->_mAI.aiInt + 23) {
+			MonStartAttack(mnum, nmInfo);
+		}
+	}
+}
+
 void ProcessMonsters()
 {
 	int mnum;
@@ -4613,7 +4767,7 @@ void ProcessMonsters()
 				mon->_mhitpoints = mon->_mmaxhp;
 		}
 
-		alert = (dFlags[mon->_mfutx][mon->_mfuty] & BFLAG_ALERT) != 0;
+		alert = (dFlags[mon->_mx][mon->_my] & BFLAG_ALERT) != 0;
 		if ((alert || MON_HAS_ENEMY) && (!MON_ACTIVE || (mon->_mFlags & MFLAG_GARG_STONE))) {
 			MonFindEnemy(mnum);
 			// commented out, because the player might went out of sight in the meantime
@@ -4622,13 +4776,13 @@ void ProcessMonsters()
 		if (alert) {
 			if (MON_HAS_ENEMY) {
 				if (mon->_msquelch == 0) {
-					if (mon->_mType == MT_CLEAVER)
-						PlaySfxLoc(USFX_CLEAVER, mon->_mfutx, mon->_mfuty);
+					if (mon->_mType == MT_BUTCHER)
+						PlaySfxLoc(USFX_CLEAVER, mon->_mpos);
 #ifdef HELLFIRE
 					else if (mon->_mType == MT_NAKRUL)
-						PlaySfxLoc(quests[Q_JERSEY]._qactive != QUEST_NOTAVAIL ? USFX_NAKRUL6 : (quests[Q_NAKRUL]._qvar1 == QV_NAKRUL_BOOKOPEN ? USFX_NAKRUL4 : USFX_NAKRUL5), mon->_mfutx, mon->_mfuty);
+						PlaySfxLoc(quests[Q_NAKRUL]._qvar1 == QV_NAKRUL_BOOKOPEN ? USFX_NAKRUL4 : USFX_NAKRUL5, mon->_mpos);
 					else if (mon->_mType == MT_DEFILER)
-						PlaySfxLoc(USFX_DEFILER8, mon->_mfutx, mon->_mfuty);
+						PlaySfxLoc(USFX_DEFILER8, mon->_mpos);
 #endif
 				}
 				mon->_msquelch = SQUELCH_MAX;
@@ -4639,10 +4793,10 @@ void ProcessMonsters()
 				// reset monster state to ensure sync in multiplayer games
 				if (mon->_mmode == MM_DELAY)
 					mon->_mmode = MM_STAND;
-				if (mapMonTypes[mon->_mMTidx].cmFlags & MFLAG_GARG_STONE) {
+				if (mon->_mBaseFlags & MFLAG_GARG_STONE) {
 					mon->_mFlags |= MFLAG_GARG_STONE;
-					assert(mon->_mmode == MM_STAND || mon->_mmode == MM_SPATTACK);
-				} else if (mapMonTypes[mon->_mMTidx].cmFlags & MFLAG_HIDDEN) {
+					assert(mon->_mmode == MM_STAND || mon->_mmode == MM_SPSTAND);
+				} else if (mon->_mBaseFlags & MFLAG_HIDDEN) {
 					mon->_mFlags |= MFLAG_HIDDEN;
 					assert(mon->_mmode == MM_STAND);
 				} else {
@@ -4650,8 +4804,8 @@ void ProcessMonsters()
 					assert(mon->_mmode == MM_STAND);
 				}
 				mon->_menemy = 0;
-				mon->_menemyx = 0;
-				mon->_menemyy = 0;
+				// mon->_menemyx = 0;
+				// mon->_menemyy = 0;
 				mon->_mlastx = 0;
 				mon->_mlasty = 0;
 				mon->_mVar1 = MM_STAND;           // STAND_PREV_MODE
@@ -4668,7 +4822,6 @@ void ProcessMonsters()
 				raflag = MonDoStand(mnum);
 				break;
 			case MM_WALK:
-			case MM_WALK2:
 				raflag = MonDoWalk(mnum);
 				break;
 			case MM_ATTACK:
@@ -4745,22 +4898,12 @@ void ProcessMonsters()
 	// gbGameLogicMnum = 0;
 }
 
-void FreeMonsters()
+static void FreeMonsterGFX()
 {
-	int i, anim, j;
+	int i, anim;
 	for (i = 0; i < nummtypes; i++) {
 		for (anim = 0; anim < NUM_MON_ANIM; anim++) {
-			for (j = 0; j < numUniqAnims; j++) {
-				if (uniqAnimData[j][anim] == mapMonTypes[i].cmAnimData[anim]) {
-					uniqAnimData[j][anim] = NULL;
-				}
-			}
 			MemFreeDbg(mapMonTypes[i].cmAnimData[anim]);
-		}
-	}
-	for (i = 0; i < numUniqAnims; i++) {
-		for (anim = 0; anim < NUM_MON_ANIM; anim++) {
-			MemFreeDbg(uniqAnimData[i][anim]);
 		}
 	}
 
@@ -4768,8 +4911,11 @@ void FreeMonsters()
 	// numScaTypes = 0;
 	// numSkelTypes = 0;
 	// numGoatTypes = 0;
-	// numUniqAnims = 0;
+}
 
+void FreeMonsters()
+{
+	FreeMonsterGFX();
 	FreeMonMissileGFX();
 	FreeMonsterSFX();
 }
@@ -4778,8 +4924,6 @@ void SyncMonsterAnim(int mnum)
 {
 	MonsterStruct* mon;
 	MapMonData* mmdata;
-	int mode;
-	MON_ANIM anim;
 
 	if ((unsigned)mnum >= MAXMONSTERS) {
 		dev_fatal("SyncMonsterAnim: Invalid monster %d", mnum);
@@ -4792,61 +4936,11 @@ void SyncMonsterAnim(int mnum)
 		dev_fatal("SyncMonsterAnim: Invalid monster type %d for %d", mon->_mMTidx, mnum);
 	}
 	mmdata = &mapMonTypes[mon->_mMTidx];
-	mon->_mType = mmdata->cmType;
-	mon->_mAnimWidth = mmdata->cmWidth;
-	mon->_mAnimXOffset = mmdata->cmXOffset;
-	mon->_mAFNum = mmdata->cmAFNum;
-	mon->_mAFNum2 = mmdata->cmAFNum2;
-	if (mon->_muniqtype != 0) {
-		mon->_mName = uniqMonData[mon->_muniqtype - 1].mName;
-		mon->_mAnims = uniqAnims[mon->_muniqanim];
-	} else {
-		mon->_mName = monsterdata[mon->_mType].mName;
-		mon->_mAnims = mmdata->cmAnims;
-	}
-
-	mode = mon->_mmode;
-	if (mode == MM_STONE)
-		mode = mon->_mVar3;
-	switch (mode) {
-	case MM_WALK:
-	case MM_WALK2:
-		anim = MA_WALK;
-		break;
-	case MM_ATTACK:
-	case MM_RATTACK:
-		anim = MA_ATTACK;
-		break;
-	case MM_GOTHIT:
-		anim = MA_GOTHIT;
-		break;
-	case MM_DEAD:
-	case MM_DEATH:
-		anim = MA_DEATH;
-		break;
-	case MM_SPATTACK:
-	case MM_FADEIN:
-	case MM_FADEOUT:
-	case MM_SPSTAND:
-	case MM_RSPATTACK:
-	case MM_HEAL:
-		anim = MA_SPECIAL;
-		break;
-	case MM_STAND:
-	case MM_DELAY:
-	case MM_CHARGE:
-	case MM_TALK:
-	case MM_UNUSED:
-	case MM_RESERVED:
-		anim = MA_STAND;
-		break;
-	default:
-		ASSUME_UNREACHABLE
-		break;
-	}
-	mon->_mAnimData = mon->_mAnims[anim].maAnimData[mon->_mdir];
-	mon->_mAnimFrameLen = mon->_mAnims[anim].maFrameLen;
-	mon->_mAnimLen = mon->_mAnims[anim].maFrames;
+	mon->_mAnimWidth = mmdata->cmAnimWidth;
+	// mon->_mAnimXOffset = mmdata->cmXOffset;
+	mon->_mName = monsterdata[mon->_mType].mName;
+	mon->_mAnims = mmdata->cmAnims;
+	SyncMonAnim(mnum);
 }
 
 void MonHinder(int mnum, int spllvl, unsigned tick)
@@ -4857,7 +4951,7 @@ void MonHinder(int mnum, int spllvl, unsigned tick)
 		dev_fatal("MonHinder: Invalid monster %d", mnum);
 	}
 	mon = &monsters[mnum];
-	if ((mon->_mmode < MM_WALK || mon->_mmode > MM_WALK2) && mon->_mmode != MM_CHARGE)
+	if (mon->_mmode != MM_WALK && mon->_mmode != MM_CHARGE)
 		return;
 
 	effect = spllvl * 6 - mon->_mLevel;
@@ -4865,128 +4959,17 @@ void MonHinder(int mnum, int spllvl, unsigned tick)
 	if (effect != 0 && ((unsigned)tick % (unsigned)effect) == 0) {
 		if (mon->_mmode != MM_CHARGE) {
 			mon->_mAnimCnt--;
-			mon->_mVar6 -= mon->_mVar4; // MWALK_XOFF <- WALK_XVEL
-			mon->_mVar7 -= mon->_mVar5; // MWALK_YOFF <- WALK_YVEL
+			mon->_mVar4 = 0; // WALK_XVEL
+			mon->_mVar5 = 0; // WALK_YVEL
 		} else {
-			// assert(dMonster[mon->_mx][mon->_my] == -(mnum + 1));
-			dMonster[mon->_mx][mon->_my] = mnum + 1;
+			assert(dMonster[mon->_mx][mon->_my] == mnum + 1);
 			// assert(dPlayer[mon->_mx][mon->_my] == 0);
 			// assert(!(mon->_mFlags & MFLAG_HIDDEN));
-			//ChangeLightXYOff(mon->_mlid, mon->_mx, mon->_my);
-			MonStartStand(mnum);
+			FixMonLocation(mnum);
+			StartStand(mnum);
 		}
 	}
 }
-
-void MissToMonst(int mi)
-{
-	MissileStruct* mis;
-	MonsterStruct* mon;
-	int mnum, oldx, oldy, mpnum, pnum, defm;
-
-	if ((unsigned)mi >= MAXMISSILES) {
-		dev_fatal("MissToMonst: Invalid missile %d", mi);
-	}
-	mis = &missile[mi];
-	mnum = mis->_miSource;
-	if ((unsigned)mnum >= MAXMONSTERS) {
-		dev_fatal("MissToMonst: Invalid monster %d", mnum);
-	}
-	mon = &monsters[mnum];
-	// assert(dMonster[mon->_mx][mon->_my] == 0);
-	dMonster[mon->_mx][mon->_my] = mnum + 1;
-	// assert(dPlayer[mon->_mx][mon->_my] == 0);
-	// assert(!(mon->_mFlags & MFLAG_HIDDEN));
-	//ChangeLightXYOff(mon->_mlid, mon->_mx, mon->_my);
-	MonStartStand(mnum);
-	/*if (mon->_mType >= MT_INCIN && mon->_mType <= MT_HELLBURN) {
-		MonStartFadein(mnum, false);
-		return;
-	}*/
-	PlayMonSfx(mnum, MS_GOTHIT);
-	if (mon->_mType == MT_GBAT) /* mon->_mAI.aiType == AI_BAT Foulwing? */
-		return;
-
-	oldx = mis->_mix;
-	oldy = mis->_miy;
-	mpnum = dPlayer[oldx][oldy];
-	if (mpnum != 0) {
-		pnum = CheckPlrCol(mpnum);
-		if (pnum < 0)
-			return;
-		if (PlrCheckBlock(pnum, mon->_mLevel + 16, OPPOSITE(mon->_mdir)))
-			return;
-		// TODO: prevent bleeding if MonsterAI is AI_RHINO ?
-		MonHitPlr(mnum, pnum, mon->_mHit * 8, mon->_mMinDamage2, mon->_mMaxDamage2);
-		if (mpnum == dPlayer[oldx][oldy] && mon->_mAI.aiType == AI_RHINO) { /* mon->_mType < MT_NSNAKE || mon->_mType > MT_GSNAKE */
-			PlrHitByAny(pnum, mnum, 0, ISPL_KNOCKBACK, mon->_mdir);
-		}
-		return;
-	}
-	mpnum = dMonster[oldx][oldy];
-	if (mpnum != 0) {
-		defm = CheckMonCol(mpnum);
-		if (defm < 0 || defm >= MAX_MINIONS)
-			return; // do not hit team-mate : assert(mnum >= MAX_MINIONS);
-		MonHitMon(mnum, defm, mon->_mHit * 8, mon->_mMinDamage2, mon->_mMaxDamage2);
-		if (mpnum == dMonster[oldx][oldy] && mon->_mAI.aiType == AI_RHINO) { /* mon->_mType < MT_NSNAKE || mon->_mType > MT_GSNAKE */
-			// TODO: use MonHitByMon ?
-			PlayMonSfx(mnum, MS_GOTHIT);
-		}
-	}
-}
-
-/*static bool monster_posok(int mnum, int x, int y)
-{
-	MissileStruct* mis;
-	bool ret = true, fire = false;
-	int mi = dMissile[x][y], i;
-
-	if (mi == 0 || mnum < 0)
-		return true;
-
-//#ifdef HELLFIRE
-//	bool lightning = false;
-
-//	if (mi != MIS_MULTI) {
-//		if (missile[mi - 1]._miType == MIS_FIREWALL) { // BUGFIX: Change 'mi' to 'mi - 1' (fixed)
-//			fire = true;
-//		} else if (missile[mi - 1]._miType == MIS_LIGHTWALL) { // BUGFIX: Change 'mi' to 'mi - 1' (fixed)
-//			lightning = true;
-//		}
-//	} else {
-//		for (i = 0; i < nummissiles; i++) {
-//			mis = &missile[missileactive[i]];
-//			if (mis->_mix == x && mis->_miy == y) {
-//				if (mis->_miType == MIS_FIREWALL) {
-//					fire = true;
-//				} else if (mis->_miType == MIS_LIGHTWALL) {
-//					lightning = true;
-//				}
-//			}
-//		}
-//	}
-//	if (fire && (monsters[mnum]._mMagicRes & MORS_FIRE_IMMUNE) != MORS_FIRE_IMMUNE)
-//		ret = false;
-//	if (lightning && (monsters[mnum]._mMagicRes & MORS_LIGHTNING_IMMUNE) != MORS_LIGHTNING_IMMUNE)
-//		ret = false;
-//#else
-	if (mi != MIS_MULTI) {
-		if (missile[mi - 1]._miType == MIS_FIREWALL) // BUGFIX: Change 'mi' to 'mi - 1' (fixed)
-			fire = true;
-	} else {
-		for (i = 0; i < nummissiles; i++) {
-			mis = &missile[missileactive[i]];
-			if (mis->_mix == x && mis->_miy == y
-			 && mis->_miType == MIS_FIREWALL)
-				fire = true;
-		}
-	}
-	if (fire && (monsters[mnum]._mMagicRes & MORS_FIRE_IMMUNE) != MORS_FIRE_IMMUNE)
-		ret = false;
-//#endif
-	return ret;
-}*/
 
 bool PosOkMonster(int mnum, int x, int y)
 {
@@ -4997,7 +4980,7 @@ bool PosOkMonster(int mnum, int x, int y)
 
 	mpo = dMonster[x][y];
 	if (mpo != 0) {
-		mpo = mpo >= 0 ? mpo - 1 : -(mpo + 1);
+		mpo = mpo - 1;
 		return mpo == mnum;
 	}
 
@@ -5013,88 +4996,35 @@ bool PosOkMonster(int mnum, int x, int y)
 
 bool PosOkMonst(int mnum, int x, int y)
 {
-	int oi;
-
-	if ((nSolidTable[dPiece[x][y]] | dPlayer[x][y] | dMonster[x][y]) != 0)
-		return false;
-
-	oi = dObject[x][y];
-	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
-		if (objects[oi]._oSolidFlag)
-			return false;
-	}
-
-	return monster_posok(mnum, x, y);
-}
-
-bool PosOkMonst2(int mnum, int x, int y)
-{
-	int oi;
-
-	if (nSolidTable[dPiece[x][y]])
-		return false;
-
-	oi = dObject[x][y];
-	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
-		if (objects[oi]._oSolidFlag)
-			return false;
-	}
-
-	return monster_posok(mnum, x, y);
+	return PosOkMonster(mnum, x, y) && monster_posok(mnum, x, y);
 }
 
 bool PosOkMonst3(int mnum, int x, int y)
 {
 	BYTE door;
-	int oi;
+	int mpo;
 
 	door = ODT_NONE;
 
-	oi = dObject[x][y];
-	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
-		door = objects[oi]._oDoorFlag;
-		if (objects[oi]._oSolidFlag && door == ODT_NONE) {
+	mpo = dObject[x][y];
+	if (mpo != 0) {
+		mpo = mpo >= 0 ? mpo - 1 : -(mpo + 1);
+		door = objects[mpo]._oDoorFlag;
+		if (objects[mpo]._oSolidFlag && door == ODT_NONE) {
 			return false;
 		}
 	}
 
-	if ((nSolidTable[dPiece[x][y]] && door == ODT_NONE) || (dPlayer[x][y] | dMonster[x][y]) != 0)
+	if (((nSolidTable[dPiece[x][y]] && door == ODT_NONE) | dPlayer[x][y]) != 0)
 		return false;
 
+	mpo = dMonster[x][y];
+	if (mpo != 0) {
+		mpo = mpo - 1;
+		return mpo == mnum;
+	}
+
 	return monster_posok(mnum, x, y);
-}
-
-void SpawnSkeleton(int mnum, int x, int y, int dir)
-{
-	int i, nok;
-	int monstok[NUM_DIRS];
-
-	if (mnum == -1)
-		return; // FALSE;
-
-	if (PosOkActor(x, y)) {
-		if (dir == DIR_NONE)
-			dir = random_(11, NUM_DIRS);
-		ActivateSpawn(mnum, x, y, dir);
-		return; // TRUE;
-	}
-
-	nok = 0;
-	for (i = 0; i < lengthof(offset_x); i++) {
-		if (PosOkActor(x + offset_x[i], y + offset_y[i])) {
-			monstok[nok] = i;
-			nok++;
-		}
-	}
-	if (nok == 0)
-		return;
-	dir = monstok[random_low(12, nok)];
-	ActivateSpawn(mnum, x + offset_x[dir], y + offset_y[dir], dir);
-
-	// return TRUE;
 }
 
 int PreSpawnSkeleton()
@@ -5105,7 +5035,7 @@ int PreSpawnSkeleton()
 		mnum = nummonsters;
 		nummonsters++;
 		n = mapSkelTypes[random_low(136, n)];
-		InitMonster(mnum, 0, n, 0, 0);
+		InitMonster(mnum, 0, n, { 0, 0 });
 		monsters[mnum]._mmode = MM_RESERVED;
 	}
 	return mnum;
@@ -5130,7 +5060,7 @@ void SyncMonsterQ(int pnum, int idx)
 			return;
 		quests[Q_VEIL]._qactive = QUEST_DONE;
 		if (pnum == mypnum)
-			SpawnUnique(UITEM_STEELVEIL, plr._px, plr._py, ICM_SEND_FLIP);
+			SpawnUnique(UITEM_STEELVEIL, GetPosShifted(plr._ppos, plr._pdir), ICM_SEND_FLIP);
 		break;
 	default:
 		return;
@@ -5185,7 +5115,7 @@ void TalktoMonster(int mnum, int pnum)
 			quests[Q_GARBUD]._qlog = TRUE; // BUGFIX: (?) for other quests qactive and qlog go together, maybe this should actually go into the if above (fixed)
 		} else if (mon->_mgoalvar2 == TEXT_GARBUD2) { // TALK_MESSAGE
 			SetRndSeed(mon->_mRndSeed);
-			SpawnMonItem(mnum, plr._px, plr._py, pnum == mypnum);
+			SpawnMonItem(mnum, GetPosShifted(mon->_mpos, mon->_mdir), pnum == mypnum);
 		} //else if (mon->_mgoalvar2 == TEXT_GARBUD4) // TALK_MESSAGE
 		//	mon->_mVar8 = 0; // init MON_TIMER
 		quests[Q_GARBUD]._qvar1++; // (QV_GARBUD_TALK1, QV_GARBUD_TALK2, QV_GARBUD_TALK3, QV_GARBUD_ATTACK)
@@ -5218,7 +5148,7 @@ void TalktoMonster(int mnum, int pnum)
 			else if (plr._pClass == PC_SORCERER)
 				iv = SPL_LIGHTNING;
 			SetRndSeed(mon->_mRndSeed);
-			SpawnSpellBook(iv, plr._px, plr._py, pnum == mypnum);
+			SpawnSpellBook(iv, GetPosShifted(mon->_mpos, mon->_mdir), pnum == mypnum);
 		} else if (quests[Q_ZHAR]._qvar1 == QV_ZHAR_TALK1) {
 			mon->_mgoalvar2 = TEXT_ZHAR2; // TALK_MESSAGE
 			//mon->_mVar8 = 0; // init MON_TIMER
@@ -5237,7 +5167,7 @@ void PreSpawnMinion(int mnum, int type, int level)
 	const MonsterAI follow = { AI_FOLLOW, 0, 0, 0 };
 
 	int mtidx = AddMonsterType(mmData.mtype, FALSE);
-	InitMonster(mnum, DIR_S, mtidx, 0, 0); // reset goal, enemy (+last)
+	InitMonster(mnum, DIR_S, mtidx, { 0, 0 }); // reset goal, enemy (+last)
 
 	assert((unsigned)level <= UINT8_MAX);
 	unsigned lvlBonus = level;
@@ -5247,7 +5177,6 @@ void PreSpawnMinion(int mnum, int type, int level)
 	mon->_mMLevel = level;
 	mon->_mmode = MM_RESERVED;
 	mon->_mFlags |= MFLAG_NOCORPSE | MFLAG_NODROP;
-	mon->_mSelFlag = 0;
 	mon->_mAI = currLvl._dLevelIdx != DLV_TOWN ? mmData.mAI : follow;
 	mon->_mAI.aiInt = monData.mAI.aiInt + lvlBonus / 16;
 	mon->_mHit = monData.mHit + lvlBonus * 5 / 2;
@@ -5259,7 +5188,7 @@ void PreSpawnMinion(int mnum, int type, int level)
 	int baseLvl = monData.mLevel;
 	int monLvl = baseLvl + lvlBonus;
 	mon->_mLevel = monLvl;
-	mon->_mhitpoints = mon->_mmaxhp = (monLvl * monData.mMinHP / baseLvl) << 6;
+	mon->_mhitpoints = mon->_mmaxhp = (monLvl * monData.mMaxHP / baseLvl) << 6;
 	mon->_mExp = 0; // monLvl * mon->_mExp / baseLvl;
 	mon->_mMinDamage = monLvl * monData.mMinDamage / baseLvl;
 	mon->_mMaxDamage = monLvl * monData.mMaxDamage / baseLvl;
@@ -5296,12 +5225,12 @@ bool SpawnMinion(int mnum, int dx, int dy, int type, int level, int hitpoints)
 			assert(IN_DUNGEON_AREA(tx, ty));
 			if (PosOkActor(tx, ty) && PosOkPortal(tx, ty) && PosOkTrig(tx, ty) && LineClear(sx, sy, tx, ty)) {
 				PreSpawnMinion(mnum, type, level);
+				ActivateSpawn(mnum, DungeonToDunPos(tx, ty), DIR_S);
 				mon = &monsters[mnum];
 				if (hitpoints > 0)
 					mon->_mhitpoints = std::min(hitpoints, mon->_mmaxhp);
-				mon->_mvid = currLvl._dLevelIdx != DLV_TOWN ? AddVision(tx, ty, PLR_MIN_VISRAD, false) : NO_VISION;
-				ActivateSpawn(mnum, tx, ty, DIR_S);
-				PlaySfxLoc(LS_GOLUM, tx, ty);
+				mon->_mvid = currLvl._dLevelIdx != DLV_TOWN ? AddVision(mon->_mpos, PLR_MIN_VISRAD, false) : NO_VISION;
+				PlaySfxLoc(LS_GOLUM, mon->_mpos);
 				return true;
 			}
 		}

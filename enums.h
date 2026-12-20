@@ -191,11 +191,7 @@ typedef enum unique_item_indexes {
 	UITEM_STEELVEIL,
 	UITEM_ARMOFVAL,
 	UITEM_GRISWOLD,
-#ifdef HELLFIRE
-	UITEM_BOVINE,
-#else
 	UITEM_LGTFORGE,
-#endif
 	UITEM_RIFTBOW,
 	UITEM_NEEDLER,
 	UITEM_CELESTBOW,
@@ -467,7 +463,6 @@ typedef enum unique_item_type {
 	UITYPE_GRISWOLD,
 	UITYPE_LGTFORGE, // 'unused'
 	UITYPE_LAZSTAFF, // 'unused'
-	UITYPE_BOVINE, // hellfire-only
 } unique_item_type;
 
 typedef enum item_effect_type {
@@ -482,6 +477,7 @@ typedef enum item_effect_type {
 	IPL_ACIDRES,
 	IPL_ALLRES,
 	IPL_CRITP,
+	IPL_POWMOD,
 	IPL_SKILLLVL,
 	IPL_SKILLLEVELS,
 	IPL_CHARGES,
@@ -892,7 +888,6 @@ typedef enum icreateinfo_flag {
 } icreateinfo_flag;
 
 typedef enum icreate_mode {
-	ICM_DELTA,    // floor item, generated with the level
 	ICM_DUMMY,    // spawn item, discarded
 	ICM_SEND,     // spawn item on the floor, sent to (other) players
 	ICM_SEND_FLIP // spawn item, sent to (other) players
@@ -984,12 +979,14 @@ typedef enum _sfx_id {
 	//IS_ARMRFKD,
 	IS_BARLFIRE,
 	IS_BARREL,
+#ifdef HELLFIRE
 	IS_POPPOP8,
 	IS_POPPOP5,
 	IS_POPPOP3,
 	IS_POPPOP2,
 	IS_CRCLOS,
 	IS_CROPEN,
+#endif
 	//IS_BHIT,
 	//IS_BHIT1,
 	IS_CHEST,
@@ -1810,6 +1807,7 @@ typedef enum _sfx_id {
 	//PS_WARR100,
 	//PS_WARR101,
 	//PS_WARR102,
+#ifdef HELLFIRE
 	PS_MONK1,
 	//PS_MONK2,
 	//PS_MONK3,
@@ -1913,6 +1911,7 @@ typedef enum _sfx_id {
 	//PS_MONK100,
 	//PS_MONK101,
 	//PS_MONK102,
+#endif
 	PS_NAR1,
 	PS_NAR2,
 	PS_NAR3,
@@ -1943,20 +1942,21 @@ typedef enum _sfx_id {
 	USFX_ZHAR1,
 	USFX_ZHAR2,
 	USFX_DIABLOD,
-	TSFX_FARMER1,
-	TSFX_FARMER2,
-	TSFX_FARMER2A,
-	TSFX_FARMER3,
-	TSFX_FARMER4,
-	TSFX_FARMER5,
-	TSFX_FARMER6,
-	TSFX_FARMER7,
-	TSFX_FARMER8,
-	TSFX_FARMER9,
-	TSFX_TEDDYBR1,
-	TSFX_TEDDYBR2,
-	TSFX_TEDDYBR3,
-	TSFX_TEDDYBR4,
+#ifdef HELLFIRE
+	//TSFX_FARMER1,
+	//TSFX_FARMER2,
+	//TSFX_FARMER2A,
+	//TSFX_FARMER3,
+	//TSFX_FARMER4,
+	//TSFX_FARMER5,
+	//TSFX_FARMER6,
+	//TSFX_FARMER7,
+	//TSFX_FARMER8,
+	//TSFX_FARMER9,
+	//TSFX_TEDDYBR1,
+	//TSFX_TEDDYBR2,
+	//TSFX_TEDDYBR3,
+	//TSFX_TEDDYBR4,
 	//USFX_DEFILER1,
 	//USFX_DEFILER2,
 	//USFX_DEFILER3,
@@ -1969,21 +1969,21 @@ typedef enum _sfx_id {
 	//USFX_NAKRUL3,
 	USFX_NAKRUL4,
 	USFX_NAKRUL5,
-	USFX_NAKRUL6,
+	//USFX_NAKRUL6,
 	//PS_NARATR3,
-	TSFX_COWSUT1,
-	TSFX_COWSUT2,
-	TSFX_COWSUT3,
-	TSFX_COWSUT4,
-	TSFX_COWSUT4A,
-	TSFX_COWSUT5,
-	TSFX_COWSUT6,
-	TSFX_COWSUT7,
-	TSFX_COWSUT8,
-	TSFX_COWSUT9,
-	TSFX_COWSUT10,
-	TSFX_COWSUT11,
-	TSFX_COWSUT12,
+	//TSFX_COWSUT1,
+	//TSFX_COWSUT2,
+	//TSFX_COWSUT3,
+	//TSFX_COWSUT4,
+	//TSFX_COWSUT4A,
+	//TSFX_COWSUT5,
+	//TSFX_COWSUT6,
+	//TSFX_COWSUT7,
+	//TSFX_COWSUT8,
+	//TSFX_COWSUT9,
+	//TSFX_COWSUT10,
+	//TSFX_COWSUT11,
+	//TSFX_COWSUT12,
 	//USFX_SKLJRN1,
 	PS_NARATR6,
 	PS_NARATR7,
@@ -1992,6 +1992,7 @@ typedef enum _sfx_id {
 	PS_NARATR9,
 	PS_NARATR4,
 	//TSFX_TRADER1,
+#endif
 	NUM_SFXS,
 	SFX_NONE = -1,
 } _sfx_id;
@@ -2004,7 +2005,7 @@ typedef enum sfx_flag {
 	sfx_ROGUE    = 0x10,
 	sfx_WARRIOR  = 0x20,
 	sfx_SORCERER = 0x40,
-	sfx_HELLFIRE = 0x80,
+	//sfx_HELLFIRE = 0x80,
 } sfx_flag;
 
 typedef enum sfx_set {
@@ -2100,7 +2101,6 @@ typedef enum missile_id {
 	//MIS_BLODSTAR,	// TODO: Check beta
 	//MIS_BONE,		// TODO: Check beta
 	//MIS_METLHIT,	// TODO: Check beta
-	MIS_RHINO,
 	MIS_CHARGE,
 	MIS_TELEPORT,
 	MIS_RNDTELEPORT,
@@ -2296,7 +2296,6 @@ typedef enum missile_add_result {
 } missile_add_result;
 
 typedef enum missile_collision_mode {
-	MICM_NONE,
 	MICM_BLOCK_ANY,
 	MICM_BLOCK_WALL,
 } missile_collision_mode;
@@ -2345,6 +2344,7 @@ typedef enum _monster_ai {
 	AI_LAZHELP,
 	AI_LACHDAN,
 	AI_WARLORD,
+	AI_CLOSER,
 #ifdef HELLFIRE
 	AI_HORKDMN,
 #endif
@@ -2355,6 +2355,34 @@ typedef enum _monster_class {
 	MC_DEMON,
 	MC_ANIMAL,
 } _monster_class;
+
+// this enum contains indexes from UniqMonst array for special unique monsters (usually quest related)
+typedef enum _uniq_monsterid {
+	UMT_GARBUD,
+	UMT_SKELKING,
+	UMT_ZHAR,
+	UMT_SNOTSPIL,
+	UMT_LAZARUS,
+	UMT_RED_VEX,
+	UMT_BLACKJADE,
+	UMT_LACHDAN,
+	UMT_WARLORD,
+	UMT_BUTCHER,
+	UMT_DIABLO,
+	UMT_ZAMPHIR,
+#ifdef HELLFIRE
+	UMT_HORKDMN,
+	UMT_DEFILER,
+	UMT_NAKRUL,
+	UMT_STEELMACE = 46,
+	UMT_BARON     = 49,
+	NUM_UMTYPES   = 91
+#else
+	UMT_STEELMACE = 43,
+	UMT_BARON     = 46,
+	NUM_UMTYPES   = 83
+#endif
+} _uniq_monsterid;
 
 typedef enum _monster_id {
 	MT_NZOMBIE,
@@ -2407,8 +2435,6 @@ typedef enum _monster_id {
 	MT_RACID,
 	MT_BACID,
 	MT_XACID,
-	MT_SKING,
-	MT_CLEAVER,
 	MT_NFAT,
 	MT_BFAT,
 	MT_XFAT,
@@ -2470,7 +2496,6 @@ typedef enum _monster_id {
 	MT_OMAGE,
 	MT_GOLEM,
 	MT_BLDGOLEM,
-	MT_DIABLO,
 	//MT_DARKMAGE,
 #ifdef HELLFIRE
 	MT_HELLBOAR,
@@ -2485,8 +2510,6 @@ typedef enum _monster_id {
 	MT_SPIDLORD,
 	MT_LASHWORM,
 	MT_TORCHANT,
-	MT_HORKDMN,
-	MT_DEFILER,
 	MT_LRDSAYTR,
 	MT_GRAVEDIG,
 	MT_BIGFALL,
@@ -2501,9 +2524,127 @@ typedef enum _monster_id {
 	MT_BICLOPS,
 	MT_FLESTHNG,
 	MT_REAPER,
+#endif
+
+	MT_GARBUD,
+	MT_SKELKING,
+	MT_ZHAR,
+	MT_SNOTSPIL,
+	MT_LAZARUS,
+	MT_RED_VEX,
+	MT_BLACKJADE,
+	MT_LACHDAN,
+	MT_WARLORD,
+	MT_BUTCHER,
+	MT_DIABLO,
+	MT_ZAMPHIR,
+#ifdef HELLFIRE
+	MT_HORKDMN,
+	MT_DEFILER,
 	MT_NAKRUL,
 #endif
-	NUM_MTYPES, /// BUGFIX the count is off by one (fixed)
+	MT_KEENAXE,
+	MT_BLADESKN,
+	MT_SOULPUS,
+	MT_PUKERAT,
+	MT_BONERPR,
+	MT_ROTFEAST,
+	MT_SHADOWBT,
+	MT_DEADEYE,
+	MT_GUTSHANK,
+	MT_BANGSHLD,
+	MT_BONGO,
+	MT_ROTCARNG,
+	MT_CHUPACA,
+	MT_SKLFIRE,
+	MT_WARPSKL,
+	MT_GORETNG,
+	MT_MADEYE,
+	MT_PLSCRWLR,
+	MT_MOONBNDR,
+	MT_SPINETR,
+	MT_BLACKASH,
+	// MT_BLGHTSTN,
+	MT_WRATHRVN,
+	MT_SHDWCRW,
+	MT_BLODSKIN,
+	MT_FOULWING,
+	MT_SHDWDRNK,
+	// MT_HAZESFTR,
+	MT_BILEFRTH,
+	MT_DEATHSPT,
+	MT_BLOODGTR,
+	MT_DEATHSHD,
+	// MT_WARMAGGT,
+	// MT_GLASSKL,
+	MT_BLGHTFIR,
+	MT_NIGHTWNG,
+	MT_GORESTNE,
+	MT_STEELMACE,
+	MT_BRNZFIST,
+	// MT_WRATHFIR,
+	MT_FIREWND,
+	MT_BARON,
+	MT_CHAOSHLR,
+	// MT_DOOMGRIN,
+	// MT_MADBRNER,
+	// MT_BONESAW,
+	MT_BREAKSPN,
+	// MT_DEVILSKL,
+	MT_BRKNSTRM,
+	// MT_STRMBANE,
+	MT_OOZEDRL,
+	MT_GLDBLGHT,
+	MT_BLCKSTRM,
+	MT_PLGWRTH,
+	MT_FLAYER,
+	MT_BLUEHORN,
+	MT_DOOMLOCK,
+	// MT_WARPFIRE,
+	MT_FANGSPR,
+	// MT_FSTRSKL,
+	MT_LIONSKL,
+	// MT_BLCKTNG,
+	MT_VLTOUCH,
+	MT_VPRFLAME,
+	MT_WITCHFIR,
+	// MT_SOULSLSH,
+	MT_WINDSPWN,
+	MT_BLCKSKL,
+	// MT_LORDPIT,
+	MT_RUSTWVR,
+	// MT_HOWLNGRE,
+	MT_DOOMCLD,
+	// MT_BLOODMN,
+	MT_WITCHMN,
+	MT_GOREFST,
+	// MT_DOOMLOCK,
+	MT_FANGSKIN,
+	MT_GRAYWAR,
+	MT_DREADJDG,
+	MT_STAREYE,
+	MT_STEELSKL,
+	MT_VIZIER,
+	// MT_ZAMPHIR,
+	MT_LORDPIT,
+	MT_BLDLUST,
+	MT_FLSHDNCR,
+	MT_GORASH,
+	// MT_WEBWIDOW,
+	// MT_FLSHDNCR,
+#ifdef HELLFIRE
+	MT_BLOODMN,
+	MT_GRIMSPK,
+	MT_WEBWIDOW,
+	// MT_GRIMSPK,
+	MT_STINGIRON,
+	MT_BLGHTSTN,
+	MT_BONESAW,
+	MT_DEVILSKL,
+	MT_SOULSLSH,
+#endif
+	MT_UNIQUE_FIRST = MT_GARBUD,
+	NUM_MTYPES = MT_UNIQUE_FIRST + NUM_UMTYPES, /// BUGFIX the count is off by one (fixed)
 	MT_INVALID = 0xFF
 } _monster_id;
 
@@ -2571,32 +2712,6 @@ typedef enum _monster_gfx_id {
 	NUM_MOFILE
 } _monster_gfx_id;
 
-// this enum contains indexes from UniqMonst array for special unique monsters (usually quest related)
-typedef enum _uniq_monsterid {
-	UMT_GARBUD,
-	UMT_SKELKING,
-	UMT_ZHAR,
-	UMT_SNOTSPIL,
-	UMT_LAZARUS,
-	UMT_RED_VEX,
-	UMT_BLACKJADE,
-	UMT_LACHDAN,
-	UMT_WARLORD,
-	UMT_BUTCHER,
-	UMT_DIABLO,
-	UMT_ZAMPHIR,
-#ifdef HELLFIRE
-	UMT_HORKDMN,
-	UMT_DEFILER,
-	UMT_NAKRUL,
-	UMT_STEELMACE = 46,
-	UMT_BARON     = 49,
-#else
-	UMT_STEELMACE = 43,
-	UMT_BARON     = 46,
-#endif
-} _uniq_monsterid;
-
 typedef enum _minion_monsterid {
 	MMT_GOLEM,
 	MMT_BLDGOLEM,
@@ -2627,7 +2742,6 @@ typedef enum _monster_flag {
 typedef enum _uniq_monster_flag {
 	UMF_GROUP   = 1 << 0,
 	UMF_LEADER  = 1 << 1,
-	UMF_NODROP  = 1 << 2,
 	UMF_LIGHT   = 1 << 3,
 	UMF_GANG = UMF_GROUP | UMF_LEADER
 } _uniq_monster_flag;
@@ -2688,6 +2802,14 @@ typedef enum _monster_resistance {
 	MORS_ACID_RESIST         = 0x02 << MORS_IDX_ACID,
 	MORS_ACID_IMMUNE         = 0x03 << MORS_IDX_ACID,
 } _monster_resistance;
+
+typedef enum _monster_hit {
+	MOH_NORMAL,  // hit using the standard hit/mindam/maxdam fields
+	MOH_QUICK,   // hit using the standard fields with increased hit, but reduced damage values
+	MOH_HEAVY,   // hit using the standard fields with reduced hit, but increased damage values
+	MOH_SPECIAL, // hit using the hit2/mindam2/maxdam2 fields
+	MOH_CHARGE,  // hit using the special fields with increased hit chance with knockback effect
+} _monster_hit;
 
 typedef enum _speech_id {
 	TEXT_KING1,
@@ -2977,40 +3099,40 @@ typedef enum _speech_id {
 	TEXT_GRAVE8,
 	//TEXT_GRAVE9,
 	//TEXT_GRAVE10,
-	TEXT_FARMER1,
-	TEXT_FARMER2,
-	TEXT_FARMER3,
-	TEXT_FARMER4,
-	TEXT_FARMER5,
-	TEXT_GIRL1,
-	TEXT_GIRL2,
-	TEXT_GIRL3,
-	TEXT_GIRL4,
+	//TEXT_FARMER1,
+	//TEXT_FARMER2,
+	//TEXT_FARMER3,
+	//TEXT_FARMER4,
+	//TEXT_FARMER5,
+	//TEXT_GIRL1,
+	//TEXT_GIRL2,
+	//TEXT_GIRL3,
+	//TEXT_GIRL4,
 	//TEXT_NAKRUL1,
 	//TEXT_NAKRUL2,
 	//TEXT_NAKRUL3,
 	//TEXT_NAKRUL4,
 	//TEXT_NAKRUL5,
 	//TEXT_CORNSTN,
-	TEXT_JERSEY1,
-	TEXT_JERSEY2,
-	TEXT_JERSEY3,
-	TEXT_JERSEY4,
-	TEXT_JERSEY5,
-	TEXT_JERSEY6,
-	TEXT_JERSEY7,
-	TEXT_JERSEY8,
-	TEXT_JERSEY9,
+	//TEXT_JERSEY1,
+	//TEXT_JERSEY2,
+	//TEXT_JERSEY3,
+	//TEXT_JERSEY4,
+	//TEXT_JERSEY5,
+	//TEXT_JERSEY6,
+	//TEXT_JERSEY7,
+	//TEXT_JERSEY8,
+	//TEXT_JERSEY9,
 	//TEXT_TRADER,
-	TEXT_FARMER6,
-	TEXT_FARMER7,
-	TEXT_FARMER8,
-	TEXT_FARMER9,
-	TEXT_FARMER10,
-	TEXT_JERSEY10,
-	TEXT_JERSEY11,
-	TEXT_JERSEY12,
-	TEXT_JERSEY13,
+	//TEXT_FARMER6,
+	//TEXT_FARMER7,
+	//TEXT_FARMER8,
+	//TEXT_FARMER9,
+	//TEXT_FARMER10,
+	//TEXT_JERSEY10,
+	//TEXT_JERSEY11,
+	//TEXT_JERSEY12,
+	//TEXT_JERSEY13,
 	//TEXT_SKLJRN,
 	TEXT_BOOK4,
 	TEXT_BOOK5,
@@ -3039,14 +3161,14 @@ typedef enum _speech_id {
 	TEXT_BARMAID15,
 	TEXT_BARMAID16,
 	TEXT_BARMAID17,
-    TEXT_BARMAID18,
-    TEXT_BARMAID19,
-    TEXT_BARMAID20,
-    TEXT_BARMAID21,
-    TEXT_BARMAID22,
-    TEXT_BARMAID23,
-    TEXT_BARMAID24,
-    TEXT_BARMAID25,
+	TEXT_BARMAID18,
+	TEXT_BARMAID19,
+	TEXT_BARMAID20,
+	TEXT_BARMAID21,
+	TEXT_BARMAID22,
+	TEXT_BARMAID23,
+	TEXT_BARMAID24,
+	TEXT_BARMAID25,
 	TEXT_BARMAID26,
 	TEXT_HEALER12,
 	TEXT_HEALER13,
@@ -3297,6 +3419,7 @@ typedef enum object_anim_mode {
 typedef enum object_break_mode {
 	OBM_UNBREAKABLE,
 	OBM_BREAKABLE,
+	OBM_VOLATILE,
 	OBM_BROKEN
 } object_break_mode;
 
@@ -3305,6 +3428,14 @@ typedef enum object_door_type {
 	ODT_LEFT,
 	ODT_RIGHT,
 } object_door_type;
+
+typedef enum object_pre_flag {
+	OPR_NORMAL,   // draw using ZOR_OBJECT
+	OPR_FLOOR,    // draw using ZOR_PRE_OBJECT
+	OPR_SHIFT_N,  // draw shifted with half subtile to north using with ZOR_OBJECT
+	OPR_SHIFT_NN, // draw shifted with one and a half subtile to north using with ZOR_OBJECT
+	OPR_SHIFT_NE, // draw shifted with one and a half subtile to north-east using with ZOR_OBJECT
+} object_pre_flag;
 
 typedef enum object_trap_mode {
 	OTM_NONE,
@@ -3739,6 +3870,40 @@ typedef enum _draw_mask_type {
 	DMT_EMPTY,
 } _draw_mask_type;
 
+typedef enum scene_entry_type {
+	SCT_FLOOR,
+	SCT_CELL,
+	SCT_SPECIAL,
+	SCT_ITEM,
+	SCT_OBJECT,
+	SCT_MISSILE,
+	SCT_MONSTER,
+	SCT_DEAD_MONSTER,
+	SCT_PLAYER,
+	SCT_DEAD_PLAYER,
+	SCT_TOWNER,
+	SCT_DUMMY,
+} scene_entry_type;
+
+typedef enum z_order {
+	ZOR_CELL,
+	ZOR_FLOOR = ZOR_CELL,
+	ZOR_PRE_OBJECT,
+	ZOR_PRE_MISSILE,
+	ZOR_DEAD_MONSTER,
+	ZOR_PRE_ITEM,
+	ZOR_DEAD_PLAYER,
+	ZOR_PLAYER,
+	ZOR_MONSTER = ZOR_PLAYER,
+	ZOR_TOWNER = ZOR_PLAYER,
+	// ZOR_ITEM = ZOR_PLAYER,
+	ZOR_MISSILE = ZOR_PLAYER,
+	ZOR_OBJECT = ZOR_PLAYER,
+	ZOR_SPECIAL_CELL,
+
+	ZOR_SHIFT = 6
+} z_order;
+
 typedef enum _automap_mode {
 	AMM_NONE,
 	AMM_MINI,
@@ -3791,10 +3956,7 @@ typedef enum _tile_flags {
 } _tile_flags;
 
 typedef enum dflag {
-	BFLAG_MISSILE_PRE = 0x01, // 'missile-on-floor' flag, used by DrawView to draw missiles in pre-phase
 	BFLAG_ALERT       = 0x02, // alert flag, used by monsters to set squelch
-	BFLAG_DEAD_PLAYER = 0x04,
-	BFLAG_MIS_ACTIVE  = 0x08, // whether there is an active/blocking missile at the given position (e.g. guardian, shroud or rune)
 	BFLAG_HAZARD      = 0x20, // fire hazard flag, used by monsters to avoid tiles
 	BFLAG_VISIBLE     = 0x40, // visibility flag, used by the local player to check if monsters/players are visible
 	BFLAG_EXPLORED    = 0x80, // whether the automapview is set (not in sync after load/deltaload/shrine-effect)
@@ -3939,8 +4101,7 @@ typedef enum _speed {
 
 typedef enum MON_MODE {
 	MM_STAND,
-	MM_WALK, // Movement towards N, NW, NE or W
-	MM_WALK2, // Movement towards S, SW, SE or E
+	MM_WALK,
 	MM_ATTACK,
 	MM_GOTHIT,
 	MM_DEATH,
@@ -3988,8 +4149,7 @@ typedef enum MYPLR_DEATH_MODE {
 
 typedef enum PLR_MODE {
 	PM_STAND,
-	PM_WALK, // Movement towards N, NW, NE or W
-	PM_WALK2, // Movement towards S, SW, SE or E
+	PM_WALK,
 	PM_CHARGE,
 	PM_ATTACK,
 	PM_RATTACK,
@@ -4033,8 +4193,9 @@ typedef enum spell_from_type {
 	SPLFROM_MANA           = -2,
 	SPLFROM_INVALID_SOURCE = -3,
 	SPLFROM_INVALID_MANA   = -4,
-	SPLFROM_INVALID_LEVEL  = -5,
-	SPLFROM_INVALID_TYPE   = -6,
+	SPLFROM_INVALID_LEVEL  = -3,
+	SPLFROM_INVALID_TYPE   = -3,
+	SPLFROM_INVALID_MAGIC  = -3,
 } spell_from_type;
 
 typedef enum cursor_id {
@@ -4185,7 +4346,6 @@ typedef enum spell_id {
 	SPL_RECHARGE,
 	SPL_DISARM,
 #ifdef HELLFIRE
-	SPL_BUCKLE,
 	SPL_WHITTLE,
 	//SPL_LIGHTWALL,
 	//SPL_IMMOLAT,
@@ -4332,9 +4492,9 @@ typedef enum _talker_id {
 	TOWN_PRIEST,
 	TOWN_DEADGUY,
 #ifdef HELLFIRE
-	TOWN_FARMER,
-	TOWN_COWFARM,
-	TOWN_GIRL,
+//	TOWN_FARMER,
+//	TOWN_COWFARM,
+//	TOWN_GIRL,
 #endif
 	TOWN_COW,
 } _talker_id;
@@ -4466,9 +4626,9 @@ typedef enum quest_id {
 	Q_BETRAYER,
 	Q_DIABLO,
 #ifdef HELLFIRE
-	Q_JERSEY,
-	Q_FARMER,
-	Q_GIRL,
+//	Q_JERSEY,
+//	Q_FARMER,
+//	Q_GIRL,
 	Q_DEFILER,
 //	Q_TRADER,
 	Q_GRAVE,
@@ -4528,17 +4688,19 @@ typedef enum quest_var1_state {
 
 	QV_BETRAYER_STAFFGIVEN = 2,
 	QV_BETRAYER_PORTALOPEN = 3,  // portal to the setlevel is opened
-	QV_BETRAYER_CENTRALOPEN = 4, // central block on the setlevel is open
-	QV_BETRAYER_TALK1 = 6,       // Lazarus talked
-	QV_BETRAYER_DEAD = 7,        // Lazarus dead
-	QV_BETRAYER_CAIN = 8,        // Cain talked
+	QV_BETRAYER_BOOK_ONE = 4,    // one book is read
+	QV_BETRAYER_BOOK_TWO = 5,    // both books are read
+	QV_BETRAYER_CENTRALOPEN = 6, // central block on the setlevel is open
+	QV_BETRAYER_TALK1 = 7,       // Lazarus talked
+	QV_BETRAYER_DEAD = 8,        // Lazarus dead
+	QV_BETRAYER_CAIN = 9,        // Cain talked
 	// hellfire-only
-	QV_JERSEY_BOMBGIVEN = 1,
+	//QV_JERSEY_BOMBGIVEN = 1,
 
-	QV_FARMER_BOMBGIVEN = 1,
-	QV_FARMER_BOMBUSED = 2, // with pnum added to identify the player who opened the entrance
+	//QV_FARMER_BOMBGIVEN = 1,
+	//QV_FARMER_BOMBUSED = 2, // with pnum added to identify the player who opened the entrance
 
-	QV_GIRL_TALK1 = 1,
+	//QV_GIRL_TALK1 = 1,
 
 	QV_NAKRUL_BOOKA = 1,     // book A was read first
 	QV_NAKRUL_BOOKB = 2,     // book B was read in the correct order
@@ -4634,8 +4796,6 @@ typedef enum plr_class {
 	PC_SORCERER,
 #ifdef HELLFIRE
 	PC_MONK,
-	PC_BARD,
-	PC_BARBARIAN,
 #endif
 	NUM_CLASSES
 } plr_class;
@@ -5085,26 +5245,26 @@ typedef enum app_sdl_error {
 } app_sdl_error;
 
 typedef enum SDL_LogCategory {
-    SDL_LOG_CATEGORY_APPLICATION,
-    SDL_LOG_CATEGORY_ERROR,
-    SDL_LOG_CATEGORY_ASSERT,
-    SDL_LOG_CATEGORY_SYSTEM,
-    SDL_LOG_CATEGORY_AUDIO,
-    SDL_LOG_CATEGORY_VIDEO,
-    SDL_LOG_CATEGORY_RENDER,
-    SDL_LOG_CATEGORY_INPUT,
-    SDL_LOG_CATEGORY_TEST,
+	SDL_LOG_CATEGORY_APPLICATION,
+	SDL_LOG_CATEGORY_ERROR,
+	SDL_LOG_CATEGORY_ASSERT,
+	SDL_LOG_CATEGORY_SYSTEM,
+	SDL_LOG_CATEGORY_AUDIO,
+	SDL_LOG_CATEGORY_VIDEO,
+	SDL_LOG_CATEGORY_RENDER,
+	SDL_LOG_CATEGORY_INPUT,
+	SDL_LOG_CATEGORY_TEST,
 } SDL_LogCategory;
 
 typedef enum SDL_LogPriority
 {
-    SDL_LOG_PRIORITY_VERBOSE = 1,
-    SDL_LOG_PRIORITY_DEBUG,
-    SDL_LOG_PRIORITY_INFO,
-    SDL_LOG_PRIORITY_WARN,
-    SDL_LOG_PRIORITY_ERROR,
-    SDL_LOG_PRIORITY_CRITICAL,
-    SDL_NUM_LOG_PRIORITIES
+	SDL_LOG_PRIORITY_VERBOSE = 1,
+	SDL_LOG_PRIORITY_DEBUG,
+	SDL_LOG_PRIORITY_INFO,
+	SDL_LOG_PRIORITY_WARN,
+	SDL_LOG_PRIORITY_ERROR,
+	SDL_LOG_PRIORITY_CRITICAL,
+	SDL_NUM_LOG_PRIORITIES
 } SDL_LogPriority;
 
 DEVILUTION_END_NAMESPACE

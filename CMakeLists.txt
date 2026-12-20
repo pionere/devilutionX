@@ -141,12 +141,20 @@ if(NINTENDO_3DS)
   include(n3ds_defs)
 endif()
 
+if(NINTENDO_WII)
+  include(wii_defs)
+endif()
+
 if(PS4)
   include(ps4_defs)
 endif()
 
 if(PS5)
   include(ps5_defs)
+endif()
+
+if(PSP)
+  include(psp_defs)
 endif()
 
 if(ANDROID)
@@ -271,7 +279,7 @@ endif()
 #
 # PS4 toolchain crashes in `create-fself` when linking with these flags, so we exclude it:
 # https://github.com/PacBrew/ps4-openorbis/issues/8
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT PS4)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT PS4 AND NOT PSP)
   # For some reason, adding to CMAKE_CXX_FLAGS results in a slightly smaller
   # binary than using `add_compile/link_options`
   add_compile_options("$<$<NOT:$<CONFIG:Debug>>:-ffunction-sections;-fdata-sections>")
@@ -493,6 +501,7 @@ set(devilutionx_SRCS
   Source/drlg_l3.cpp
   Source/drlg_l4.cpp
   #Source/dthread.cpp
+  Source/dungeon.cpp
   Source/dx.cpp
   Source/encrypt.cpp
   Source/error.cpp
@@ -1278,6 +1287,8 @@ if(APPLE)
     set(BUNDLE_FIXUP_CODE "
       include(BundleUtilities)
       fixup_bundle(\"${CMAKE_BINARY_DIR}/${BIN_TARGET}.app\" \"\" \"\")
+        # fixup_bundle invalidates any existing code signature, so re-sign.
+        execute_process(COMMAND codesign --force --deep --sign - ${CMAKE_BINARY_DIR}/${BIN_TARGET}.app)
       ")
     if(DEVIL_PATCHER)
       set(BUNDLE_FIXUP_CODE "${BUNDLE_FIXUP_CODE}fixup_bundle(\"${CMAKE_BINARY_DIR}/${DEVIL_PATCHER}.app\" \"\" \"\")
@@ -1293,6 +1304,30 @@ if(APPLE)
   endif()
 
   set(MACOSX_BUNDLE_LONG_VERSION_STRING "Version ${PROJECT_VERSION}")
+endif()
+
+if(PSP)
+  if(CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+    if(NOT CMAKE_STRIP)
+      message(FATAL_ERROR "PSP RelWithDebInfo packaging requires a target strip tool")
+    endif()
+    # Keep an unstripped ELF for symbolication, but do not embed its debug
+    # sections in the EBOOT used on a memory-constrained PSP.
+    add_custom_command(
+      TARGET ${BIN_TARGET} POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy
+        $<TARGET_FILE:${BIN_TARGET}>
+        "${CMAKE_CURRENT_BINARY_DIR}/devilutionx-debug.elf"
+      COMMAND ${CMAKE_STRIP} --strip-debug $<TARGET_FILE:${BIN_TARGET}>
+      VERBATIM)
+  endif()
+  create_pbp_file(
+    TARGET ${BIN_TARGET}
+    ICON_PATH "${PROJECT_SOURCE_DIR}/Packaging/psp/icon.png"
+    BACKGROUND_PATH "${PROJECT_SOURCE_DIR}/Packaging/psp/background.png"
+    PREVIEW_PATH NULL
+    TITLE ${PROJECT_NAME}
+  )
 endif()
 
 if(NINTENDO_SWITCH)
@@ -1382,6 +1417,13 @@ if(PS4)
   #get_filename_component(APP_TARGET_PREFIX ${BIN_TARGET} NAME_WE)
   #add_dependencies(${APP_TARGET_PREFIX}_pkg mpq_files)
   add_dependencies(${BIN_TARGET} mpq_files)
+endif()
+
+if(NINTENDO_WII)
+  target_link_libraries(${BIN_TARGET} PUBLIC aesnd wiikeyboard fat)
+  ogc_create_dol(${BIN_TARGET})
+  string(TIMESTAMP WII_DATE "%Y%m%d000000")
+  configure_file(Packaging/wii/meta.xml.in Packaging/wii/meta.xml @ONLY)
 endif()
 
 if(NINTENDO_3DS)
@@ -1774,6 +1816,41 @@ if(CPACK)
         DESTINATION "LICENSE"
       )
     endif()
+    install(FILES "${PROJECT_SOURCE_DIR}/Packaging/resources/README-SDL.txt"
+      DESTINATION "LICENSE"
+    )
+  elseif(PSP)
+    set(CPACK_PACKAGE_NAME ${project_name})
+    set(CPACK_GENERATOR "ZIP")
+    set(CPACK_PACKAGE_FILE_NAME ${project_name})
+    set(CPACK_STRIP_FILES TRUE)
+
+    install(FILES "${CMAKE_BINARY_DIR}/EBOOT.PBP"
+      DESTINATION "."
+    )
+
+    install(FILES "${PROJECT_SOURCE_DIR}/Packaging/resources/devilx.mpq"
+      DESTINATION "."
+    )
+    install(FILES "${PROJECT_SOURCE_DIR}/Packaging/resources/README-SDL.txt"
+      DESTINATION "LICENSE"
+    )
+  elseif(NINTENDO_WII)
+    set(CPACK_PACKAGE_NAME ${project_name})
+    set(CPACK_GENERATOR "ZIP")
+    set(CPACK_PACKAGE_FILE_NAME ${project_name})
+    set(CPACK_STRIP_FILES TRUE)
+
+    install(FILES "${CMAKE_BINARY_DIR}/devilutionx.dol"
+      RENAME boot.dol
+      DESTINATION "."
+    )
+    install(FILES "${PROJECT_SOURCE_DIR}/Packaging/wii/icon.png"
+      DESTINATION "."
+    )
+    install(FILES "${PROJECT_SOURCE_DIR}/Packaging/resources/devilx.mpq"
+      DESTINATION "."
+    )
     install(FILES "${PROJECT_SOURCE_DIR}/Packaging/resources/README-SDL.txt"
       DESTINATION "LICENSE"
     )

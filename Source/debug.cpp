@@ -212,9 +212,9 @@ static bool HasUniqueItemReq(const UniqItemData& ui, BYTE pow)
 		if (ids.iUniqType == ui.UIUniqType) {
 			int minv;
 			switch (pow) {
-			case IPL_STR: minv = ids.iMinStr; break;
-			case IPL_MAG: minv = ids.iMinMag; break;
-			case IPL_DEX: minv = ids.iMinDex; break;
+			case IPL_STR: minv = ids.iReqStr; break;
+			case IPL_MAG: minv = ids.iReqMag; break;
+			case IPL_DEX: minv = ids.iReqDex; break;
 			default:ASSUME_UNREACHABLE; break;
 			}
 			if (minv + dv != 0)
@@ -616,6 +616,155 @@ void ValidateData()
 			app_fatal("Monsters with low complexity on level %d: total:%d, monster-types(%d):%s", i, imgtot, k, tempstr);
 		}
 
+		int n = 0;
+		// add unique monsters from set-pieces/levels
+		if (i == SL_SKELKING)
+			n++; // UMT_SKELKING
+		if (i == DLV_CATHEDRAL4)
+			n++; // UMT_SNOTSPIL
+		if (i == DLV_CATHEDRAL2)
+			n++; // UMT_BUTCHER
+		if (i == DLV_HELL1)
+			n++; // UMT_WARLORD
+		if (i == DLV_HELL3 || i == SL_VILEBETRAYER) {
+			n++; // UMT_LAZARUS
+			n++; // UMT_RED_VEX
+			n++; // UMT_BLACKJADE
+		}
+		if (i == DLV_HELL4)
+			n++; // UMT_DIABLO
+#ifdef HELLFIRE
+		if (i == DLV_CRYPT4)
+			n++; // UMT_NAKRUL
+#endif
+		int maxnn = n;
+		assert(j < sizeof(j) * 8);
+		int mask = (1 << j) - 1;
+		if (mask == 0 && i != DLV_TOWN)
+			mask = 1;
+		for (int k = 0; k < mask; k++) {
+			imgtot = 0;
+			int nn = n;
+			// check base types
+			std::set<int> bms;
+#ifdef HELLFIRE
+			if (i == uniqMonData[UMT_HORKDMN].muLevelIdx - 1)
+				bms.insert(MT_HORKSPWN);
+			if (i == uniqMonData[UMT_HORKDMN].muLevelIdx) {
+				bms.insert(MT_HORKSPWN);
+			}
+#endif
+			if (i == uniqMonData[UMT_LACHDAN].muLevelIdx && quests[Q_VEIL]._qactive != QUEST_NOTAVAIL)
+				bms.insert(uniqMonData[UMT_LACHDAN].muType);
+			if (i == questlist[Q_WARLORD]._qdlvl && quests[Q_WARLORD]._qactive != QUEST_NOTAVAIL)
+				bms.insert(uniqMonData[UMT_WARLORD].muType);
+			if (i == DLV_HELL4) {
+				bms.insert(MT_BMAGE);
+				bms.insert(MT_GBLACK);
+			}
+#ifdef HELLFIRE
+			if (i == DLV_CRYPT4) {
+				bms.insert(MT_ARCHLICH);
+			}
+#endif
+			for (int m : bms) {
+				nn++;
+				imgtot += monfiledata[monsterdata[m].moFileNum].moImage;
+			}
+			for (int midx = 0; midx < j; midx++) {
+				if (!(k & (1 << midx)) || bms.count(mintypes[midx]) != 0) {
+					continue;
+				}
+				nn++;
+				imgtot += monfiledata[monsterdata[mintypes[midx]].moFileNum].moImage;
+			}
+			if (k != 0 && imgtot > MAX_LVLMIMAGE) {
+				continue; // base selection does not fit -> skip
+			}
+			// check dynamic uniques
+			for (int u = MT_UNIQUE_FIRST; u < NUM_MTYPES; u++) {
+				const UniqMonData &um = uniqMonData[u - MT_UNIQUE_FIRST];
+				if (um.muLevelIdx != i) continue;
+				if (um.muType != MT_INVALID && um.mQuestId == Q_INVALID && bms.count(um.muType) == 0) {
+					int midx = 0;
+					for ( ; midx < j; midx++) {
+						if (mintypes[midx] == um.muType) {
+							break;
+						}
+					}
+					if (midx >= j) {
+						app_fatal("Useless unique monster %s (%d)", um.mName, u - MT_UNIQUE_FIRST);
+					}
+					if (!(k & (1 << midx))) {
+						continue;
+					}
+				}
+				nn++;
+			}
+			// add base types from set-pieces
+			std::set<int> msp;
+			if (i == questlist[Q_PWATER]._qslvl) {
+				msp.insert(MT_DFALLSP);
+				msp.insert(MT_YFALLSD);
+				msp.insert(MT_NGOATMC);
+				msp.insert(MT_NGOATBW);
+			}
+			if (i == questlist[Q_SKELKING]._qslvl) {
+				const int mskk[] = { MT_RSKELAX, MT_TSKELBW, MT_RSKELBW, MT_XSKELBW, MT_RSKELSD };
+				for (int m = 0; m < lengthof(mskk); m++) {
+					msp.insert(mskk[m]);
+				}
+			}
+			if (i == questlist[Q_BCHAMB]._qslvl) {
+				msp.insert(MT_NRHINO);
+				msp.insert(MT_XSKELSD);
+				msp.insert(MT_BSNEAK);
+			}
+			if (i == questlist[Q_BANNER]._qdlvl) {
+				msp.insert(MT_BFALLSD);
+				msp.insert(MT_NFAT);
+			}
+			if (i == questlist[Q_BLIND]._qdlvl) {
+				msp.insert(MT_YSNEAK);
+			}
+			if (i == questlist[Q_BLOOD]._qdlvl) {
+				msp.insert(MT_NRHINO);
+			}
+			if (i == questlist[Q_WARLORD]._qdlvl) {
+				msp.insert(MT_BBLACK);
+			}
+			if (i == questlist[Q_ANVIL]._qdlvl) {
+				msp.insert(MT_GGOATBW);
+				msp.insert(MT_DRHINO);
+			}
+			if (i == questlist[Q_DIABLO]._qdlvl) {
+				msp.insert(MT_NBLACK);
+			}
+			if (i == questlist[Q_BETRAYER]._qdlvl || i == questlist[Q_BETRAYER]._qslvl) {
+				msp.insert(MT_RSUCC);
+				msp.insert(MT_BMAGE);
+			}
+			{
+				for (int m : msp) {
+					if (bms.count(m) != 0) continue;
+					int midx = 0;
+					for ( ; midx < j; midx++) {
+						if (mintypes[midx] == m) {
+							break;
+						}
+					}
+					if (midx >= j || !(k & (1 << midx))) {
+						nn++;
+					}
+				}
+			}
+			if (nn > MAX_LVLMTYPES - MAX_MINIONS)
+				app_fatal("Too many monster types (%d) on level %s (%d)", nn, AllLevels[i].dLevelName, i);
+			if (nn > maxnn)
+				maxnn = nn;
+		}
+		// LogErrorF("Max number of monster types on level %d : %d", i, maxnn);
+
 		if (j == lengthof(AllLevels[i].dMonTypes))
 			app_fatal("Missing closing MT_INVALID on level %s (%d)", AllLevels[i].dLevelName, i);
 		if (i != DLV_TOWN && AllLevels[i].dLevel == 0) // required by GetItemAttrs
@@ -783,11 +932,11 @@ void ValidateData()
 		if (lengthof(monfiledata) <= md.moFileNum)
 			app_fatal("Invalid moFileNum %d for %s (%d). Must not be more than %d.", md.mLevel, md.mName, i, lengthof(monfiledata));
 		const MonFileData& mfd = monfiledata[md.moFileNum];
+		if (mfd.moAnimFrameLen[0] == 0) {
+			app_fatal("Missing animation for %s (%d).", md.mName, i); // required by InitMonsterGFX
+		}
 		if (mfd.moAnimFrameLen[MA_STAND] == 0) {
 			app_fatal("Missing stand animation for %s (%d).", md.mName, i); // required by InitMonster, etc...
-		}
-		if (mfd.moAnimFrameLen[MA_WALK] == 0) {
-			app_fatal("Missing walk animation for %s (%d).", md.mName, i); // required by MAI_*, etc...
 		}
 		if (mfd.moAnimFrameLen[MA_ATTACK] == 0) {
 			app_fatal("Missing attack animation for %s (%d).", md.mName, i); // required by MAI_*, etc...
@@ -818,7 +967,7 @@ void ValidateData()
 		if ((md.mAI.aiType == AI_FALLEN || md.mAI.aiType == AI_GOLUM || IsSkel(i)) && mfd.moSndSpecial) { // required for MonStartSpStand
 			afnumReq |= 2;
 		}
-		if (md.mAI.aiType == AI_RHINO || md.mAI.aiType == AI_SNAKE) { // required for MissToMonst
+		if (md.mAI.aiType == AI_RHINO || md.mAI.aiType == AI_SNAKE) { // required for MonDoCharge
 			altDamReq |= 1; // requires mMaxDamage2
 		}
 		if (afnumReq != 0) {
@@ -936,9 +1085,9 @@ void ValidateData()
 				spUsed = true;
 			}
 		}
-		for (int n = 0; uniqMonData[n].mtype != MT_INVALID; n++) {
+		for (int n = 0; n < NUM_UMTYPES; n++) {
 			const UniqMonData& um = uniqMonData[n];
-			if (monsterdata[um.mtype].moFileNum != i) continue;
+			if (monsterdata[um.muType].moFileNum != i) continue;
 			if (MonsterAiSpecial(um.mAI, i)) {
 				if (md.moAnimFrameLen[MA_SPECIAL] == 0)
 					app_fatal("Missing special animation for unique monster %s (%d)", um.mName, n); // required by MAI_*, SpawnSkeleton, ActivateSpawn, SyncRhinoAnim
@@ -967,41 +1116,27 @@ void ValidateData()
 	}
 #endif
 	// umt checks for GetLevelMTypes
-#ifdef HELLFIRE
-	assert(uniqMonData[UMT_HORKDMN].mtype == MT_HORKDMN);
-	assert(uniqMonData[UMT_DEFILER].mtype == MT_DEFILER);
-	assert(uniqMonData[UMT_NAKRUL].mtype == MT_NAKRUL);
-#endif
-	assert(uniqMonData[UMT_BUTCHER].mtype == MT_CLEAVER);
-	assert(uniqMonData[UMT_GARBUD].mtype == MT_NGOATMC);
-	assert(uniqMonData[UMT_ZHAR].mtype == MT_NMAGE);
-	assert(uniqMonData[UMT_SNOTSPIL].mtype == MT_BFALLSP);
-	assert(uniqMonData[UMT_LACHDAN].mtype == MT_GBLACK);
-	assert(uniqMonData[UMT_WARLORD].mtype == MT_BBLACK);
-	// umt checks for PlaceQuestMonsters
-	assert(uniqMonData[UMT_LAZARUS].mtype == MT_BMAGE);
-	assert(uniqMonData[UMT_BLACKJADE].mtype == MT_RSUCC);
-	assert(uniqMonData[UMT_RED_VEX].mtype == MT_RSUCC);
+	assert(uniqMonData[UMT_LACHDAN].muType == MT_GBLACK);
+	assert(uniqMonData[UMT_WARLORD].muType == MT_BBLACK);
 #ifdef HELLFIRE
 	{  // umt checks for WakeNakrul
 		constexpr int targetRes = MORS_SLASH_PROTECTED | MORS_BLUNT_PROTECTED | MORS_PUNCTURE_PROTECTED | MORS_MAGIC_RESIST | MORS_FIRE_RESIST | MORS_LIGHTNING_RESIST | MORS_ACID_RESIST;
-		assert(uniqMonData[UMT_NAKRUL].mMagicRes2 != targetRes);
-		assert(uniqMonData[UMT_NAKRUL].mMagicRes != targetRes);
-		assert((uniqMonData[UMT_NAKRUL].mMagicRes & MORS_SLASH_IMMUNE) >= (targetRes & MORS_SLASH_IMMUNE));
-		assert((uniqMonData[UMT_NAKRUL].mMagicRes & MORS_BLUNT_IMMUNE) >= (targetRes & MORS_BLUNT_IMMUNE));
-		assert((uniqMonData[UMT_NAKRUL].mMagicRes & MORS_PUNCTURE_IMMUNE) >= (targetRes & MORS_PUNCTURE_IMMUNE));
-		assert((uniqMonData[UMT_NAKRUL].mMagicRes & MORS_FIRE_IMMUNE) >= (targetRes & MORS_FIRE_IMMUNE));
-		assert((uniqMonData[UMT_NAKRUL].mMagicRes & MORS_LIGHTNING_IMMUNE) >= (targetRes & MORS_LIGHTNING_IMMUNE));
-		assert((uniqMonData[UMT_NAKRUL].mMagicRes & MORS_MAGIC_IMMUNE) >= (targetRes & MORS_MAGIC_IMMUNE));
-		assert((uniqMonData[UMT_NAKRUL].mMagicRes & MORS_ACID_IMMUNE) >= (targetRes & MORS_ACID_IMMUNE));
+		assert(monsterdata[MT_NAKRUL].mMagicRes2 != targetRes);
+		assert(monsterdata[MT_NAKRUL].mMagicRes != targetRes);
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_SLASH_IMMUNE) >= (targetRes & MORS_SLASH_IMMUNE));
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_BLUNT_IMMUNE) >= (targetRes & MORS_BLUNT_IMMUNE));
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_PUNCTURE_IMMUNE) >= (targetRes & MORS_PUNCTURE_IMMUNE));
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_FIRE_IMMUNE) >= (targetRes & MORS_FIRE_IMMUNE));
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_LIGHTNING_IMMUNE) >= (targetRes & MORS_LIGHTNING_IMMUNE));
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_MAGIC_IMMUNE) >= (targetRes & MORS_MAGIC_IMMUNE));
+		assert((monsterdata[MT_NAKRUL].mMagicRes & MORS_ACID_IMMUNE) >= (targetRes & MORS_ACID_IMMUNE));
 	}
 #endif
 #ifdef DEBUG_DATA
-	bool sklwingBoned = false;
-	for (i = 0; uniqMonData[i].mtype != MT_INVALID; i++) {
+	for (i = 0; i < NUM_UMTYPES; i++) {
 		const UniqMonData& um = uniqMonData[i];
-		if (um.mtype >= NUM_MTYPES)
-			app_fatal("Invalid unique monster type %d for %s (%d)", um.mtype, um.mName, i);
+		if (um.muType != MT_INVALID &&um.muType >= NUM_MTYPES)
+			app_fatal("Invalid unique monster type %d for %s (%d)", um.muType, um.mName, i);
 		int j = 0;
 		int lvl = um.muLevelIdx;
 		if (lvl == 0 && um.mQuestId != Q_INVALID)
@@ -1009,107 +1144,44 @@ void ValidateData()
 		if (lvl != 0 && um.mQuestId != Q_INVALID && lvl != questlist[um.mQuestId]._qdlvl)
 			app_fatal("Inconsistent unique monster %s (%d). Has a quest, but its level-idx (%d) does not match the quest-level (%d).", um.mName, i, lvl, questlist[um.mQuestId]._qdlvl);
 		if (lvl != 0 && um.mQuestId == Q_INVALID
-		 && (lvl != DLV_HELL4 || (um.mtype != MT_BMAGE && um.mtype != MT_GBLACK))
+		 && (lvl != DLV_HELL4 || (um.muType != MT_BMAGE && um.muType != MT_GBLACK))
 #ifdef HELLFIRE
-		 && ((lvl != DLV_NEST2 && lvl != DLV_NEST3) || (um.mtype != MT_HORKSPWN))
-		 && (lvl != DLV_CRYPT4 || (um.mtype != MT_ARCHLICH))
-		 && (lvl != DLV_NEST3 || um.mtype != MT_HORKDMN)
-		 && (lvl != DLV_NEST4 || um.mtype != MT_DEFILER)
+		 && ((lvl != DLV_NEST2 && lvl != DLV_NEST3) || (um.muType != MT_HORKSPWN))
+		 && (lvl != DLV_CRYPT4 || (um.muType != MT_ARCHLICH))
+		 && (lvl != DLV_NEST3 || i != UMT_HORKDMN)
+		 && (lvl != DLV_NEST4 || i != UMT_DEFILER)
 #endif
 		 ) {
 			for (j = 0; AllLevels[lvl].dMonTypes[j] != MT_INVALID; j++)
-				if (AllLevels[lvl].dMonTypes[j] == um.mtype)
+				if (AllLevels[lvl].dMonTypes[j] == um.muType)
 					break;
 			if (AllLevels[lvl].dMonTypes[j] == MT_INVALID)
 				app_fatal("Useless unique monster %s (%d)", um.mName, i);
 		}
-		if ((um.mAI.aiType == AI_SKELKING) && !(monsterdata[um.mtype].mFlags & MFLAG_CAN_OPEN_DOOR))
-			app_fatal("Unique AI_SKELKING always check the doors (%s, %d)", um.mName, i);
-		if ((um.mAI.aiType == AI_FALLEN || um.mAI.aiType == AI_SNAKE || um.mAI.aiType == AI_SNEAK || um.mAI.aiType == AI_SKELBOW) && (monsterdata[um.mtype].mFlags & MFLAG_CAN_OPEN_DOOR))
-			app_fatal("Unique AI_FALLEN, AI_CLEAVER, AI_SNAKE, AI_SNEAK, AI_SKELBOW and AI_FAT never check the doors (%s, %d)", um.mName, i);
-#ifdef HELLFIRE
-		if ((um.mAI.aiType == AI_HORKDMN) && (monsterdata[um.mtype].mFlags & MFLAG_CAN_OPEN_DOOR))
-			app_fatal("Unique AI_HORKDMN never check the doors (%s, %d)", um.mName, i);
-#endif
-		if ((um.mAI.aiType == AI_CLEAVER || um.mAI.aiType == AI_FAT) && (monsterdata[um.mtype].mFlags & MFLAG_CAN_OPEN_DOOR) && !(monsterdata[um.mtype].mFlags & MFLAG_SEARCH))
-			app_fatal("Unique AI_CLEAVER and AI_FAT only check the doors while searching (%s, %d)", um.mName, i);
-		if (um.mAI.aiType == AI_GARG && !(monsterdata[um.mtype].mFlags & MFLAG_NOSTONE))
-			app_fatal("Unique AI_GARG might override stoned state (%s, %d)", um.mName, i); // required by MAI_Garg
-		if (um.mAI.aiInt > UINT8_MAX - HELL_LEVEL_BONUS / 16) // required by InitUniqueMonster
-			app_fatal("Too high aiInt %d for %s (%d).", um.muLevel, um.mName, i);
-		if (um.muLevel == 0) // required by InitUniqueMonster
-			app_fatal("Invalid muLevel %d for %s (%d).", um.muLevel, um.mName, i);
-		if (um.muLevel > UINT8_MAX - HELL_LEVEL_BONUS) // required by InitUniqueMonster
-			app_fatal("Too high muLevel %d for %s (%d).", um.muLevel, um.mName, i);
-		if (um.muLevel + HELL_LEVEL_BONUS > CF_LEVEL && (monsterdata[um.mtype].mFlags & MFLAG_NODROP) == 0)
-			app_fatal("Invalid muLevel %d for %s (%d). Too high in hell to set the level of item-drop.", um.muLevel, um.mName, i);
 		if ((um.mUnqFlags & UMF_LEADER) != 0 && ((um.mUnqFlags & UMF_GROUP) == 0))
 			app_fatal("Unique monster %s (%d) is a leader without group.", um.mName, i);
 		if ((um.mUnqFlags & UMF_LIGHT) != 0 && i != UMT_LACHDAN)
 			app_fatal("Unique monster %s (%d) has light, but its movement is not supported.", um.mName, i); // required by DeltaLoadLevel, LevelDeltaLoad, LoadLevel, SaveLevel, SetMapMonsters, MonChangeMap, MonStartWalk2, MonPlace, MonDoWalk, MonDoFadein, MonDoFadeout, MI_Rhino
-		if (um.mUnqHit + monsterdata[um.mtype].mHit > INT_MAX /*- HELL_TO_HIT_BONUS */- HELL_LEVEL_BONUS * 5 / 2) // required by InitUniqueMonster
-			app_fatal("Too high mUnqHit %d for %s (%d).", um.mUnqHit, um.mName, i);
-		if (um.mUnqHit2 + monsterdata[um.mtype].mHit2 > INT_MAX /*- HELL_TO_HIT_BONUS */- HELL_LEVEL_BONUS * 5 / 2) // required by InitUniqueMonster
-			app_fatal("Too high mUnqHit2 %d for %s (%d).", um.mUnqHit2, um.mName, i);
-		if (um.mUnqMag + monsterdata[um.mtype].mMagic > INT_MAX /*- HELL_MAGIC_BONUS */- HELL_LEVEL_BONUS * 5 / 2) // required by InitUniqueMonster
-			app_fatal("Too high mUnqMag %d for %s (%d).", um.mUnqMag, um.mName, i);
-		if (um.mMaxDamage == 0 && monsterdata[um.mtype].mMaxDamage != 0)
-			if (um.mAI.aiType != AI_LACHDAN) {
-				app_fatal("mMaxDamage is not set for unique monster %s (%d).", um.mName, i);
-			} else {
-				DoLog("mMaxDamage is not set for unique monster %s (%d).", um.mName, i);
+		if (um.muType != MT_INVALID) {
+			uint16_t res, resU;
+			res = monsterdata[um.muType].mMagicRes;
+			resU = monsterdata[MT_UNIQUE_FIRST + i].mMagicRes;
+			for (int j = 0; j < 8; j++, res >>= 2, resU >>= 2) {
+				if ((res & 3) > (resU & 3)) {
+					DoLog("Warn: Weak mMagicRes %d (%d) for %s (%d): worse than mMagicRes %d.", monsterdata[MT_UNIQUE_FIRST + i].mMagicRes, j, um.mName, i, monsterdata[um.muType].mMagicRes);
+				}
 			}
-		if (um.mMaxDamage2 == 0 && ((um.mAI.aiType == AI_ROUND && um.mAI.aiParam1) || um.mAI.aiType == AI_FAT || um.mAI.aiType == AI_RHINO || um.mAI.aiType == AI_SNAKE))
-			app_fatal("mMaxDamage2 is not set for unique monster %s (%d).", um.mName, i);
-		if (um.mMaxDamage2 != 0 && (um.mAI.aiType == AI_SCAV || um.mAI.aiType == AI_GARG))
-			app_fatal("Fake special attack of the unique monster %s (%d) might hurt someone because mMaxDamage2 is set.", um.mName, i);
-		if (um.mMinDamage > um.mMaxDamage)
-			app_fatal("Too high mMinDamage %d for unique monster %s (%d).", um.mMinDamage, um.mName, i);
-		if (um.mMinDamage2 > um.mMaxDamage2)
-			app_fatal("Too high mMinDamage2 %d for unique monster %s (%d).", um.mMinDamage2, um.mName, i);
-		if (um.mMaxDamage > INT_MAX / (um.muLevel + HELL_LEVEL_BONUS)) // required by InitUniqueMonster
-			app_fatal("Too high mMaxDamage %d for unique monster %s (%d).", um.mMaxDamage, um.mName, i);
-		if (um.mMaxDamage2 > INT_MAX / (um.muLevel + HELL_LEVEL_BONUS)) // required by InitUniqueMonster
-			app_fatal("Too high mMaxDamage2 %d for unique monster %s (%d).", um.mMaxDamage2, um.mName, i);
-		if (um.mUnqAC + monsterdata[um.mtype].mArmorClass > INT_MAX /*- HELL_AC_BONUS */- HELL_LEVEL_BONUS * 5 / 2) // required by InitUniqueMonster
-			app_fatal("Too high mUnqAC %d for %s (%d).", um.mUnqAC, um.mName, i);
-		if (um.mUnqEva + monsterdata[um.mtype].mEvasion > INT_MAX /*- HELL_EVASION_BONUS */- HELL_LEVEL_BONUS * 5 / 2) // required by InitUniqueMonster
-			app_fatal("Too high mUnqEva %d for %s (%d).", um.mUnqEva, um.mName, i);
-		if (um.mmaxhp > INT_MAX / ((um.muLevel + HELL_LEVEL_BONUS) * (MAX_PLRS / 2 + 1))) // required by InitUniqueMonster
-			app_fatal("Too high mmaxhp %d for %s (%d)", um.mmaxhp, um.mName, i);
-		if (monsterdata[um.mtype].mExp > UINT_MAX / (um.muLevel + HELL_LEVEL_BONUS)) // required by InitUniqueMonster
-			app_fatal("Too high mExp %d for unique monster %s (%d)", monsterdata[um.mtype].mExp, um.mName, i);
-		int umm = MonsterAiMissile(um.mAI);
-		if (umm >= 0 && missiledata[umm].mFileNum >= NUM_FIXMFILE) {
-			int bmm = MonsterAiMissile(monsterdata[um.mtype].mAI);
-			if (umm != bmm) {
-#ifdef HELLFIRE
-				if (um.mtype == MT_SKLWING && umm == MIS_BONEDEMON)
-					sklwingBoned = true;
-				else
-#endif
-					app_fatal("Missile %d animation for unique monster %s (%d) might not be loaded.", umm, um.mName, i); // required by InitMonsterGFX
+			res = monsterdata[um.muType].mMagicRes2;
+			resU = monsterdata[MT_UNIQUE_FIRST + i].mMagicRes2;
+			for (int j = 0; j < 8; j++, res >>= 2, resU >>= 2) {
+				if ((res & 3) > (resU & 3)) {
+					DoLog("Warn: Weak mMagicRes2 %d (%d) for %s (%d): worse than mMagicRes2 %d.", monsterdata[MT_UNIQUE_FIRST + i].mMagicRes2, j, um.mName, i, monsterdata[um.muType].mMagicRes2);
+				}
 			}
-#ifdef HELLFIRE
-		} else if (um.mAI.aiType == AI_HORKDMN) {
-			if (um.mtype != MT_HORKDMN)
-				app_fatal("Missile %d animation for unique monster %s (%d) might not be loaded.", MFILE_SPAWNS, um.mName, i); // required by InitMonsterGFX
-#endif
+			if (monsterdata[MT_UNIQUE_FIRST + i].mMaxHP < monsterdata[um.muType].mMaxHP)
+				DoLog("Warn: Low mmaxhp %d for %s (%d): lower than mMaxHP %d.", monsterdata[MT_UNIQUE_FIRST + i].mMaxHP, um.mName, i, monsterdata[um.muType].mMaxHP);
 		}
-		uint16_t res = monsterdata[um.mtype].mMagicRes;
-		uint16_t resU = um.mMagicRes;
-		for (int j = 0; j < 8; j++, res >>= 2, resU >>= 2) {
-			if ((res & 3) > (resU & 3)) {
-				DoLog("Warn: Weak muMagicRes %d (%d) for %s (%d): worse than mMagicRes %d.", um.mMagicRes, j, um.mName, i, monsterdata[um.mtype].mMagicRes);
-			}
-		}
-		if (um.mmaxhp < monsterdata[um.mtype].mMaxHP)
-			DoLog("Warn: Low mmaxhp %d for %s (%d): lower than mMaxHP %d.", um.mmaxhp, um.mName, i, monsterdata[um.mtype].mMaxHP);
 	}
-#ifdef HELLFIRE
-	if (!sklwingBoned || missiledata[MIS_BONEDEMON].mFileNum < NUM_FIXMFILE)
-		app_fatal("Loading optional missile for MT_SKLWING monsters is no longer necessary."); // required by InitMonsterGFX
-#endif
 #endif
 	// items
 	if (AllItemList[IDI_HEAL].iMiscId != IMISC_HEAL)
@@ -1277,10 +1349,6 @@ void ValidateData()
 		app_fatal("No medium armor for OperateArmorStand. Current minimum is level %d", minMediumArmor);
 	if (minHeavyArmor > 24)
 		app_fatal("No heavy armor for OperateArmorStand. Current minimum is level %d", minHeavyArmor);
-#ifdef HELLFIRE
-	if (uniqMonData[UMT_HORKDMN].muLevel < minAmu)
-		app_fatal("No amulet for THEODORE. Current minimum is level %d, while the monster level is %d.", minAmu, uniqMonData[UMT_HORKDMN].muLevel);
-#endif
 	memset(rnddrops, 0, sizeof(rnddrops));
 	i = 0;
 	for (const AffixData* pres = PL_Prefix; pres->PLRnd != 0; pres++, i++) {
@@ -1885,8 +1953,6 @@ void ValidateData()
 	assert(ITEM_TARGETING_CURSOR(spelldata[SPL_RECHARGE].scCurs)); // required by TryIconCurs and CheckCursMove
 	assert(ITEM_TARGETING_CURSOR(spelldata[SPL_RECHARGE].spCurs)); // required by TryIconCurs and CheckCursMove
 #ifdef HELLFIRE
-	assert(ITEM_TARGETING_CURSOR(spelldata[SPL_BUCKLE].scCurs));  // required by TryIconCurs and CheckCursMove
-	assert(ITEM_TARGETING_CURSOR(spelldata[SPL_BUCKLE].spCurs));  // required by TryIconCurs and CheckCursMove
 	assert(ITEM_TARGETING_CURSOR(spelldata[SPL_WHITTLE].scCurs)); // required by TryIconCurs and CheckCursMove
 	assert(ITEM_TARGETING_CURSOR(spelldata[SPL_WHITTLE].spCurs)); // required by TryIconCurs and CheckCursMove
 #endif
@@ -2116,8 +2182,6 @@ void ValidateData()
 			}
 		}
 #endif
-		if (md.mAddProc == AddCharge && md.mdPrSpeed != (int)(MIS_SHIFTEDVEL(16) / M_SQRT2))
-			app_fatal("Charge-Missile %d has invalid projectile-speed (%d, expected %d).", i, md.mdPrSpeed, (int)(MIS_SHIFTEDVEL(16) / M_SQRT2));
 #ifdef DEBUG_ASSETS
 		if (md.mAddProc == AddMisexp) {
 			for (int j = 0; j < n; j++) {
@@ -2152,6 +2216,14 @@ void ValidateData()
 		if (md.mAddProc == AddArrow) {
 			assert(md.mFileNum == MFILE_ARROWS);
 		}
+		if (md.mAddProc == AddBarrelExp || md.mAddProc == AddApocaC2) {
+			assert(md.miSFX == SFX_NONE);
+		}
+#ifdef HELLFIRE
+		if (md.mAddProc == AddFireexp) {
+			assert(md.miSFX == SFX_NONE);
+		}
+#endif
 		if (md.mAddProc == AddTelekinesis) {
 			for (int n = 0; n < NUM_SPELLS; n++) {
 				if (spelldata[n].sMissile == i)
@@ -2244,6 +2316,10 @@ void ValidateData()
 		}
 		if (md.mProc == MI_Shroud || md.mProc == MI_FireWave || md.mProc == MI_Portal || md.mProc == MI_Firewall || md.mProc == MI_Acidpud || md.mProc == MI_Wind) {
 			assert(n == 2);
+		}
+		if (md.mProc == MI_AsArrow/* || md.mProc == MI_Poison*/ || md.mProc == MI_Acidpud || md.mProc == MI_Firewall || md.mProc == MI_Lightning || md.mProc == MI_BloodBoil || md.mProc == MI_Bleed ||
+			md.mProc == MI_Flash || md.mProc == MI_Meteor || md.mProc == MI_Elemental || md.mProc == MI_Pulse) {
+			assert(md.miSFX == SFX_NONE);
 		}
 		if ((md.mProc == MI_Acidpud || md.mProc == MI_Flash2) != misfiledata[md.mFileNum].mfPreFlag)
 			app_fatal("Missile %d wont render correctly due to misconfigured preflag.", i);

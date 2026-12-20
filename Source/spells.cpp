@@ -44,13 +44,13 @@ void SpellCheck(PlrSkillUse* skill)
 			// assert(spelldata[sn].sManaCost == 0);
 			break;
 		case SPLFROM_MANA:
-			result = plr._pSkillLvl[sn] > 0 ? (plr._pMana >= GetManaAmount(pnum, sn) ? SPLFROM_MANA : SPLFROM_INVALID_MANA) : SPLFROM_INVALID_LEVEL;
+			result = (plr._pSkillLvl[sn] > 0 && plr._pMagic >= spelldata[sn].sReqMag) ? (plr._pMana >= GetManaAmount(pnum, sn) ? SPLFROM_MANA : SPLFROM_INVALID_MANA) : (plr._pMagic >= spelldata[sn].sReqMag ? SPLFROM_INVALID_LEVEL : SPLFROM_INVALID_MAGIC);
 			break;
 		case SPLFROM_INVALID_TYPE:
 			break;
 		default: {
 			const ItemStruct* pi = &plr._pInvBody[result];
-			if (pi->_itype == ITYPE_NONE || pi->_iSpell != sn || !pi->_iStatFlag)
+			if (pi->_itype == ITYPE_NONE || pi->_iSpell != sn || plr._pStrength < pi->_iReqStr || plr._pMagic < pi->_iReqMag)
 				result = SPLFROM_INVALID_SOURCE;
 		} break;
 		}

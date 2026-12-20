@@ -8,8 +8,6 @@
 
 DEVILUTION_BEGIN_NAMESPACE
 
-#define PLR_WALK_ANIMLEN 8
-
 NONETCONST int mypnum = 0;
 PlayerStruct players[MAX_PLRS];
 /* Whether the current player is changing the level. */
@@ -49,20 +47,20 @@ static const char WepChar[10] = {
 static const char CharChar[NUM_CLASSES] = { 'W', 'R', 'S',
 #ifdef HELLFIRE
 //	'M', 'B', 'C'
-	'M', 'R', 'W'
+	'M',
 #endif
 };
 /** Maps from player class to the folder of graphic files. */
 static const char* const gfxClassTbl[NUM_CLASSES] = { "Warrior", "Rogue", "Sorceror",
 #ifdef HELLFIRE
 //	"Monk", "Bard", "Barbarian"
-	"Monk", "Rogue", "Warrior"
+	"Monk",
 #endif
 };
 /** Maps from player class to the string shown to the player. */
 const char* const ClassStrTbl[NUM_CLASSES] = { "Warrior", "Rogue", "Sorceror",
 #ifdef HELLFIRE
-	"Monk", "Bard", "Barbarian"
+	"Monk",
 #endif
 };
 /*
@@ -95,8 +93,6 @@ static const BYTE PlrActFrames[NUM_CLASSES][NUM_WANIM_IDS] = {
 	{ 12,  9, 12, 12, 16, 16, 12, 12, 12 },
 #ifdef HELLFIRE
 	{  7,  7, 12, 12, 14, 14, 12, 12,  8 },
-	{ 10, 10, 10, 10, 11, 13, 10, 10, 11 },
-	{  9,  9,  9,  9, 11,  8,  8,  8, 11 },
 #endif
 	// clang-format on
 };
@@ -107,8 +103,6 @@ static const BYTE PlrSplFrames[NUM_CLASSES] = {
 	 8,
 #ifdef HELLFIRE
 	13,
-	12,
-	14
 #endif
 	// clang-format on
 };
@@ -123,8 +117,6 @@ const int StrengthTbl[NUM_CLASSES] = {
 	10,
 #ifdef HELLFIRE
 	20,
-	15,
-	35,
 #endif
 	// clang-format on
 };
@@ -136,8 +128,6 @@ const int MagicTbl[NUM_CLASSES] = {
 	30,
 #ifdef HELLFIRE
 	15,
-	20,
-	 0,
 #endif
 	// clang-format on
 };
@@ -149,8 +139,6 @@ const int DexterityTbl[NUM_CLASSES] = {
 	20,
 #ifdef HELLFIRE
 	20,
-	25,
-	10,
 #endif
 	// clang-format on
 };
@@ -162,15 +150,13 @@ const int VitalityTbl[NUM_CLASSES] = {
 	20,
 #ifdef HELLFIRE
 	25,
-	20,
-	35,
 #endif
 	// clang-format on
 };
 const BYTE Abilities[NUM_CLASSES] = {
 	SPL_REPAIR, SPL_DISARM, SPL_RECHARGE,
 #ifdef HELLFIRE
-	SPL_WHITTLE, SPL_IDENTIFY, SPL_BUCKLE,
+	SPL_WHITTLE,
 #endif
 };
 
@@ -249,11 +235,6 @@ const unsigned SkillExpLvlsTbl[MAXSPLLEVEL + 1] = {
 	1082908612,
 };
 
-#if DEBUG_MODE
-/** Maps from facing direction to scroll-direction. */
-static const int8_t dir2sdir[NUM_DIRS] = { SDIR_S, SDIR_SW, SDIR_W, SDIR_NW, SDIR_N, SDIR_NE, SDIR_E, SDIR_SE };
-#endif
-
 static inline void GetPlrGFXCells(int pc, const char** szCel, const char** cs)
 {
 /*#ifdef HELLFIRE
@@ -306,11 +287,6 @@ if (plr._pClass != PC_MONK || prefix[1] == 'A' || prefix[1] == 'B')
 		plr._pAnims[gfxIdx].paFrames = LOAD_LE32(anim);
 		plr._pAnims[gfxIdx].paAnimWidth = Cl2Width(anim);
 
-#ifdef HELLFIRE
-		if (plr._pClass == PC_BARD && gfxIdx == PGX_ATTACK && (prefix[2] == 'S' || prefix[2] == 'D')) {
-			plr._pAnims[gfxIdx].paFrames = 10; // TODO: check for onehanded swords or daggers?
-		}
-#endif
 #if !USE_PATCH
 		if (plr._pClass == PC_ROGUE) {
 			// fix frame count of RHTAT and RMTAT
@@ -342,8 +318,6 @@ if (plr._pClass != PC_MONK || prefix[1] == 'A' || prefix[1] == 'B')
 		}
 #endif
 #if DEBUG_MODE
-		assert(gfxIdx != PGX_WALK || plr._pAnims[gfxIdx].paFrames == PLR_WALK_ANIMLEN);
-
 		assert(gfxIdx != PGX_ATTACK || plr._pAnims[gfxIdx].paFrames >= PlrActFrames[plr._pClass][plr._pgfxnum & 0xF]);
 		assert(szCel[1] != 'M' || plr._pAnims[gfxIdx].paFrames >= PlrSplFrames[plr._pClass]);
 #endif
@@ -485,23 +459,17 @@ void FreePlayerGFX(int pnum)
  * @brief Sets the new Player Animation with all relevant information for rendering
 
  * @param pnum Player Id
- * @param animIdx type of the animation to select (player_graphic_idx)
+ * @param mode the player's mode
  * @param dir the direction of the player (direction)
 */
-static void NewPlrAnim(int pnum, unsigned animIdx, int dir)
+static void NewPlrAnim(int pnum, int mode, int dir)
 {
-	PlrAnimStruct* anim;
-
-	anim = &plr._pAnims[animIdx];
-
+	plr._pmode = mode;
 	plr._pdir = dir;
-	plr._pAnimData = anim->paAnimData[dir];
-	plr._pAnimLen = anim->paFrames;
 	plr._pAnimFrame = 1;
 	plr._pAnimCnt = (gbGameLogicProgress < GLP_PLAYERS_DONE && gbGameLogicPnum <= pnum) ? -1 : 0;
-	plr._pAnimFrameLen = PlrAnimFrameLens[animIdx];
-	plr._pAnimWidth = anim->paAnimWidth;
-	plr._pAnimXOffset = (anim->paAnimWidth - TILE_WIDTH) >> 1;
+
+	SyncPlrAnim(pnum);
 }
 
 /*static void ClearPlrPVars(int pnum)
@@ -547,6 +515,7 @@ void CreatePlayer(const _uiheroinfo& heroinfo)
 
 	plr._pLevel = heroinfo.hiLevel;
 	plr._pClass = heroinfo.hiClass;
+	plr._pBuildType = heroinfo.hiBuild;
 	//plr._pRank = heroinfo.hiRank;
 	copy_cstr(plr._pName, heroinfo.hiName);
 
@@ -648,6 +617,49 @@ static void PlacePlayer(int pnum)
 	plr._py = ny;
 }
 
+// Set each location to the input location.
+// Oldx/y could be set to an invalid value so RemovePlrFromMap could check if the player was placed on the map earlier,
+//  but it is not worth it at the moment.
+void SetPlayerLoc(int pnum, int x, int y)
+{
+	plr._px = x;
+	plr._py = y;
+	plr._ppos = DungeonToDunPos(x, y);
+}
+
+static void SetPlayerPos(int pnum, POS32 pos)
+{
+	plr._ppos = pos;
+	plr._px = (unsigned)pos.x / DUN_WIDTH;
+	plr._py = (unsigned)pos.y / DUN_WIDTH;
+}
+
+static void FixPlayerLocation(int pnum)
+{
+	SetPlayerLoc(pnum, plr._px, plr._py);
+	UpdateScrollInfo(pnum);
+}
+
+static void AssertFixPlayerLocation(int pnum)
+{
+	assert(plr._ppos.x == ((plr._px * DUN_WIDTH) | (DUN_WIDTH / 2)));
+	assert(plr._ppos.y == ((plr._py * DUN_WIDTH) | (DUN_WIDTH / 2)));
+	if (pnum == mypnum) {
+		assert(ScrollInfo._sxoff == 0);
+		assert(ScrollInfo._syoff == 0);
+		// assert(ScrollInfo._sdir == SDIR_NONE);
+		assert(myview.dun.x == plr._ppos.x); // - ScrollInfo._sdx;
+		assert(myview.dun.y == plr._ppos.y); // - ScrollInfo._sdy;
+	}
+}
+
+static void PlrPlace(int pnum)
+{
+	FixPlayerLocation(pnum);
+	ChangeLightXY(plr._plid, plr._ppos);
+	ChangeVisionXY(plr._pvid, plr._ppos);
+}
+
 /*
  * Initialize player fields when entering a game.
  */
@@ -714,6 +726,10 @@ void InitLvlPlayer(int pnum, bool entering)
 	InitPlayerGFX(pnum); // for the local player this is necessary only if switching from or to town
 	SetPlrAnims(pnum);
 
+	plr._plid = NO_LIGHT;
+	plr._pvid = NO_VISION;
+	plr._px = (unsigned)plr._ppos.x / DUN_WIDTH;
+	plr._py = (unsigned)plr._ppos.y / DUN_WIDTH;
 	if (entering) {
 		PlacePlayer(pnum);
 		// RemovePlrFromMap(pnum);
@@ -730,25 +746,22 @@ void InitLvlPlayer(int pnum, bool entering)
 		plr._pDestAction = ACTION_NONE;
 	} else {
 		if (pnum == mypnum) {
-			assert(plr._pfutx == plr._px);
-			assert(plr._poldx == plr._px);
-			assert(plr._pfuty == plr._py);
-			assert(plr._poldy == plr._py);
-			assert(plr._pxoff == 0);
-			assert(plr._pyoff == 0);
+			assert(plr._ppos.x == ((plr._px * DUN_WIDTH) | (DUN_WIDTH / 2)));
+			assert(plr._ppos.y == ((plr._py * DUN_WIDTH) | (DUN_WIDTH / 2)));
 			FixPlayerLocation(pnum);
 		}
+		int pdir, px, py, pwx, pwy;
+
+		px = plr._px;
+		py = plr._py;
+		pdir = plr._pdir;
 		if (plr._pmode != PM_DEATH && plr._pmode != PM_DYING) {
-			dPlayer[plr._px][plr._py] = pnum + 1;
-			if (plr._pmode == PM_WALK2) {
-				dPlayer[plr._poldx][plr._poldy] = -(pnum + 1);
-			} else if (plr._pmode == PM_WALK) {
-				dPlayer[plr._pfutx][plr._pfuty] = -(pnum + 1);
-			} else if (plr._pmode == PM_CHARGE) {
-				dPlayer[plr._px][plr._py] = -(pnum + 1);
+			dPlayer[px][py] = pnum + 1;
+			if (plr._pmode == PM_WALK) {
+				pwx = px - offset_x[pdir];
+				pwy = py - offset_y[pdir];
+				dPlayer[pwx][pwy] = pnum + 1;
 			}
-		} else {
-			dFlags[plr._px][plr._py] |= BFLAG_DEAD_PLAYER;
 		}
 		SyncPlrAnim(pnum);
 	}
@@ -758,14 +771,10 @@ void InitLvlPlayer(int pnum, bool entering)
 		NetSendCmdGolem(myMinionLevel, myMinionType, hp);
 	}
 	if (pnum == mypnum) {
-		plr._plid = AddLight(plr._poldx, plr._poldy, plr._pLightRad);
-	} else {
-		plr._plid = NO_LIGHT;
+		plr._plid = AddLight(plr._ppos, plr._pLightRad);
 	}
 	if (currLvl._dLevelIdx != DLV_TOWN) {
-		plr._pvid = AddVision(plr._poldx, plr._poldy, std::max(PLR_MIN_VISRAD, (int)plr._pLightRad), pnum == mypnum);
-	} else {
-		plr._pvid = NO_VISION;
+		plr._pvid = AddVision(plr._ppos, std::max(PLR_MIN_VISRAD, (int)plr._pLightRad), pnum == mypnum);
 	}
 }
 
@@ -981,12 +990,11 @@ static void StartPlrKill(int pnum, int dmgtype)
 			LoadPlrGFX(pnum, PGF_DEATH);
 		}
 
-		NewPlrAnim(pnum, PGX_DEATH, plr._pdir);
+		NewPlrAnim(pnum, PM_DYING, plr._pdir);
 
 		RemovePlrFromMap(pnum);
-		PlaySfxLoc(sgSFXSets[SFXS_PLR_71][plr._pClass], plr._px, plr._py);
-		dFlags[plr._px][plr._py] |= BFLAG_DEAD_PLAYER;
-		FixPlayerLocation(pnum);
+		PlaySfxLoc(sgSFXSets[SFXS_PLR_71][plr._pClass], plr._ppos);
+		PlrPlace(pnum);
 
 		plr._pVar7 = pnum == mypnum ? 32 : 0; // DEATH_DELAY
 	}
@@ -1023,51 +1031,15 @@ void PlrDoTrans(int x, int y)
 	}
 }*/
 
-void FixPlayerLocation(int pnum)
-{
-	if ((unsigned)pnum >= MAX_PLRS) {
-		dev_fatal("FixPlayerLocation: illegal player %d", pnum);
-	}
-	plr._pfutx = plr._poldx = plr._px;
-	plr._pfuty = plr._poldy = plr._py;
-	plr._pxoff = 0;
-	plr._pyoff = 0;
-	if (pnum == mypnum) {
-		ScrollInfo._sxoff = 0;
-		ScrollInfo._syoff = 0;
-		ScrollInfo._sdir = SDIR_NONE;
-		myview.x = plr._px; // - ScrollInfo._sdx;
-		myview.y = plr._py; // - ScrollInfo._sdy;
-	}
-}
-
-static void AssertFixPlayerLocation(int pnum)
-{
-	assert(plr._pfutx == plr._px);
-	assert(plr._poldx == plr._px);
-	assert(plr._pfuty == plr._py);
-	assert(plr._poldy == plr._py);
-	assert(plr._pxoff == 0);
-	assert(plr._pyoff == 0);
-	if (pnum == mypnum) {
-		assert(ScrollInfo._sxoff == 0);
-		assert(ScrollInfo._syoff == 0);
-		assert(ScrollInfo._sdir == SDIR_NONE);
-		assert(myview.x == plr._px); // - ScrollInfo._sdx;
-		assert(myview.y == plr._py); // - ScrollInfo._sdy;
-	}
-}
-
 static void StartStand(int pnum)
 {
 	plr._pVar1 = PM_STAND; // STAND_PREV_MODE -- TODO: plr._pmode?
-	plr._pmode = PM_STAND;
 
 	if (!(plr._pGFXLoad & PGF_STAND)) {
 		LoadPlrGFX(pnum, PGF_STAND);
 	}
 
-	NewPlrAnim(pnum, PGX_STAND, plr._pdir);
+	NewPlrAnim(pnum, PM_STAND, plr._pdir);
 }
 
 void PlrStartStand(int pnum)
@@ -1079,7 +1051,7 @@ void PlrStartStand(int pnum)
 		StartStand(pnum);
 		RemovePlrFromMap(pnum);
 		dPlayer[plr._px][plr._py] = pnum + 1;
-		FixPlayerLocation(pnum);
+		PlrPlace(pnum);
 	} else {
 		StartPlrKill(pnum, DMGTYPE_UNKNOWN);
 	}
@@ -1087,175 +1059,87 @@ void PlrStartStand(int pnum)
 
 static void PlrChangeOffset(int pnum)
 {
-	// int px, py;
+	int xoff = plr._pVar4; // WALK_XVEL
+	int yoff = plr._pVar5; // WALK_YVEL
 
-	// px = plr._pVar6 >> PLR_WALK_SHIFT; // WALK_XOFF
-	// py = plr._pVar7 >> PLR_WALK_SHIFT; // WALK_YOFF
+	plr._ppos.x += xoff;
+	plr._ppos.y += yoff;
 
-	plr._pVar6 += plr._pVar4; // WALK_XOFF <- WALK_XVEL
-	plr._pVar7 += plr._pVar5; // WALK_YOFF <- WALK_YVEL
+	plr._pVar2 -= xoff; // WALK_XDIST
+	plr._pVar3 -= yoff; // WALK_YDIST
 
-	plr._pxoff = plr._pVar6 >> PLR_WALK_SHIFT;
-	plr._pyoff = plr._pVar7 >> PLR_WALK_SHIFT;
+	plr._pVar4 = plr._pVar6; // WALK_XVEL <- WALK_XVEL_MAX
+	plr._pVar5 = plr._pVar7; // WALK_YVEL <- WALK_YVEL_MAX
 
-	// px -= plr._pxoff;
-	// py -= plr._pyoff;
+	UpdateScrollInfo(pnum);
 
-	if (pnum == mypnum /*&& ScrollInfo._sdir != SDIR_NONE*/) {
-		assert(ScrollInfo._sdir != SDIR_NONE);
-		// ScrollInfo._sxoff += px;
-		// ScrollInfo._syoff += py;
-		ScrollInfo._sxoff = -plr._pxoff;
-		ScrollInfo._syoff = -plr._pyoff;
-		// TODO: follow with the cursor if a monster is selected? (does not work well with upscale)
-		// if (gbActionBtnDown != 0 && (px | py) != 0 && MON_VALID(pcursmonst))
-		//	SetCursorPos(MousePos.x + px, MousePos.y + py);
-	}
-
-	//if (plr._plid != NO_LIGHT)
-		CondChangeLightScreenOff(plr._plid, plr._pxoff, plr._pyoff);
+	ChangeLightXY(plr._plid, plr._ppos);
+	ChangeVisionXY(plr._pvid, plr._ppos);
 }
 
 /**
  * @brief Start a move action
  */
-static void StartWalk1(int pnum, int xvel, int yvel, int dir)
+static void PlrStartWalk(int pnum, int dir)
 {
-	int px, py;
+	int animlen, vel, xvel, yvel, px, py;
 
-	plr._pmode = PM_WALK;
-	plr._pVar4 = xvel; // WALK_XVEL : velocity of the player in the X-direction
-	plr._pVar5 = yvel; // WALK_YVEL : velocity of the player in the Y-direction
-	plr._pxoff = 0;
-	plr._pyoff = 0;
-	//plr._pVar3 = dir;  // Player's direction when ending movement.
-	plr._pVar6 = 0;    // WALK_XOFF : _pxoff value in a higher range
-	plr._pVar7 = 0;    // WALK_YOFF : _pyoff value in a higher range
-	plr._pVar8 = 0;    // WALK_TICK : speed helper
+	vel = plr._pMaxVelo;
+
+	xvel = offset_x[dir] * vel;
+	yvel = offset_y[dir] * vel;
+
+	animlen = DUN_WIDTH / vel;
+	// if (offset_x[dir] * offset_y[dir] != 0) {
+	if (!(dir & 1)) {
+		xvel = xvel * 181 / 256;
+		yvel = yvel * 181 / 256;
+		animlen = ((unsigned)animlen * 362 + 128) / 256;
+	}
+	plr._pVar2 = xvel * animlen; // WALK_XDIST
+	plr._pVar3 = yvel * animlen; // WALK_YDIST
+
+	// make the first step (to keep it in sync with MonStartWalk)
+	plr._ppos.x += xvel;
+	plr._ppos.y += yvel;
+
+	plr._pVar6 = plr._pVar4 = xvel; // WALK_XVEL_MAX, WALK_XVEL : velocity of the player in the X-direction
+	plr._pVar7 = plr._pVar5 = yvel; // WALK_YVEL_MAX, WALK_YVEL : velocity of the player in the Y-direction
+	plr._pVar8 = 0;                 // WALK_TICK : speed helper
 
 	px = plr._px;
 	py = plr._py;
-	assert(plr._poldx == px);
-	assert(plr._poldy == py);
-
+	assert(dPlayer[px][py] == pnum + 1);
 	px += offset_x[dir];
 	py += offset_y[dir];
-	plr._pfutx = /*plr._pVar1 =*/ px; // the Player's x-coordinate after the movement
-	plr._pfuty = /*plr._pVar2 =*/ py; // the Player's y-coordinate after the movement
-
-	dPlayer[px][py] = -(pnum + 1);
-}
-
-/**
- * @brief Start a move action and shift to the future position
- */
-static void StartWalk2(int pnum, int xvel, int yvel, int xoff, int yoff, int dir)
-{
-	int px, py;
-
-	plr._pmode = PM_WALK2;
-	plr._pVar4 = xvel;       // WALK_XVEL : velocity of the player in the X-direction
-	plr._pVar5 = yvel;       // WALK_YVEL : velocity of the player in the Y-direction
-	plr._pxoff = xoff;       // Offset player sprite to align with their previous tile position
-	plr._pyoff = yoff;
-	plr._pVar6 = xoff << PLR_WALK_SHIFT;  // WALK_XOFF : _pxoff value in a higher range
-	plr._pVar7 = yoff << PLR_WALK_SHIFT;  // WALK_YOFF : _pyoff value in a higher range
-	//plr._pVar3 = dir;      // Player's direction when ending movement.
-	plr._pVar8 = 0;          // WALK_TICK : speed helper
-
-	px = plr._px;
-	py = plr._py;
-	assert(plr._poldx == px);
-	assert(plr._poldy == py);
-	dPlayer[px][py] = -(pnum + 1);
-	px += offset_x[dir];
-	py += offset_y[dir];
-	plr._px = plr._pfutx = px; // Move player to the next tile to maintain correct render order
-	plr._py = plr._pfuty = py;
+	plr._px = px; // the Player's x-coordinate after the movement
+	plr._py = py; // the Player's y-coordinate after the movement
 	dPlayer[px][py] = pnum + 1;
-	if (pnum == mypnum) {
-		myview.x = plr._px;
-		myview.y = plr._py;
-		ScrollInfo._sxoff = -plr._pxoff;
-		ScrollInfo._syoff = -plr._pyoff;
-	}
-	//if (plr._plid != NO_LIGHT) {
-		ChangeLightXY(plr._plid, plr._px, plr._py);
-		ChangeLightScreenOff(plr._plid, plr._pxoff, plr._pyoff);
-	//}
 }
 
-static void StartWalk(int pnum, int dir)
+static void PlrWalkDir(int pnum, int dir)
 {
-	int mwi;
-
-	static_assert(TILE_WIDTH / TILE_HEIGHT == 2, "StartWalk relies on fix width/height ratio of the floor-tile.");
-	static_assert(PLR_WALK_SHIFT == MON_WALK_SHIFT, "To reuse MWVel in StartWalk, PLR_WALK_SHIFT must be equal to MON_WALK_SHIFT.");
-	assert(PLR_WALK_ANIMLEN < lengthof(MWVel));
-	assert(PLR_WALK_ANIMLEN == 8); // StartWalk relies on fix walk-animation length to calculate the x/y velocity
-	assert(PlrAnimFrameLens[PA_WALK] == 1);
-	mwi = MWVel[PLR_WALK_ANIMLEN - (plr._pIWalkSpeed == 0 ? 0 : (1 + plr._pIWalkSpeed)) - 1];
-	switch (dir) {
-	case DIR_N:
-		StartWalk1(pnum, 0, -(mwi >> 1), dir);
-		break;
-	case DIR_NE:
-		StartWalk1(pnum, (mwi >> 1), -(mwi >> 2), dir);
-		break;
-	case DIR_E:
-		StartWalk2(pnum, mwi, 0, -TILE_WIDTH, 0, dir);
-		break;
-	case DIR_SE:
-		StartWalk2(pnum, (mwi >> 1), (mwi >> 2), -TILE_WIDTH/2, -TILE_HEIGHT/2, dir);
-		break;
-	case DIR_S:
-		StartWalk2(pnum, 0, (mwi >> 1), 0, -TILE_HEIGHT, dir);
-		break;
-	case DIR_SW:
-		StartWalk2(pnum, -(mwi >> 1), (mwi >> 2), TILE_WIDTH/2, -TILE_HEIGHT/2, dir);
-		break;
-	case DIR_W:
-		StartWalk1(pnum, -mwi, 0, dir);
-		break;
-	case DIR_NW:
-		StartWalk1(pnum, -(mwi >> 1), -(mwi >> 2), dir);
-		break;
-	default:
-		ASSUME_UNREACHABLE
-		break;
-	}
-
 	if (!(plr._pGFXLoad & PGF_WALK)) {
 		LoadPlrGFX(pnum, PGF_WALK);
 	}
 
-	NewPlrAnim(pnum, PGX_WALK, dir);
-
-	if (pnum == mypnum) {
-		// assert(ScrollInfo._sdx == 0);
-		// assert(ScrollInfo._sdy == 0);
-		// assert(plr._poldx == myview.x);
-		// assert(plr._poldy == myview.y);
-		// ScrollInfo._sdx = plr._poldx - myview.x;
-		// ScrollInfo._sdy = plr._poldy - myview.y;
-
-#if DEBUG_MODE
-		for (int i = 0; i < lengthof(dir2sdir); i++)
-			assert(dir2sdir[i] == 1 + i);
-#endif
-		dir = 1 + dir; // == dir2sdir[dir];
-		/*if (!gbZoomInFlag) {
-			if (abs(ScrollInfo._sdx) >= 3 || abs(ScrollInfo._sdy) >= 3) {
-				ScrollInfo._sdir = SDIR_NONE;
-			} else {
-				ScrollInfo._sdir = dir;
-			}
-		} else if (abs(ScrollInfo._sdx) >= 2 || abs(ScrollInfo._sdy) >= 2) {
-			ScrollInfo._sdir = SDIR_NONE;
-		} else {*/
-			ScrollInfo._sdir = dir;
-		//}
+	int walkFrame = 0;
+	int walkFrameCnt/* = 0*/;
+	if (plr._pVar1 == PM_WALK) { // STAND_PREV_MODE
+		walkFrame = plr._pAnimFrame;
+		walkFrameCnt = plr._pAnimCnt;
 	}
+
+	NewPlrAnim(pnum, PM_WALK, dir);
+
+	PlrStartWalk(pnum, dir);
+
+	if (walkFrame != 0) {
+		plr._pAnimFrame = walkFrame;
+		plr._pAnimCnt = walkFrameCnt;
+	}
+
+	UpdateScrollInfo(pnum);
 }
 
 static void StartAttack(int pnum)
@@ -1269,18 +1153,18 @@ static void StartAttack(int pnum)
 		dy = plr._pDestParam2;
 		break;
 	case ACTION_ATTACKMON:
-		dx = monsters[i]._mfutx;
-		dy = monsters[i]._mfuty;
+		dx = monsters[i]._mpos.x;
+		dy = monsters[i]._mpos.y;
 		break;
 	case ACTION_ATTACKPLR:
-		dx = plx(i)._pfutx;
-		dy = plx(i)._pfuty;
+		dx = plx(i)._ppos.x;
+		dy = plx(i)._ppos.y;
 		break;
 	case ACTION_OPERATE:
 		dx = i;
 		dy = plr._pDestParam2;
 		i = plr._pDestParam4;
-		assert(abs(dObject[dx][dy]) == i + 1);
+		// assert(abs(dObject[(unsigned)dx / DUN_WIDTH][(unsigned)dy / DUN_WIDTH]) == i + 1);
 		if (objects[i]._oBreak == OBM_UNBREAKABLE) {
 			OperateObject(pnum, i, false);
 			return; // true;
@@ -1293,7 +1177,7 @@ static void StartAttack(int pnum)
 
 	sn = plr._pDestParam3;
 	sl = plr._pDestParam4;
-	dir = GetDirection(plr._px, plr._py, dx, dy);
+	dir = GetDirection(plr._ppos, { dx, dy });
 	ss = plr._pIBaseAttackSpeed;
 	if (sn == SPL_WHIPLASH) {
 		ss += 3;
@@ -1303,7 +1187,6 @@ static void StartAttack(int pnum)
 		ss -= 3;
 	}
 
-	plr._pmode = PM_ATTACK;
 	plr._pVar4 = ss; // ATTACK_SPEED
 	plr._pVar5 = sn; // ATTACK_SKILL
 	plr._pVar6 = sl; // ATTACK_SKILL_LEVEL
@@ -1313,7 +1196,7 @@ static void StartAttack(int pnum)
 	if (!(plr._pGFXLoad & PGF_ATTACK)) {
 		LoadPlrGFX(pnum, PGF_ATTACK);
 	}
-	NewPlrAnim(pnum, PGX_ATTACK, dir);
+	NewPlrAnim(pnum, PM_ATTACK, dir);
 
 	AssertFixPlayerLocation(pnum);
 	// return true;
@@ -1330,12 +1213,12 @@ static void StartRangeAttack(int pnum)
 		dy = plr._pDestParam2;
 		break;
 	case ACTION_RATTACKMON:
-		dx = monsters[i]._mfutx;
-		dy = monsters[i]._mfuty;
+		dx = monsters[i]._mpos.x;
+		dy = monsters[i]._mpos.y;
 		break;
 	case ACTION_RATTACKPLR:
-		dx = plx(i)._pfutx;
-		dy = plx(i)._pfuty;
+		dx = plx(i)._ppos.x;
+		dy = plx(i)._ppos.y;
 		break;
 	default:
 		ASSUME_UNREACHABLE
@@ -1352,14 +1235,13 @@ static void StartRangeAttack(int pnum)
 	plr._pVar6 = sl;    // RATTACK_SKILL_LEVEL
 	plr._pVar7 = FALSE; // RATTACK_ACTION_PROGRESS : 'flag' of launch
 	plr._pVar8 = 0;     // RATTACK_TICK : speed helper
-	plr._pmode = PM_RATTACK;
 
-	dir = GetDirection(plr._px, plr._py, dx, dy);
+	dir = GetDirection(plr._ppos, { dx, dy });
 
 	if (!(plr._pGFXLoad & PGF_ATTACK)) {
 		LoadPlrGFX(pnum, PGF_ATTACK);
 	}
-	NewPlrAnim(pnum, PGX_ATTACK, dir);
+	NewPlrAnim(pnum, PM_RATTACK, dir);
 
 	AssertFixPlayerLocation(pnum);
 }
@@ -1374,13 +1256,11 @@ static void StartTurn(int pnum, int dir)
 
 static void StartBlock(int pnum, int dir)
 {
-	plr._pmode = PM_BLOCK;
 	plr._pVar1 = 8 - plr._pAnims[PGX_BLOCK].paFrames; // BASE_BLOCK_EXTENSION
-	plr._pVar2 = 0; // BLOCK_EXTENSION : extended blocking
 	if (!(plr._pGFXLoad & PGF_BLOCK)) {
 		LoadPlrGFX(pnum, PGF_BLOCK);
 	}
-	NewPlrAnim(pnum, PGX_BLOCK, dir);
+	NewPlrAnim(pnum, PM_BLOCK, dir);
 
 	AssertFixPlayerLocation(pnum);
 }
@@ -1397,15 +1277,15 @@ static void StartSpell(int pnum)
 		dy = plr._pDestParam2;
 		break;
 	case ACTION_SPELLMON:
-		dx = monsters[i]._mfutx;
-		dy = monsters[i]._mfuty;
+		dx = monsters[i]._mpos.x;
+		dy = monsters[i]._mpos.y;
 		break;
 	case ACTION_SPELLPLR:
 		// preserve target information for the resurrect spell
 		if (plr._pDestParam3 == SPL_RESURRECT) // SPELL_NUM
 			plr._pDestParam4 = i;              // SPELL_LEVEL
-		dx = plx(i)._pfutx;
-		dy = plx(i)._pfuty;
+		dx = plx(i)._ppos.x;
+		dy = plx(i)._ppos.y;
 		break;
 	default:
 		ASSUME_UNREACHABLE
@@ -1418,11 +1298,10 @@ static void StartSpell(int pnum)
 	plr._pVar6 = plr._pDestParam4; // SPELL_LEVEL
 	plr._pVar7 = FALSE;            // SPELL_ACTION_PROGRESS : 'flag' of cast
 	plr._pVar8 = 0;                // SPELL_TICK : speed helper
-	plr._pmode = PM_SPELL;
 
 	sd = &spelldata[plr._pVar5]; // SPELL_NUM
 	if (sd->sSkillFlags & SDFLAG_TARGETED)
-		plr._pdir = GetDirection(plr._px, plr._py, dx, dy);
+		plr._pdir = GetDirection(plr._ppos, { dx, dy });
 
 	static_assert((int)PGX_LIGHTNING - (int)PGX_FIRE == (int)STYPE_LIGHTNING - (int)STYPE_FIRE, "StartSpell expects ordered player_graphic_idx and magic_type I.");
 	static_assert((int)PGX_MAGIC - (int)PGX_FIRE == (int)STYPE_MAGIC - (int)STYPE_FIRE, "StartSpell expects ordered player_graphic_idx and magic_type II.");
@@ -1436,9 +1315,9 @@ static void StartSpell(int pnum)
 	if (!(plr._pGFXLoad & gfx)) {
 		LoadPlrGFX(pnum, gfx);
 	}
-	NewPlrAnim(pnum, animIdx, plr._pdir);
+	NewPlrAnim(pnum, PM_SPELL, plr._pdir);
 
-	PlaySfxLoc(sd->sSFX, plr._px, plr._py);
+	PlaySfxLoc(sd->sSFX, plr._ppos);
 
 	AssertFixPlayerLocation(pnum);
 }
@@ -1446,7 +1325,7 @@ static void StartSpell(int pnum)
 static void StartPickItem(int pnum)
 {
 	if (pnum == mypnum && pcursicon == CURSOR_HAND) {
-		NetSendCmdGItem(!gbInvflag ? CMD_AUTOGETITEM : CMD_GETITEM, plr._pDestParam4);
+		NetSendCmdGItem(plr._pDestParam4);
 	}
 }
 
@@ -1462,26 +1341,33 @@ static void StartTalk(int pnum)
 
 void RemovePlrFromMap(int pnum)
 {
-	int pp, dx, dy, y, x;
+	int p1, dx, dy, y, x;
 
 	if ((unsigned)pnum >= MAX_PLRS) {
 		dev_fatal("RemovePlrFromMap: illegal player %d", pnum);
 	}
 
-	dx = plr._poldx;
-	dy = plr._poldy;
-	assert(dx >= 1 && dx < MAXDUNX - 1);
-	assert(dy >= 1 && dy < MAXDUNY - 1);
-	static_assert(DBORDERX >= 1 && DBORDERY >= 1, "RemovePlrFromMap expects a large enough border.");
-
-	pp = pnum + 1;
+	p1 = pnum + 1;
+	dx = (unsigned)plr._ppos.x / DUN_WIDTH;
+	dy = (unsigned)plr._ppos.y / DUN_WIDTH;
+	assert(dx > 0 && dx < MAXDUNX - 1);
+	assert(dy > 0 && dy < MAXDUNY - 1);
+	static_assert(DBORDERX > 0 && DBORDERY > 0, "RemovePlrFromMap expects a large enough border.");
 	for (x = dx - 1; x <= dx + 1; x++) {
 		for (y = dy - 1; y <= dy + 1; y++) {
-			if (abs(dPlayer[x][y]) == pp) {
+			if (dPlayer[x][y] == p1) {
 				dPlayer[x][y] = 0;
 			}
 		}
 	}
+#if DEBUG_MODE || DEV_MODE
+	for (x = 0; x < MAXDUNX; x++) {
+		for (y = 0; y < MAXDUNY; y++) {
+			if (dPlayer[x][y] == p1)
+				app_fatal("dPlayer not cleared on %d:%d id:%d mode:%d value %d  loc %d:%d dir%d", x, y, pnum, plr._pmode, dPlayer[x][y], (unsigned)plr._ppos.x / DUN_WIDTH, (unsigned)plr._ppos.y / DUN_WIDTH, plr._pdir);
+		}
+	}
+#endif
 }
 
 static void PlrStartGetHit(int pnum, int dir)
@@ -1489,13 +1375,12 @@ static void PlrStartGetHit(int pnum, int dir)
 	if (!(plr._pGFXLoad & PGF_GOTHIT)) {
 		LoadPlrGFX(pnum, PGF_GOTHIT);
 	}
-	NewPlrAnim(pnum, PGX_GOTHIT, dir);
+	NewPlrAnim(pnum, PM_GOTHIT, dir);
 
-	plr._pmode = PM_GOTHIT;
 	plr._pVar8 = 0; // GOTHIT_TICK
 	RemovePlrFromMap(pnum);
 	dPlayer[plr._px][plr._py] = pnum + 1;
-	FixPlayerLocation(pnum);
+	PlrPlace(pnum);
 }
 
 static void PlrGetKnockback(int pnum, int dir)
@@ -1513,10 +1398,8 @@ static void PlrGetKnockback(int pnum, int dir)
 			RemovePlrFromMap(pnum);
 			plr._px = newx;
 			plr._py = newy;
-			ChangeLightXYOff(plr._plid, newx, newy);
-			ChangeVisionXY(plr._pvid, newx, newy);
 			dPlayer[newx][newy] = pnum + 1;
-			FixPlayerLocation(pnum);
+			PlrPlace(pnum);
 		}
 	}
 }
@@ -1535,12 +1418,12 @@ void PlrHitByAny(int pnum, int mpnum, int dam, unsigned hitflags, int dir)
 		// dam = 0;
 	}
 
-	PlaySfxLocN(sgSFXSets[SFXS_PLR_69][plr._pClass], plr._px, plr._py, 2);
+	PlaySfxLocN(sgSFXSets[SFXS_PLR_69][plr._pClass], plr._ppos, 2);
 
 	static_assert(MAX_PLRS <= MAX_MINIONS, "PlrHitByAny uses a single int to store player and monster sources.");
 	if (!(plr._pIFlags & ISPL_NO_BLEED) && (hitflags & ISPL_FAKE_CAN_BLEED)
 	 && random_(47, 128) < ((hitflags & ISPL_BLEED) ? 8 : 1))
-		AddMissile(0, 0, 0, 0, 0, MIS_BLEED, mpnum < MAX_PLRS ? (mpnum < 0 ? MST_OBJECT : MST_PLAYER) : MST_MONSTER, mpnum, pnum); // TODO: prevent golems from acting like a player?
+		AddMissile({ 0, 0 }, { 0, 0 }, 0, MIS_BLEED, mpnum < MAX_PLRS ? (mpnum < 0 ? MST_OBJECT : MST_PLAYER) : MST_MONSTER, mpnum, -(pnum + 1));
 	knockback = (hitflags & ISPL_KNOCKBACK) != 0;
 	stun = (hitflags & ISPL_FAKE_FORCE_STUN) || (dam << ((hitflags & ISPL_STUN) ? 3 : 2)) >= plr._pMaxHP;
 	if (knockback || stun) {
@@ -1713,34 +1596,34 @@ static void PlrDoWalk(int pnum)
 	}
 	if (stepAnim) {
 		PlrStepAnim(pnum);
-		// assert(PlrAnimFrameLens[PGX_WALK] == 1);
-		// PlrChangeOffset(pnum); -- unnecessary in case the velocity is based on _pIWalkSpeed
 	}
-	assert(PlrAnimFrameLens[PGX_WALK] == 1);
-	if ((plr._pAnimFrame & 3) == 3) {
+	// assert(plr._pAnimFrameLen == 1);
+	if ((plr._pAnimFrame & 3) == 3/*&& plr._pAnimCnt == 0*/) {
 		PlayWalkSfx(pnum);
 	}
 
-	assert(PlrAnimFrameLens[PGX_WALK] == 1);
-	// assert(plr._pAnims[PGX_WALK].paFrames == plr._pAnimLen);
-	if (plr._pAnimFrame < plr._pAnimLen) {
-		PlrChangeOffset(pnum);
+	PlrChangeOffset(pnum);
+
+	if (plr._pVar2 != 0 || plr._pVar3 != 0) { // WALK_XDIST, WALK_YDIST
 		return;
 	}
+	RemovePlrFromMap(pnum);
+	px = (unsigned)plr._ppos.x / DUN_WIDTH;
+	py = (unsigned)plr._ppos.y / DUN_WIDTH;
 
-	dPlayer[plr._poldx][plr._poldy] = 0;
-	px = plr._pfutx;
-	py = plr._pfuty;
-
-	ChangeLightXYOff(plr._plid, px, py);
-	ChangeVisionXY(plr._pvid, px, py);
 	plr._px = px;
 	plr._py = py;
-	FixPlayerLocation(pnum);
 	dPlayer[px][py] = pnum + 1;
-	//PlrStartStand(pnum);
-	StartStand(pnum);
-	//ClearPlrPVars(pnum);
+	PlrPlace(pnum);
+	if (plr._pDestAction != ACTION_NONE) {
+		// assert(plr._pmode == PM_WALK);
+		plr._pVar1 = PM_WALK; // STAND_PREV_MODE
+		plr._pmode = PM_STAND;
+	} else {
+		//PlrStartStand(pnum);
+		StartStand(pnum);
+		//ClearPlrPVars(pnum);
+	}
 }
 
 static void ReduceItemDur(ItemStruct* pi, BYTE iLoc, int pnum)
@@ -1940,7 +1823,10 @@ static bool PlrHitPlr(int offp, int sn, int sl, int pnum)
 		break;
 	}
 
-	dam -= plr._pIAbsAnyHit + plr._pIAbsPhyHit;
+	dam -= plr._pIAbsPhyHit;
+	if (dam < 0)
+		dam = 0;
+	dam -= plr._pIAbsAnyHit;
 	if (dam > 0 && plx(offp)._pILifeSteal != 0) {
 		PlrIncHp(offp, (dam * plx(offp)._pILifeSteal) >> 7);
 	}
@@ -1975,40 +1861,229 @@ static bool PlrHitPlr(int offp, int sn, int sl, int pnum)
 	return true;
 }
 
-static int PlrTryHit(int pnum, int dir)
+static void PlrChargeMonst(int pnum, int sl, int minbl, int maxbl, int mnum)
 {
-	int dx, dy, mpo, sn, sl;
+	MonsterStruct* mon;
+	int hper, dam, hitFlags;
+	bool ret;
 
-	plr._pdir = dir;
-	dx = plr._px + offset_x[dir];
-	dy = plr._py + offset_y[dir];
+	if (mnum < MAX_MINIONS)
+		return;
+	mon = &monsters[mnum];
+
+	hper = sl * 16 - mon->_mArmorClass;
+	if (!CheckHit(hper) && mon->_mmode != MM_STONE)
+		return;
+
+	if (!CheckMonsterHit(mnum, &ret))
+		return;
+
+	dam = CalcMonsterDam(mon->_mMagicRes, MISR_BLUNT, minbl, maxbl, false);
+
+	//if (random_(151, 200) < plr._pICritChance)
+	//	dam <<= 1;
+
+	mon->_mhitpoints -= dam;
+
+	if (mon->_mhitpoints < (1 << 6)) {
+		MonKill(mnum, pnum);
+	} else {
+		hitFlags = (plr._pIFlags & ISPL_HITFLAGS_MASK) | ISPL_STUN;
+		//if (hitFlags & ISPL_NOHEALMON)
+		//	mon->_mFlags |= MFLAG_NOHEAL;
+		MonHitByPlr(mnum, pnum, dam, hitFlags, plr._pdir);
+	}
+}
+
+static void PlrChargePlr(int offp, int sl, int minbl, int maxbl, int pnum)
+{
+	int hper, dam, hitFlags;
+	if (plx(offp)._pTeam == plr._pTeam || plr._pInvincible)
+		return;
+
+	hper = sl * 16 - plr._pIAC;
+	if (!CheckHit(hper))
+		return;
+
+	if (PlrCheckBlock(pnum, 2 * plx(offp)._pLevel + 16, OPPOSITE(plx(offp)._pdir)))
+		return;
+
+	dam = CalcPlrDam(pnum, MISR_BLUNT, minbl, maxbl);
+
+	//if (random_(151, 200) < plx(offp)._pICritChance)
+	//	dam <<= 1;
+	if (!PlrDecHp(pnum, dam, DMGTYPE_PLAYER)) {
+		hitFlags = (plx(offp)._pIFlags & ISPL_HITFLAGS_MASK) | ISPL_STUN;
+		PlrHitByAny(pnum, offp, dam, hitFlags, plx(offp)._pdir);
+	}
+}
+
+static bool PlrHitCallback(int mponum, int pnum)
+{
+	int sn, sl;
+	bool result;
+
 	sn = plr._pVar5; // ATTACK_SKILL
-	sl = plr._pVar6, // ATTACK_SKILL_LEVEL
-
-	mpo = dMonster[dx][dy];
-	if (mpo != 0) {
-		mpo = CheckMonCol(mpo);
-		return (mpo >= 0 && PlrHitMonst(pnum, sn, sl, mpo)) ? 1 : 0;
-	}
-	mpo = dPlayer[dx][dy];
-	if (mpo != 0) {
-		mpo = CheckPlrCol(mpo);
-		return (mpo >= 0 && PlrHitPlr(pnum, sn, sl, mpo)) ? 1 : 0;
-	}
-	mpo = dObject[dx][dy];
-	if (mpo != 0) {
-		mpo = mpo >= 0 ? mpo - 1 : -(mpo + 1);
-		if (objects[mpo]._oBreak == OBM_BREAKABLE) {
-			OperateObject(pnum, mpo, false);
-			return 0; // do not reduce the durability if the target is an object
+	sl = plr._pVar6; // ATTACK_SKILL_LEVEL
+	if (mponum >= 0) {
+		result = PlrHitMonst(pnum, sn, sl, mponum);
+	} else {
+		mponum = -(mponum + 1);
+		if (mponum < MAX_PLRS) {
+			result = PlrHitPlr(pnum, sn, sl, mponum);
+		} else {
+			mponum -= MAX_PLRS;
+			ObjHitByAny(mponum);
+			result = false; // do not reduce the durability if the target is an object
 		}
 	}
-	return 0;
+	plr._pVar3 += result ? 1 : 0; // HIT_COUNTER
+	// does not matter
+	return false;
+}
+
+static bool PlrChargeCallback(int mponum, int pnumLvlDist)
+{
+	int pnum, sl, dist, minbl, maxbl;
+	static_assert(MAX_PLRS <= (1 << 16), "Spell-level information can not propagated to PlrChargeCallback.");
+	static_assert(MAXSPLLEVEL <= 0xFF, "Distance information can not propagated to PlrChargeCallback.");
+	pnum = pnumLvlDist & 0xFFFF;
+	sl = (pnumLvlDist >> 16) & 0xFF;
+	dist = (pnumLvlDist >> 24) & 0xFF;
+
+	minbl = plr._pIChMinDam;
+	maxbl = plr._pIChMaxDam;
+	//if (maxbl != 0) {
+		minbl = (dist * minbl) >> 5;
+		maxbl = (dist * maxbl) >> 5;
+	//}
+
+	if (mponum >= 0) {
+		// PlrHitMonst(pnum, SPL_CHARGE, sl, mponum);
+		PlrChargeMonst(pnum, sl, minbl, maxbl, mponum);
+	} else {
+		mponum = -(mponum + 1);
+		if (mponum < MAX_PLRS) {
+			// PlrHitPlr(pnum, SPL_CHARGE, sl, mponum);
+			PlrChargePlr(pnum, sl, minbl, maxbl, mponum);
+		} else {
+			mponum -= MAX_PLRS;
+			ObjHitByAny(mponum);
+		}
+	}
+	// does not matter
+	return false;
+}
+
+static void PlrTryHit(int pnum)
+{
+	int dir, dx, dy, hitcnt;
+
+	dir = plr._pdir;
+	dx = plr._px + offset_x[dir];
+	dy = plr._py + offset_y[dir];
+
+	plr._pVar3 = 0; // HIT_COUNTER
+	RECT32 rect = { dx * DUN_WIDTH, dy * DUN_WIDTH, DUN_WIDTH, DUN_WIDTH };
+	if (plr._pVar5 == SPL_SWIPE) { // ATTACK_SKILL
+		switch (dir) {
+		case DIR_S:  rect = { (dx - 1) * DUN_WIDTH, (dy - 1) * DUN_WIDTH, 2 * DUN_WIDTH, 2 * DUN_WIDTH }; break;
+		case DIR_W:  rect = { (dx + 0) * DUN_WIDTH, (dy - 1) * DUN_WIDTH, 2 * DUN_WIDTH, 2 * DUN_WIDTH }; break;
+		case DIR_N:  rect = { (dx + 0) * DUN_WIDTH, (dy + 0) * DUN_WIDTH, 2 * DUN_WIDTH, 2 * DUN_WIDTH }; break;
+		case DIR_E:  rect = { (dx - 1) * DUN_WIDTH, (dy + 0) * DUN_WIDTH, 2 * DUN_WIDTH, 2 * DUN_WIDTH }; break;
+		case DIR_NE: 
+		case DIR_SW: rect = { (dx - 1) * DUN_WIDTH, (dy + 0) * DUN_WIDTH, 3 * DUN_WIDTH, 1 * DUN_WIDTH }; break;
+		case DIR_SE:
+		case DIR_NW: rect = { (dx + 0) * DUN_WIDTH, (dy - 1) * DUN_WIDTH, 1 * DUN_WIDTH, 3 * DUN_WIDTH }; break;
+		default: ASSUME_UNREACHABLE; break;
+		}
+	}
+	CheckHRectAreaHit(rect, PlrHitCallback, pnum);
+
+	hitcnt = plr._pVar3; // HIT_COUNTER
+	if (hitcnt != 0) {
+		WeaponDur(pnum, 40 - hitcnt * 8);
+	}
+}
+
+void PlrStartCharge(int pnum, POS32 dp, int spllvl)
+{
+	int dir, chv, aa;
+	// assert((unsigned)pnum < MAX_PLRS);
+	dir = GetDirection(plr._ppos, dp);
+	NewPlrAnim(pnum, PM_CHARGE, dir);
+
+	chv = 2 * plr._pMaxVelo;
+	aa = plr._pMaxVelo / (DUN_WIDTH / PLR_WALK_ANIMLEN / 2);
+
+	POS32 v = GetVelo(plr._ppos, dp, chv);
+	plr._pVar7 = v.x; // CHARGE_VELO_X
+	plr._pVar8 = v.y; // CHARGE_VELO_Y
+
+	plr._pVar1 = (int)(sqrt(GetDunDistance2(plr._ppos, dp)) * (1 << DUN_SHIFT)) / chv; // CHARGE_MAX_DIST
+	plr._pVar2 = 0;      // CHARGE_DIST
+	plr._pVar3 = spllvl; // CHARGE_LEVEL
+	plr._pVar4 = aa;     // CHARGE_ANIM_ADD
+	// assert(dPlayer[(unsigned)plr._ppos.x / DUN_WIDTH][(unsigned)plr._ppos.y / DUN_WIDTH] == pnum + 1);
+}
+
+static void PlrDoCharge(int pnum)
+{
+	int mx, my, dist, spllvl;
+	POS32 np;
+	bool hit = true;
+
+	plr._pVar2 += plr._pVar4; // CHARGE_DIST += CHARGE_ANIM_ADD
+	mx = (unsigned)plr._ppos.x / DUN_WIDTH;
+	my = (unsigned)plr._ppos.y / DUN_WIDTH;
+	dPlayer[mx][my] = 0;
+	np = plr._ppos;
+	np.x += plr._pVar7; // CHARGE_VELO_X
+	np.y += plr._pVar8; // CHARGE_VELO_Y
+	mx = (unsigned)np.x / DUN_WIDTH;
+	my = (unsigned)np.y / DUN_WIDTH;
+	if (PosOkActor(mx, my)) {
+		SetPlayerPos(pnum, np);
+		//assert(dMonster[mx][my] == 0);
+		//assert(dPlayer[mx][my] == 0);
+		dPlayer[mx][my] = pnum + 1;
+		plr._pVar1--; // CHARGE_MAX_DIST
+		if (plr._pVar1 > 0) {
+			// assert(plr._pAnimFrameLen == 1);
+			plr._pAnimFrame += plr._pVar4 - 1; // CHARGE_ANIM_ADD
+			assert(plr._pAnimLen == PLR_WALK_ANIMLEN);
+			if (plr._pAnimFrame > PLR_WALK_ANIMLEN)
+				plr._pAnimFrame -= PLR_WALK_ANIMLEN;
+			ChangeLightXY(plr._plid, plr._ppos);
+			ChangeVisionXY(plr._pvid, plr._ppos);
+
+			UpdateScrollInfo(pnum);
+			return;
+		}
+		hit = false;
+	}
+
+	dist = plr._pVar2;   // CHARGE_DIST
+	spllvl = plr._pVar3; // CHARGE_LEVEL
+	// assert(plr._pHitPoints != 0);
+	if (!hit) {
+		PlrStartStand(pnum);
+		return;
+	}
+	//if (spllvl < 10)
+		PlrHitByAny(pnum, -1, 0, ISPL_FAKE_FORCE_STUN, OPPOSITE(plr._pdir));
+	//else
+	//	PlaySfxLoc(IS_BHIT, plr._ppos);
+	dist = dist + 40;
+	if (dist > 96)
+		dist = 96;
+
+	RECT32 rect = { mx * DUN_WIDTH, my * DUN_WIDTH, DUN_WIDTH, DUN_WIDTH };
+	CheckHRectAreaHit(rect, PlrChargeCallback, (dist << 24) | (spllvl << 16) | pnum);
 }
 
 static void PlrDoAttack(int pnum)
 {
-	int dir, hitcnt;
 	bool stepAnim = false;
 
 	plr._pVar8++;         // ATTACK_TICK
@@ -2050,37 +2125,26 @@ static void PlrDoAttack(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-
-	if (plr._pAnimFrame < plr._pAFNum - 1)
+	// assert(plr._pAnimFrameLen == 1);
+	if (plr._pAnimFrame < plr._pAFNum - 1/*|| (plr._pAnimFrame == plr._pAFNum - 1 && plr._pAnimCnt < plr._pAnimFrameLen - 1))*/)
 		return;
 	if (plr._pVar7 == 0) { // ATTACK_ACTION_PROGRESS
 		plr._pVar7 = 1;
-		PlaySfxLocN(PS_SWING, plr._px, plr._py, 2);
+		PlaySfxLocN(PS_SWING, plr._ppos, 2);
 	}
-	if (plr._pAnimFrame == plr._pAFNum - 1) {
+	if (plr._pAnimFrame == plr._pAFNum - 1/*|| (plr._pAnimFrame == plr._pAFNum && plr._pAnimCnt < plr._pAnimFrameLen - 1))*/) {
 		return;
 	}
 	if (plr._pVar7 == 1) {
 		plr._pVar7 = 2;
-		dir = plr._pdir;
-		hitcnt = PlrTryHit(pnum, dir);
-		if (plr._pVar5 == SPL_SWIPE) {
-			hitcnt += PlrTryHit(pnum, (dir + 1) & 7);
-			hitcnt += PlrTryHit(pnum, (dir + 7) & 7);
-		}
+		PlrTryHit(pnum);
 
-		if (hitcnt != 0) {
-			WeaponDur(pnum, 40 - hitcnt * 8);
-		}
 		// return early if the weapon is lost or triggered a got-hit/death animation
 		if (plr._pmode != PM_ATTACK) {
 			return;
 		}
-		plr._pdir = dir;
 	}
-	assert(PlrAnimFrameLens[PGX_ATTACK] == 1);
-	// assert(plr._pAnims[PGX_ATTACK].paFrames == plr._pAnimLen);
-	if (plr._pAnimFrame < plr._pAnimLen) {
+	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/) {
 		if (plr._pAnimFrame > plr._pAFNum
 		 && (plr._pDestAction == ACTION_ATTACK
 		  || plr._pDestAction == ACTION_ATTACKMON
@@ -2100,7 +2164,7 @@ static void PlrDoAttack(int pnum)
 static void PlrDoRangeAttack(int pnum)
 {
 	bool stepAnim = false;
-	int numarrows, sx, sy, dx, dy;
+	int numarrows, dx, dy;
 
 	plr._pVar8++;         // RATTACK_TICK
 	switch (plr._pVar4) { // RATTACK_SPEED
@@ -2141,16 +2205,14 @@ static void PlrDoRangeAttack(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-
-	if (plr._pAnimFrame < plr._pAFNum)
+	// assert(plr._pAnimFrameLen == 1);
+	if (plr._pAnimFrame < plr._pAFNum/*|| (plr._pAnimFrame == plr._pAFNum && plr._pAnimCnt < plr._pAnimFrameLen - 1))*/)
 		return;
 
 	if (!plr._pVar7) { // RATTACK_ACTION_PROGRESS
 		plr._pVar7 = TRUE;
 
 		numarrows = plr._pVar5 == SPL_MULTI_SHOT ? 3 : 1; // RATTACK_SKILL
-		sx = plr._px;
-		sy = plr._py;
 		dx = plr._pVar1; // RATTACK_TARGET_X
 		dy = plr._pVar2; // RATTACK_TARGET_Y
 
@@ -2158,24 +2220,23 @@ static void PlrDoRangeAttack(int pnum)
 			int xoff = 0;
 			int yoff = 0;
 			if (numarrows != 0) {
-				int angle = numarrows == 2 ? -1 : 1;
-				int x = dx - sx;
-				if (x != 0)
+				int angle = numarrows == 2 ? -1 * DUN_WIDTH : 1 * DUN_WIDTH;
+				int x = dx - plr._ppos.x;
+				if (abs(x) >= DUN_WIDTH)
 					yoff = x < 0 ? angle : -angle;
-				int y = dy - sy;
-				if (y != 0)
+				int y = dy - plr._ppos.y;
+				if (abs(y) >= DUN_WIDTH)
 					xoff = y < 0 ? -angle : angle;
 
 			}
-			AddMissile(sx, sy, dx + xoff, dy + yoff, plr._pdir,
+			const POS32 dp = { dx + xoff, dy + yoff };
+			AddMissile(plr._ppos, dp, plr._pdir,
 				spelldata[plr._pVar5].sMissile, MST_PLAYER, pnum, plr._pVar6); // RATTACK_SKILL, RATTACK_SKILL_LEVEL
 		}
 
 		WeaponDur(pnum, 40);
 	}
-	assert(PlrAnimFrameLens[PGX_ATTACK] == 1);
-	// assert(plr._pAnims[PGX_ATTACK].paFrames == plr._pAnimLen);
-	if (plr._pAnimFrame < plr._pAnimLen) {
+	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/) {
 		if (plr._pAnimFrame > plr._pAFNum
 		 && (plr._pDestAction == ACTION_RATTACK
 		  || plr._pDestAction == ACTION_RATTACKMON
@@ -2225,7 +2286,7 @@ bool PlrCheckBlock(int pnum, int bmod, int dir)
 				StartBlock(pnum, dir);
 			}
 
-			PlaySfxLoc(IS_ISWORD, plr._px, plr._py);
+			PlaySfxLoc(IS_ISWORD, plr._ppos);
 			if (random_(3, 10) == 0) {
 				ShieldDur(pnum);
 			}
@@ -2238,13 +2299,7 @@ bool PlrCheckBlock(int pnum, int bmod, int dir)
 
 static void PlrDoBlock(int pnum)
 {
-	int extlen;
-
-	if (plr._pVar2 != 0) { // BLOCK_EXTENSION
-		plr._pVar2--;
-		plr._pAnimCnt--;
-		return;
-	}
+	int blocklen;
 
 	if (plr._pIFlags & ISPL_FASTBLOCK) {
 		PlrStepAnim(pnum);
@@ -2261,13 +2316,10 @@ static void PlrDoBlock(int pnum)
 			plr._pAnimFrame = plr._pAnimLen; //  plr._pAnims[PGX_BLOCK].paFrames;
 			plr._pAnimCnt = PlrAnimFrameLens[PGX_BLOCK] - 2;
 			// extend the blocking duration with a fixed amount
-			extlen = plr._pAnimLen * 4; // plr._pAnims[PGX_BLOCK].paFrames * 4;
-			if (plr._pIFlags & ISPL_FASTBLOCK) {
-				extlen >>= 1;
-			}
-			plr._pVar2 = extlen; // BLOCK_EXTENSION
-			// restore the base extension
-			plr._pVar1 = 8 - plr._pAnimLen; // BASE_BLOCK_EXTENSION
+			blocklen = plr._pAnimLen * 4; // plr._pAnims[PGX_BLOCK].paFrames * 4;
+			// add the base extension
+			blocklen += 8 - plr._pAnimLen; // BASE_BLOCK_EXTENSION
+			plr._pVar1 = blocklen;
 		} else if (plr._pDestAction == ACTION_NONE && plr._pVar1 > 0) { // BASE_BLOCK_EXTENSION
 			plr._pVar1--;
 			// jump to the last frame
@@ -2329,19 +2381,17 @@ static void PlrDoSpell(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-
-	if (plr._pAnimFrame < plr._pSFNum)
+	// assert(plr._pAnimFrameLen == 1);
+	if (plr._pAnimFrame < plr._pSFNum/*|| (plr._pAnimFrame == plr._pAFNum && plr._pAnimCnt < plr._pAnimFrameLen - 1))*/)
 		return;
 
 	if (!plr._pVar7) { // SPELL_ACTION_PROGRESS
 		plr._pVar7 = TRUE;
-
-		AddMissile(plr._px, plr._py, plr._pVar1, plr._pVar2, plr._pdir,    // SPELL_TARGET_X, SPELL_TARGET_Y
+		const POS32 dp = { plr._pVar1, plr._pVar2 }; // SPELL_TARGET_X, SPELL_TARGET_Y
+		AddMissile(plr._ppos, dp, plr._pdir,
 			spelldata[plr._pVar5].sMissile, MST_PLAYER, pnum, plr._pVar6); // SPELL_NUM, SPELL_LEVEL
 	}
-	assert(PlrAnimFrameLens[PGX_FIRE] == 1 && PlrAnimFrameLens[PGX_LIGHTNING] == 1 && PlrAnimFrameLens[PGX_MAGIC] == 1);
-	// assert(plr._pAnims[PGX_FIRE].paFrames == plr._pAnimLen || plr._pAnims[PGX_LIGHTNING].paFrames == plr._pAnimLen || plr._pAnims[PGX_MAGIC].paFrames == plr._pAnimLen);
-	if (plr._pAnimFrame < plr._pAnimLen) {
+	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/) {
 		if (plr._pAnimFrame > plr._pSFNum
 		 && (plr._pDestAction == ACTION_SPELL
 		  || plr._pDestAction == ACTION_SPELLMON
@@ -2382,10 +2432,8 @@ static void PlrDoGotHit(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-
-	assert(PlrAnimFrameLens[PGX_GOTHIT] == 1);
-	// assert(plr._pAnims[PGX_GOTHIT].paFrames == plr._pAnimLen);
-	if (plr._pAnimFrame < plr._pAnimLen)
+	// assert(plr._pAnimFrameLen == 1);
+	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/)
 		return;
 	//PlrStartStand(pnum);
 	StartStand(pnum);
@@ -2397,9 +2445,9 @@ static void PlrDoGotHit(int pnum)
 
 static void PlrDoDeath(int pnum)
 {
-	// assert(plr._pAnims[PGX_DEATH].paFrames == plr._pAnimLen);
-	if (plr._pAnimFrame == plr._pAnimLen) {
-		assert(PlrAnimFrameLens[PGX_DEATH] > 1);
+	// assert(plr._pAnimFrameLen == 1); ! not true, but it is ok because the last frame is the dead 'animation' and the anim-counter should be set to -1 if it was the case
+	if (plr._pAnimFrame == plr._pAnimLen/*&& plr._pAnimCnt == plr._pAnimFrameLen - 1*/) {
+		// assert(plr._pAnimFrameLen > 1);
 		plr._pAnimCnt = 0;
 		if (plr._pVar7 > 0 && --plr._pVar7 == 0) { // DEATH_DELAY
 			if (pnum == mypnum) {
@@ -2412,33 +2460,18 @@ static void PlrDoDeath(int pnum)
 				}
 			}
 		}
-		//dFlags[plr._px][plr._py] |= BFLAG_DEAD_PLAYER;
 	}
 }
 
-static int MakePlrPath(int pnum, int xx, int yy, bool endspace)
+static int MakePlrPath(int pnum, POS32 pos, bool endspace)
 {
-	int md = -1;
-	int8_t walkdir;
+	int xx, yy;
+	PathResult pr;
 
-	if (!endspace || PosOkPlayer(pnum, xx, yy))
-		md = FindPath(PosOkPlayer, pnum, plr._pfutx, plr._pfuty, xx, yy, &walkdir);
-	if (md < 0) {
-		return md;
-	}
-#if 0
-	if (md != 0 && !endspace) {
-		md--;
-	}
-
-	path[md] = DIR_NONE;
-	return path[0];
-#else
-	if (md == 0 || (md == 1 && !endspace)) {
-		walkdir = DIR_NONE;
-	}
-	return walkdir;
-#endif
+	xx = (unsigned)pos.x / DUN_WIDTH;
+	yy = (unsigned)pos.y / DUN_WIDTH;
+	pr = FindPath(PosOkPlayer, pnum, plr._px, plr._py, xx, yy, endspace);
+	return pr.prDist < 0 ? pr.prDist : pr.prDir;
 }
 
 static void CheckNewPath(int pnum)
@@ -2452,30 +2485,34 @@ static void CheckNewPath(int pnum)
 		return;
 	}
 	if (plr._pDestAction == ACTION_WALK) {
-		dir = MakePlrPath(pnum, plr._pDestParam1, plr._pDestParam2, true);
+		dir = MakePlrPath(pnum, { plr._pDestParam1, plr._pDestParam2 }, true);
 	} else if (plr._pDestAction == ACTION_WALKDIR) {
-		if (PathWalkable(plr._pfutx, plr._pfuty, dir2pdir[plr._pDestParam1])) // Don't start backtrack around obstacles
-			dir = MakePlrPath(pnum, plr._pfutx + offset_x[plr._pDestParam1], plr._pfuty + offset_y[plr._pDestParam1], true);
+		if (PathWalkable(plr._px, plr._py, dir2pdir[plr._pDestParam1])) // Don't start backtrack around obstacles
+			dir = MakePlrPath(pnum, { plr._ppos.x + offset_x[plr._pDestParam1] * DUN_WIDTH, plr._ppos.y + offset_y[plr._pDestParam1] * DUN_WIDTH }, true);
 		else
 			dir = -1;
 	} else if (plr._pDestAction == ACTION_ATTACKMON || plr._pDestAction == ACTION_TALK) {
 		if (!(monsters[plr._pDestParam1]._mFlags & MFLAG_HIDDEN))
-			dir = MakePlrPath(pnum, monsters[plr._pDestParam1]._mfutx, monsters[plr._pDestParam1]._mfuty, false);
+			dir = MakePlrPath(pnum, monsters[plr._pDestParam1]._mpos, false);
 		else
 			dir = -1;
 	} else if (plr._pDestAction == ACTION_ATTACKPLR) {
-		dir = MakePlrPath(pnum, plx(plr._pDestParam1)._pfutx, plx(plr._pDestParam1)._pfuty, false);
+		dir = MakePlrPath(pnum, plx(plr._pDestParam1)._ppos, false);
 	} else if (plr._pDestAction == ACTION_PICKUPITEM) {
-		dir = MakePlrPath(pnum, plr._pDestParam1, plr._pDestParam2, false);
+		dir = MakePlrPath(pnum, { plr._pDestParam1, plr._pDestParam2 }, false);
 	} else if (plr._pDestAction == ACTION_OPERATE || (plr._pDestAction == ACTION_SPELL && plr._pDestParam3 == SPL_DISARM)) {
 		static_assert((int)ODT_NONE == 0, "BitOr optimization of CheckNewPath expects ODT_NONE to be zero.");
-		dir = MakePlrPath(pnum, plr._pDestParam1, plr._pDestParam2, !(objects[plr._pDestParam4]._oSolidFlag | objects[plr._pDestParam4]._oDoorFlag));
+		dir = MakePlrPath(pnum, { plr._pDestParam1, plr._pDestParam2 }, !(objects[plr._pDestParam4]._oSolidFlag | objects[plr._pDestParam4]._oDoorFlag));
 	}
 	static_assert((int)DIR_NONE >= 0, "CheckNewPath uses negative value to define an invalid path.");
 	if (dir < 0) {
 		if (plr._pVar1 == PM_STAND) { // STAND_PREV_MODE
 			// inaccessible after the last action is finished -> skip the action
 			plr._pDestAction = ACTION_NONE;
+		} else if (plr._pVar1 == PM_WALK) { // STAND_PREV_MODE
+			// inaccessible after walking is finished -> skip the action
+			plr._pDestAction = ACTION_NONE;
+			StartStand(pnum);
 		} else {
 			// inaccessible while trying to repeat an action -> restore the mode
 			plr._pmode = plr._pVar1; // STAND_PREV_MODE
@@ -2483,17 +2520,21 @@ static void CheckNewPath(int pnum)
 		return;
 	}
 	if (dir != DIR_NONE) {
-		if (plr._pVar1 == PM_STAND) { // STAND_PREV_MODE
+		if (plr._pVar1 == PM_STAND || plr._pVar1 == PM_WALK) { // STAND_PREV_MODE
 			// walk is necessary after the last action is finished -> start walking
 			if (plr._pDestAction == ACTION_WALKDIR) { // || (plr._pDestAction == ACTION_WALK && path[1] == DIR_NONE)) {
 				plr._pDestAction = ACTION_NONE;
 			}
-			StartWalk(pnum, dir);
+			PlrWalkDir(pnum, dir);
 		} else {
 			// walk is necessary while trying to repeat an action -> restore the mode
 			plr._pmode = plr._pVar1; // STAND_PREV_MODE
 		}
 		return;
+	}
+
+	if (plr._pVar1 == PM_WALK) { // STAND_PREV_MODE
+		StartStand(pnum);
 	}
 
 	switch (plr._pDestAction) {
@@ -2714,7 +2755,7 @@ void ProcessPlayers()
 				if (plr._pTimer[PLTR_RAGE] == 0) {
 					if (lastTimer >= 0) {
 						plr._pTimer[PLTR_RAGE] = -RAGE_COOLDOWN_TICK;
-						PlaySfxLoc(sgSFXSets[SFXS_PLR_72][plr._pClass], plr._px, plr._py);
+						PlaySfxLoc(sgSFXSets[SFXS_PLR_72][plr._pClass], plr._ppos);
 					}
 					CalcPlrItemVals(pnum, false); // last parameter should not matter
 				}
@@ -2724,10 +2765,10 @@ void ProcessPlayers()
 			case PM_STAND:
 				break;
 			case PM_WALK:
-			case PM_WALK2:
 				PlrDoWalk(pnum);
 				break;
 			case PM_CHARGE:
+				PlrDoCharge(pnum);
 				break;
 			case PM_ATTACK:
 				PlrDoAttack(pnum);
@@ -2774,133 +2815,19 @@ void PlrHinder(int pnum, int spllvl, unsigned tick)
 	if ((unsigned)pnum >= MAX_PLRS) {
 		dev_fatal("PlrHinder: illegal player %d", pnum);
 	}
-	if ((plr._pmode < PM_WALK || plr._pmode > PM_WALK2 /*|| plr._pAnimFrame == plr._pAnimLen*/) && plr._pmode != PM_CHARGE)
+	if ((plr._pmode != PM_WALK /*|| plr._pAnimFrame == plr._pAnimLen*/) && plr._pmode != PM_CHARGE)
 		return;
 	effect = spllvl * 4 - plr._pLevel;
 	effect = effect > 10 ? 2 : (effect > 0 ? 3 : (effect > -10 ? 4 : 0));
 	if (effect != 0 && ((unsigned)tick % (unsigned)effect) == 0) {
 		if (plr._pmode != PM_CHARGE) {
 			plr._pAnimCnt--;
-			plr._pVar6 -= plr._pVar4; // WALK_XOFF <- WALK_XVEL
-			plr._pVar7 -= plr._pVar5; // WALK_YOFF <- WALK_YVEL
+			plr._pVar4 = 0; // WALK_XVEL
+			plr._pVar5 = 0; // WALK_YVEL
 			plr._pVar8--; // WALK_TICK
 		} else {
 			PlrStartStand(pnum);
 		}
-	}
-}
-
-void MissToPlr(int mi, bool hit)
-{
-	MissileStruct* mis;
-	MonsterStruct* mon;
-	int pnum, oldx, oldy, mpnum, dist, minbl, maxbl, dam, hper;
-	unsigned hitFlags;
-	bool ret;
-
-	if ((unsigned)mi >= MAXMISSILES) {
-		dev_fatal("MissToPlr: illegal missile %d", mi);
-	}
-	mis = &missile[mi];
-	pnum = mis->_miSource;
-	if ((unsigned)pnum >= MAX_PLRS) {
-		dev_fatal("MissToPlr: illegal player %d", pnum);
-	}
-	//dPlayer[plr._px][plr._py] = pnum + 1;
-	/*assert(plr._pfutx == plr._px);
-	assert(plr._poldx == plr._px);
-	assert(plr._pfuty == plr._py);
-	assert(plr._poldy == plr._py);
-	assert(plr._pxoff == 0);
-	assert(plr._pyoff == 0);
-	if (pnum == mypnum)
-		FixPlayerLocation(pnum);*/
-	//ChangeLightXYOff(plr._plid, plr._px, plr._py);
-	//ChangeVisionXY(plr._pvid, plr._px, plr._py);
-	if (!hit || plr._pHitPoints == 0) {
-		PlrStartStand(pnum);
-		return;
-	}
-	//if (mis->_miSpllvl < 10)
-		PlrHitByAny(pnum, -1, 0, ISPL_FAKE_FORCE_STUN, OPPOSITE(plr._pdir));
-	//else
-	//	PlaySfxLoc(IS_BHIT, x, y);
-	dist = (int)mis->_miRange - 24; // MISRANGE
-	// if (dist < 0)
-	//	return;
-	if (dist > 32)
-		dist = 32;
-	minbl = plr._pIChMinDam;
-	maxbl = plr._pIChMaxDam;
-	//if (maxbl != 0) {
-		minbl = ((64 + dist) * minbl) >> 5;
-		maxbl = ((64 + dist) * maxbl) >> 5;
-	//}
-	if (maxbl <= 0)
-		return;
-	//if (minbl < 0)
-	//	minbl = 0;
-
-	oldx = mis->_mix;
-	oldy = mis->_miy;
-	mpnum = dMonster[oldx][oldy];
-	if (mpnum != 0) {
-		mpnum = CheckMonCol(mpnum);
-		if (/*mpnum < 0 ||*/ mpnum < MAX_MINIONS)
-			return;
-		//PlrHitMonst(pnum, SPL_CHARGE, mis->_miSpllvl, mpnum);
-		mon = &monsters[mpnum];
-
-		hper = mis->_miSpllvl * 16 - mon->_mArmorClass;
-		if (!CheckHit(hper) && mon->_mmode != MM_STONE)
-			return;
-
-		if (!CheckMonsterHit(mpnum, &ret))
-			return;
-
-		dam = CalcMonsterDam(mon->_mMagicRes, MISR_BLUNT, minbl, maxbl, false);
-
-		//if (random_(151, 200) < plr._pICritChance)
-		//	dam <<= 1;
-
-		//if (pnum == mypnum) {
-			mon->_mhitpoints -= dam;
-		//}
-
-		if (mon->_mhitpoints < (1 << 6)) {
-			MonKill(mpnum, pnum);
-		} else {
-			hitFlags = (plr._pIFlags & ISPL_HITFLAGS_MASK) | ISPL_STUN;
-			//if (hitFlags & ISPL_NOHEALMON)
-			//	mon->_mFlags |= MFLAG_NOHEAL;
-			MonHitByPlr(mpnum, pnum, dam, hitFlags, plr._pdir);
-		}
-		return;
-	}
-	mpnum = dPlayer[oldx][oldy];
-	if (mpnum != 0) {
-		mpnum = CheckPlrCol(mpnum);
-		if (mpnum < 0)
-			return;
-		//PlrHitPlr(pnum, SPL_CHARGE, mis->_miSpllvl, mpnum);
-		if (plx(mpnum)._pTeam == plr._pTeam || plx(mpnum)._pInvincible)
-			return;
-
-		hper = mis->_miSpllvl * 16 - plx(mpnum)._pIAC;
-		if (!CheckHit(hper))
-			return;
-
-		if (PlrCheckBlock(mpnum, 2 * plr._pLevel + 16, OPPOSITE(plr._pdir)))
-			return;
-		dam = CalcPlrDam(mpnum, MISR_BLUNT, minbl, maxbl);
-
-		//if (random_(151, 200) < plr._pICritChance)
-		//	dam <<= 1;
-		if (!PlrDecHp(mpnum, dam, DMGTYPE_PLAYER)) {
-			hitFlags = (plr._pIFlags & ISPL_HITFLAGS_MASK) | ISPL_STUN;
-			PlrHitByAny(mpnum, pnum, dam, hitFlags, plr._pdir);
-		}
-		return;
 	}
 }
 
@@ -2931,9 +2858,6 @@ bool PosOkPlayer(int pnum, int x, int y)
 			// additional checks commented out because a player (or a charging monster)
 			// should not walk over a dying monster
 			// (AddDead does not check dMonster before reseting its value)
-			//if (mpo < 0) {
-			//	return false;
-			//}
 			//if (monsters[mpo - 1]._mhitpoints != 0) {
 				return false;
 			//}
@@ -2950,7 +2874,7 @@ bool PosOkPlayer(int pnum, int x, int y)
 		}
 		mpo = dPlayer[x][y];
 		if (mpo != 0) {
-			mpo = mpo >= 0 ? mpo - 1 : -(mpo + 1);
+			mpo = mpo - 1;
 			// check commented out because a player should not walk over a dying player (looks bad)
 			return mpo == pnum /*|| plx(mpo)._pHitPoints == 0*/;
 		}
@@ -2977,7 +2901,6 @@ void SyncPlrAnim(int pnum)
 		animIdx = PGX_STAND;
 		break;
 	case PM_WALK:
-	case PM_WALK2:
 	case PM_CHARGE: // TODO: this should be PGX_MAGIC, but does not really matter...
 		animIdx = PGX_WALK;
 		break;
@@ -3008,7 +2931,6 @@ void SyncPlrAnim(int pnum)
 	p->_pAnimFrameLen = PlrAnimFrameLens[animIdx];
 	p->_pAnimLen = anim->paFrames;
 	p->_pAnimWidth = anim->paAnimWidth;
-	p->_pAnimXOffset = (anim->paAnimWidth - TILE_WIDTH) >> 1;
 	p->_pAnimData = anim->paAnimData[p->_pdir];
 }
 
@@ -3170,7 +3092,7 @@ void PlrDecMana(int pnum, int mana)
 
 void IncreasePlrStr(int pnum)
 {
-	int v;
+	int dv, v;
 
 	if ((unsigned)pnum >= MAX_PLRS) {
 		dev_fatal("IncreasePlrStr: illegal player %d", pnum);
@@ -3178,28 +3100,28 @@ void IncreasePlrStr(int pnum)
 	if (plr._pStatPts <= 0)
 		return;
 	plr._pStatPts--;
-	switch (plr._pClass) {
-	case PC_WARRIOR:	v = (((plr._pBaseStr - StrengthTbl[PC_WARRIOR]) % 5) == 2) ? 3 : 2; break;
-	case PC_ROGUE:		v = 1; break;
-	case PC_SORCERER:	v = 1; break;
-#ifdef HELLFIRE
-	case PC_MONK:		v = 2; break;
-	case PC_BARD:		v = 1; break;
-	case PC_BARBARIAN:	v = 3; break;
-#endif
-	default:
-		ASSUME_UNREACHABLE
-		break;
-	}
-	//plr._pStrength += v;
-	plr._pBaseStr += v;
+	// calculate the delta
+	dv = plr._pBaseStr - StrengthTbl[plr._pClass];
+
+	dv *= 2;
+	v = plr._pBuildType._pbStr;
+
+	if (v != 0 && dv % v != 0)
+		dv++; // value was rounded down last time -> increment it to round up now
+
+	dv += v;
+	// str = base strength + (bt.str * inc) / 2
+	v = StrengthTbl[plr._pClass] + dv / 2u;
+
+	//plr._pStrength = v;
+	plr._pBaseStr = v;
 
 	CalcPlrInv(pnum, true);
 }
 
 void IncreasePlrMag(int pnum)
 {
-	int v, ms;
+	int dv, v, ms;
 
 	if ((unsigned)pnum >= MAX_PLRS) {
 		dev_fatal("IncreasePlrMag: illegal player %d", pnum);
@@ -3207,24 +3129,24 @@ void IncreasePlrMag(int pnum)
 	if (plr._pStatPts <= 0)
 		return;
 	plr._pStatPts--;
-	switch (plr._pClass) {
-	case PC_WARRIOR:	v = 1; break;
-	case PC_ROGUE:		v = 2; break;
-	case PC_SORCERER:	v = 3; break;
-#ifdef HELLFIRE
-	case PC_MONK:		v = (((plr._pBaseMag - MagicTbl[PC_MONK]) % 3) == 1) ? 2 : 1; break;
-	case PC_BARD:		v = (((plr._pBaseMag - MagicTbl[PC_BARD]) % 3) == 1) ? 2 : 1; break;
-	case PC_BARBARIAN:	v = 1; break;
-#endif
-	default:
-		ASSUME_UNREACHABLE
-		break;
-	}
+	// calculate the delta
+	dv = plr._pBaseMag - MagicTbl[plr._pClass];
 
-	//plr._pMagic += v;
-	plr._pBaseMag += v;
+	dv *= 2;
+	v = plr._pBuildType._pbMag;
 
-	ms = v << (6 + 1);
+	if (v != 0 && dv % v != 0)
+		dv++; // value was rounded down last time -> increment it to round up now
+
+	dv += v;
+	// mag = base magic + (bt.mag * inc) / 2
+	v = MagicTbl[plr._pClass] + dv / 2u;
+
+	//plr._pMagic = v;
+	dv = v - plr._pBaseMag;
+	plr._pBaseMag = v;
+
+	ms = dv << (6 + 1);
 
 	plr._pMaxManaBase += ms;
 	//plr._pMaxMana += ms;
@@ -3238,7 +3160,7 @@ void IncreasePlrMag(int pnum)
 
 void IncreasePlrDex(int pnum)
 {
-	int v;
+	int dv, v;
 
 	if ((unsigned)pnum >= MAX_PLRS) {
 		dev_fatal("IncreasePlrDex: illegal player %d", pnum);
@@ -3246,29 +3168,28 @@ void IncreasePlrDex(int pnum)
 	if (plr._pStatPts <= 0)
 		return;
 	plr._pStatPts--;
-	switch (plr._pClass) {
-	case PC_WARRIOR:	v = (((plr._pBaseDex - DexterityTbl[PC_WARRIOR]) % 3) == 1) ? 2 : 1; break;
-	case PC_ROGUE:		v = 3; break;
-	case PC_SORCERER:	v = (((plr._pBaseDex - DexterityTbl[PC_SORCERER]) % 3) == 1) ? 2 : 1; break;
-#ifdef HELLFIRE
-	case PC_MONK:		v = 2; break;
-	case PC_BARD:		v = 3; break;
-	case PC_BARBARIAN:	v = 1; break;
-#endif
-	default:
-		ASSUME_UNREACHABLE
-		break;
-	}
+	// calculate the delta
+	dv = plr._pBaseDex - DexterityTbl[plr._pClass];
 
-	//plr._pDexterity += v;
-	plr._pBaseDex += v;
+	dv *= 2;
+	v = plr._pBuildType._pbDex;
+
+	if (v != 0 && dv % v != 0)
+		dv++; // value was rounded down last time -> increment it to round up now
+
+	dv += v;
+	// dex = base dexterity + (bt.dex * inc) / 2
+	v = DexterityTbl[plr._pClass] + dv / 2u;
+
+	//plr._pDexterity = v;
+	plr._pBaseDex = v;
 
 	CalcPlrInv(pnum, true);
 }
 
 void IncreasePlrVit(int pnum)
 {
-	int v, ms;
+	int dv, v, ms;
 
 	if ((unsigned)pnum >= MAX_PLRS) {
 		dev_fatal("IncreasePlrVit: illegal player %d", pnum);
@@ -3276,24 +3197,24 @@ void IncreasePlrVit(int pnum)
 	if (plr._pStatPts <= 0)
 		return;
 	plr._pStatPts--;
-	switch (plr._pClass) {
-	case PC_WARRIOR:	v = 2; break;
-	case PC_ROGUE:		v = 1; break;
-	case PC_SORCERER:	v = (((plr._pBaseVit - VitalityTbl[PC_SORCERER]) % 3) == 1) ? 2 : 1; break;
-#ifdef HELLFIRE
-	case PC_MONK:		v = (((plr._pBaseVit - VitalityTbl[PC_MONK]) % 3) == 1) ? 2 : 1; break;
-	case PC_BARD:		v = (((plr._pBaseVit - VitalityTbl[PC_BARD]) % 3) == 1) ? 2 : 1; break;
-	case PC_BARBARIAN:	v = 2; break;
-#endif
-	default:
-		ASSUME_UNREACHABLE
-		break;
-	}
+	// calculate the delta
+	dv = plr._pBaseVit - VitalityTbl[plr._pClass];
 
-	//plr._pVitality += v;
-	plr._pBaseVit += v;
+	dv *= 2;
+	v = plr._pBuildType._pbVit;
 
-	ms = v << (6 + 1);
+	if (v != 0 && dv % v != 0)
+		dv++; // value was rounded down last time -> increment it to round up now
+
+	dv += v;
+	// vit = base vitality + (bt.vit * inc) / 2
+	v = VitalityTbl[plr._pClass] + dv / 2u;
+
+	//plr._pVitality = v;
+	dv = v - plr._pBaseVit;
+	plr._pBaseVit = v;
+
+	ms = dv << (6 + 1);
 
 	plr._pHPBase += ms;
 	plr._pMaxHPBase += ms;

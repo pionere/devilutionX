@@ -35,14 +35,14 @@
 
 // MAXDUN = DSIZE + 2 * DBORDER
 // DSIZE = 2 * DMAX
-#define DMAXX                    40
-#define DMAXY                    40
+#define DMAXX                    48
+#define DMAXY                    48
 #define DBORDERX                 16
 #define DBORDERY                 16
-#define DSIZEX                   80
-#define DSIZEY                   80
-#define MAXDUNX                  112
-#define MAXDUNY                  112
+#define DSIZEX                   96
+#define DSIZEY                   96
+#define MAXDUNX                  128
+#define MAXDUNY                  128
 /** The maximum size of the theme rooms (tiles) */
 #define MAXTHEMESIZE             10
 /** The size of the quads in hell. */
@@ -66,8 +66,8 @@ static_assert(DMAXY % 2 == 0, "DRLG_L4 constructs the dungeon by mirroring a qua
 #define MAX_CHARACTERS           99
 #define MAX_TOWNERS              16
 #define STORE_TOWNERS            8
-// the maxiumum number of monster-types per level (base scattered types + reserved for setpieces + [reserved for minions | unique monster])
-#define MAX_LVLMTYPES            (7 + 2 + 4)
+// the maxiumum number of monster-types per level (base scattered types + setpieces + uniques + reserved for minions)
+#define MAX_LVLMTYPES            (7 + 2 + 8 + MAX_MINIONS)
 // controller to restrict the number of scattered monster-types on a level
 #define MAX_LVLMIMAGE            3600
 // the maximum number of unique monster on a level
@@ -120,14 +120,12 @@ static_assert(DMAXY % 2 == 0, "DRLG_L4 constructs the dungeon by mirroring a qua
 // seconds after a game-info becomes obsolete (zt)
 #define NET_TIMEOUT_GAME        5
 
-#define DEAD_MULTI              0xFF
 #define MAXITEMS                127
 #define ITEM_NONE               0xFF
 #define ITEM_VALID(x) ((int8_t)x >= 0)
 #define MAXBELTITEMS            8
 #define MAXLIGHTS               32
 #define MAXMISSILES             125
-#define MIS_MULTI               0xFF
 #define MAXMONSTERS             200
 #define MON_NONE                -1
 #define MON_VALID(x) (x >= 0)
@@ -183,10 +181,6 @@ static_assert(DMAXY % 2 == 0, "DRLG_L4 constructs the dungeon by mirroring a qua
 
 #define PLR_NAME_LEN            16
 
-#define MAXPATHNODES            256
-
-#define MAX_PATH_LENGTH         23
-
 // 272 kilobytes .. (was 256 kb in vanilla which is not safe)
 #define FILEBUFF                (272 * 1024)
 
@@ -233,6 +227,12 @@ static_assert(DMAXY % 2 == 0, "DRLG_L4 constructs the dungeon by mirroring a qua
     && (y) >= (ry)                        \
     && (y) < (ry + rh))
 
+#define POS_IN_AREA(x, y, x1, y1, x2, y2) \
+    ((x) >= (x1)                          \
+    && (y) >= (y1)                        \
+    && (x) < (x2)                         \
+    && (y) < (y2))
+
 #define IN_DUNGEON_AREA(x, y) \
     ((unsigned)(x) < MAXDUNX  \
     && (unsigned)(y) < MAXDUNY)
@@ -242,6 +242,12 @@ static_assert(DMAXY % 2 == 0, "DRLG_L4 constructs the dungeon by mirroring a qua
     && (x) < DBORDERX + DSIZEX \
     && (y) >= DBORDERY         \
     && (y) < DBORDERY + DSIZEY)
+
+#define IN_ACTIVE_DUN(x, y)                  \
+    ((x) >= DBORDERX * DUN_WIDTH             \
+    && (x) < (DBORDERX + DSIZEX) * DUN_WIDTH \
+    && (y) >= DBORDERY * DUN_WIDTH           \
+    && (y) < (DBORDERY + DSIZEY) * DUN_WIDTH)
 
 #ifndef TRUE
 #define TRUE true

@@ -13,6 +13,13 @@ DEVILUTION_BEGIN_NAMESPACE
 #define BASE_MEGATILE_L3 8
 /** The default floor tile. */
 #define DEFAULT_MEGATILE_L3 7
+/** Border to optimize the speed of the dungeon generation. */
+#define GEN_BORDER 1
+/** Border to place the central room. */
+#define CENTRAL_BORDER (GEN_BORDER + 10)
+/** Size of the blocks in the dungeon. */
+#define ROOM_MAX 5
+#define ROOM_MIN 4
 /** The required number of lava pools.*/
 #define MIN_LAVA_POOL 3
 /** Helper variable to check if sufficient number of lava pools have been generated */
@@ -1109,11 +1116,12 @@ static bool DRLG_L3FillRoom(int x1, int y1, int x2, int y2)
 {
 	int i, j;
 	BYTE v;
-
-	if (x1 <= 0 || x2 >= DMAXX - 1 || y1 <= 0 || y2 >= DMAXY - 1) {
+	unsigned c;
+	// test if it fits to the dungeon
+	if (x1 <= GEN_BORDER || x2 >= DMAXX - 1 - GEN_BORDER || y1 <= GEN_BORDER || y2 >= DMAXY - 1 - GEN_BORDER) {
 		return false;
 	}
-
+	// test if there is a room collision
 	v = 0;
 	for (j = y1; j <= y2; j++) {
 		for (i = x1; i <= x2; i++) {
@@ -1124,27 +1132,30 @@ static bool DRLG_L3FillRoom(int x1, int y1, int x2, int y2)
 	if (v != 0) {
 		return false;
 	}
-
+	// draw the inside of the room
 	for (j = y1 + 1; j < y2; j++) {
 		for (i = x1 + 1; i < x2; i++) {
 			dungeon[i][j] = 1;
 		}
 	}
+	// add random connections
+	c = random_(0, 1 << (ROOM_MAX * 2));
 	for (j = y1; j <= y2; j++) {
-		if (random_(0, 2) != 0) {
+		if (c & 1)
 			dungeon[x1][j] = 1;
-		}
-		if (random_(0, 2) != 0) {
+		c >>= 1;
+		if (c & 1)
 			dungeon[x2][j] = 1;
-		}
+		c >>= 1;
 	}
+	c = random_(0, 1 << (ROOM_MAX * 2));
 	for (i = x1; i <= x2; i++) {
-		if (random_(0, 2) != 0) {
+		if (c & 1)
 			dungeon[i][y1] = 1;
-		}
-		if (random_(0, 2) != 0) {
+		c >>= 1;
+		if (c & 1)
 			dungeon[i][y2] = 1;
-		}
+		c >>= 1;
 	}
 
 	return true;
@@ -1152,43 +1163,45 @@ static bool DRLG_L3FillRoom(int x1, int y1, int x2, int y2)
 
 static void DRLG_L3CreateBlock(int x, int y, int obs, int dir)
 {
-	int blksizex, blksizey, x1, y1, x2, y2;
+	int blksizex, blksizey, x1, y1, x2, y2, cx, cy;
 
-	blksizex = RandRange(3, 4);
-	blksizey = RandRange(3, 4);
+	blksizex = RandRange(ROOM_MIN, ROOM_MAX) - 1;
+	blksizey = RandRange(ROOM_MIN, ROOM_MAX) - 1;
 
 	switch (dir) {
-	case 0: // block to the north
-		y2 = y - 1;
-		y1 = y2 - blksizey;
-		x1 = random_low(0, blksizex);
-		x1 = blksizex < obs ? x1 : -x1;
-		x1 = x + x1;
+	case 0:
+	case 2:
+		if (dir == 0) {
+			// block to the north
+			y2 = y - 1;
+			y1 = y2 - blksizey;
+			cy = y2;
+		} else {
+			// block to the south
+			y1 = y + 1;
+			y2 = y1 + blksizey;
+			cy = y1 - 1;
+		}
+		x1 = x + RandRangeLow(-blksizex, obs);
 		x2 = blksizex + x1;
+		cx = RandRangeLow(x < x1 ? x1 : x, (x + obs) < x2 ? x + obs : x2);
 		break;
-	case 1: // block to the east
-		x1 = x + 1;
-		x2 = x1 + blksizex;
-		y1 = random_low(0, blksizey);
-		y1 = blksizey < obs ? y1 : -y1;
-		y1 = y + y1;
+	case 1:
+	case 3:
+		if (dir == 1) {
+			// block to the east
+			x1 = x + 1;
+			x2 = x1 + blksizex;
+			cx = x1 - 1;
+		} else {
+			// block to the west
+			x2 = x - 1;
+			x1 = x2 - blksizex;
+			cx = x2;
+		}
+		y1 = y + RandRangeLow(-blksizey, obs);
 		y2 = y1 + blksizey;
-		break;
-	case 2: // block to the south
-		y1 = y + 1;
-		y2 = y1 + blksizey;
-		x1 = random_low(0, blksizex);
-		x1 = blksizex < obs ? x1 : -x1;
-		x1 = x + x1;
-		x2 = blksizex + x1;
-		break;
-	case 3: // block to the west
-		x2 = x - 1;
-		x1 = x2 - blksizex;
-		y1 = random_low(0, blksizey);
-		y1 = blksizey < obs ? y1 : -y1;
-		y1 = y + y1;
-		y2 = y1 + blksizey;
+		cy = RandRangeLow(y < y1 ? y1 : y, (y + obs) < y2 ? y + obs : y2);
 		break;
 	case 4: // the central block
 		x1 = x;
@@ -1201,7 +1214,29 @@ static void DRLG_L3CreateBlock(int x, int y, int obs, int dir)
 		break;
 	}
 
-	if (DRLG_L3FillRoom(x1, y1, x2, y2) && (random_(0, 4) != 0 || dir == 4)) {
+	if (!DRLG_L3FillRoom(x1, y1, x2, y2))
+		return;
+
+	// ensure the new room is connected to the previous one
+	switch (dir) {
+	case 0: // block to the north
+	case 2: // block to the south
+		dungeon[cx][cy + 0] = 1;
+		dungeon[cx][cy + 1] = 1;
+		break;
+	case 1: // block to the east
+	case 3: // block to the west
+		dungeon[cx + 0][cy] = 1;
+		dungeon[cx + 1][cy] = 1;
+		break;
+	case 4: // the central block
+		break;
+	default:
+		ASSUME_UNREACHABLE
+		break;
+	}
+
+	if (random_(0, 4) != 0 || dir == 4) {
 		if (dir != 2) {
 			DRLG_L3CreateBlock(x1, y1, blksizex, 0); // to north
 		}
@@ -1217,25 +1252,38 @@ static void DRLG_L3CreateBlock(int x, int y, int obs, int dir)
 	}
 }
 
-static void DRLG_L3FloorArea()
+static void DRLG_L3SetBlock()
 {
 	int w, h, xr, yb, x1, y1, x2, y2, i, j;
 
 	w = SwapLE16(*(uint16_t*)&pSetPieces[0]._spData[0]);
 	h = SwapLE16(*(uint16_t*)&pSetPieces[0]._spData[2]);
-	xr = DMAXX - w - 10;
-	yb = DMAXY - h - 10;
+restart:
+	xr = DMAXX - 1 - w - CENTRAL_BORDER;
+	yb = DMAXY - 1 - h - CENTRAL_BORDER;
 
-	assert(xr > 10);
-	assert(yb > 10);
+	assert(xr >= CENTRAL_BORDER);
+	assert(yb >= CENTRAL_BORDER);
 
-	x1 = RandRangeLow(10, xr);
-	y1 = RandRangeLow(10, yb);
+	x1 = RandRangeLow(CENTRAL_BORDER, xr);
+	y1 = RandRangeLow(CENTRAL_BORDER, yb);
 	pSetPieces[0]._spx = x1;
 	pSetPieces[0]._spy = y1;
 	x2 = x1 + w;
 	y2 = y1 + h;
-
+	// ensure it is connected to the rest of the dungeon
+	bool connects = false;
+	for (i = x1 - 1; i <= x2 + 1; i++) {
+		for (j = y1 - 1; j <= y2 + 1; j++) {
+			if (dungeon[i][j] != 0) {
+				connects = true;
+			}
+		}
+	}
+	if (!connects) {
+		goto restart;
+	}
+	// draw the room
 	for (j = y1; j <= y2; j++) {
 		for (i = x1; i <= x2; i++) {
 			dungeon[i][j] = 1;
@@ -2311,49 +2359,6 @@ static void FixL3HallofHeroes()
 	}*/
 }
 
-static void DRLG_L3LockRec(unsigned offset)
-{
-	BYTE* pTmp = &drlg.lockoutMap[0][0];
-	if (pTmp[offset] == 0) {
-		return;
-	}
-
-	pTmp[offset] = 0;
-	DRLG_L3LockRec(offset + 1);
-	DRLG_L3LockRec(offset - 1);
-	DRLG_L3LockRec(offset - DMAXY);
-	DRLG_L3LockRec(offset + DMAXY);
-}
-
-/*
- * Check if every non-empty tile is reachable from the others
- * using only the four basic directions.
- * Assumes the border of dungeon is empty.
- */
-static bool DRLG_L3Lockout()
-{
-	int i;
-	BYTE* pTmp = &drlg.lockoutMap[0][0];
-
-	static_assert(sizeof(dungeon) == sizeof(drlg.lockoutMap), "lockoutMap vs dungeon mismatch.");
-	memcpy(drlg.lockoutMap, dungeon, sizeof(dungeon));
-
-	for (i = DMAXX; i < DMAXX * DMAXY; i++) {
-		if (pTmp[i] != 0) {
-			DRLG_L3LockRec(i);
-			break;
-		}
-	}
-
-	static_assert(sizeof(drlg.lockoutMap) == DMAXX * DMAXY, "Linear traverse of lockoutMap does not work in DRLG_L3Lockout.");
-	for (i = 0; i < DMAXX * DMAXY; i++, pTmp++)
-		if (*pTmp != 0) {
-			return false;
-		}
-
-	return true;
-}
-
 void DRLG_L3InitTransVals()
 {
 	static_assert(sizeof(drlg.transvalMap) == sizeof(dungeon), "transvalMap vs dungeon mismatch.");
@@ -2371,9 +2376,9 @@ static void DRLG_L3()
 		while (true) {
 			do {
 				memset(dungeon, 0, sizeof(dungeon));
-				DRLG_L3CreateBlock(RandRange(10, 29), RandRange(10, 29), 0, 4);
+				DRLG_L3CreateBlock(RandRangeLow(CENTRAL_BORDER, DMAXX - 1 - CENTRAL_BORDER), RandRangeLow(CENTRAL_BORDER, DMAXY - 1 - CENTRAL_BORDER), 0, 4);
 				if (pSetPieces[0]._spData != NULL) { // pSetPieces[0]._sptype != SPT_NONE
-					DRLG_L3FloorArea();
+					DRLG_L3SetBlock();
 				}
 				do {
 					doneflag = !DRLG_L3FillDiags();
@@ -2382,7 +2387,7 @@ static void DRLG_L3()
 				DRLG_L3FillSingles();
 				// DRLG_L3Edges(); - Commented out because it is no longer necessary
 				i = DRLG_L3GetArea();
-			} while (i < 700 || i > 900 || !DRLG_L3Lockout());
+			} while (i < 700 || i > 900);
 			DRLG_L3MakeMegas();
 			memset(drlgFlags, 0, sizeof(drlgFlags));
 			if (pSetPieces[0]._spData != NULL) { // pSetPieces[0]._sptype != SPT_NONE

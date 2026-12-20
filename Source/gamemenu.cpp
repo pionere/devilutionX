@@ -250,15 +250,13 @@ static void gamemenu_get_speed()
 	// speed can not be changed in multi-player mode if not in the main menu
 	if (IsMultiGame && gbRunGame) {
 		pItem->dwFlags = 0; // &= ~(GMF_ENABLED | GMF_SLIDER);
-		const char* speed;
+		const char* speed = "Speed: Normal";
+		if (gnTicksRate >= SPEED_FAST)
+			speed = "Speed: Fast";
+		if (gnTicksRate >= SPEED_FASTER)
+			speed = "Speed: Faster";
 		if (gnTicksRate >= SPEED_FASTEST)
 			speed = "Speed: Fastest";
-		else if (gnTicksRate >= SPEED_FASTER)
-			speed = "Speed: Faster";
-		else if (gnTicksRate >= SPEED_FAST)
-			speed = "Speed: Fast";
-		else // if (gnTicksRate == SPEED_NORMAL)
-			speed = "Speed: Normal";
 		pItem->pszStr = speed;
 		return;
 	}

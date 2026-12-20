@@ -17,12 +17,13 @@ extern MissileStruct missile[MAXMISSILES];
 extern int nummissiles;
 
 void GetSkillDetails(int sn, int sl, SkillDetails* skd);
+bool FindPlace(const POS32 sp, int r, bool(*func)(POS32, POS32), POS32& dp);
 unsigned CalcMonsterDam(unsigned mor, BYTE mRes, unsigned mindam, unsigned maxdam, bool penetrates);
 unsigned CalcPlrDam(int pnum, BYTE mRes, unsigned mindam, unsigned maxdam);
-int CheckMonCol(int _mnum_);
-int CheckPlrCol(int _pnum_);
+POS32 GetVelo(POS32 sp, POS32 dp, int v);
+int CheckHRectAreaHit(RECT32 rect, bool(*callback)(int, int), int cbArg);
 int AddElementalExplosion(int fdam, int ldam, int mdam, int hdam, bool isMonster, int mpnum);
-int AddMissile(int sx, int sy, int dx, int dy, int midir, int mitype, int micaster, int misource, int spllvl);
+int AddMissile(POS32 sp, POS32 dp, int midir, int mitype, int micaster, int misource, int spllvl);
 void RemovePortalMissile(int pnum);
 void InitMissileGFX(int mitype);
 void InitGameMissileGFX();

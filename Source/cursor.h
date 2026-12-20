@@ -12,8 +12,6 @@ DEVILUTION_BEGIN_NAMESPACE
 extern "C" {
 #endif
 
-extern ViewportStruct gsMouseVp;
-
 extern int cursW;
 extern int cursH;
 extern int pcursmonst;
@@ -24,7 +22,7 @@ extern BYTE pcursitem;
 extern BYTE pcursobj;
 extern BYTE pcursplr;
 extern int pcurstrig;
-extern POS32 pcurspos;
+extern GRID_POS32 pcurspos;
 extern int pcursicon;
 extern int pcurstgt;
 
@@ -33,7 +31,6 @@ void FreeCursorGFX();
 void NewCursor(int i);
 void ChangeTarget();
 void InitLevelCursor();
-void CheckTownPortal();
 void CheckCursMove();
 
 /* rdata */

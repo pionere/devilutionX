@@ -12,7 +12,7 @@ DEVILUTION_BEGIN_NAMESPACE
 extern "C" {
 #endif
 
-int FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx, int dy, int8_t* path);
+PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, int sx, int sy, int dx, int dy, bool endspace);
 bool PathWalkable(int sx, int sy, int pdir);
 
 /* rdata */
@@ -20,7 +20,7 @@ bool PathWalkable(int sx, int sy, int pdir);
 extern const int8_t pathxdir[8];
 extern const int8_t pathydir[8];
 /** Maps from facing direction to path-direction. */
-extern const BYTE dir2pdir[NUM_DIRS];
+extern const uint8_t dir2pdir[NUM_DIRS];
 
 #ifdef __cplusplus
 }

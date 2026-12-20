@@ -16,11 +16,6 @@ ItemStruct items[MAXITEMS + 1];
 static CelAnimBuf* itemanims[NUM_IFILE];
 int numitems;
 
-#if DEV_MODE
-/** Specifies the current X-coordinate used for validation of items on ground. */
-static int idoppelx = DBORDERX;
-#endif
-
 /** Maps from Griswold premium item number to a quality level delta as added to the base quality level. */
 const int premiumlvladd[SMITH_PREMIUM_ITEMS] = {
 	// clang-format off
@@ -28,31 +23,95 @@ const int premiumlvladd[SMITH_PREMIUM_ITEMS] = {
 	// clang-format on
 };
 
-/** Maps from direction to delta X-offset in an 3x3 area. */
-static const int area3x3_x[NUM_DIRS + 1] = { 0, 1, 0, -1, -1, -1, 0, 1, 1 };
-/** Maps from direction to delta Y-offset in an 3x3 area. */
-static const int area3x3_y[NUM_DIRS + 1] = { 0, 1, 1, 1, 0, -1, -1, -1, 0 };
-
 static void SetItemLoc(int ii, int x, int y)
 {
-	items[ii]._ix = x;
-	items[ii]._iy = y;
-	if (ii != MAXITEMS)
-		dItem[x][y] = ii + 1;
+	items[ii]._ipos = DungeonToDunPos(x, y);
+}
+
+static void SetItemPos(int ii, POS32 pos)
+{
+	items[ii]._ipos = pos;
+}
+
+static bool PosOkItem(POS32 pos)
+{
+	int i;
+	for (i = 0; i < numitems; i++) {
+		const ItemStruct* is = &items[itemactive[i]];
+		if (GetDunDistance2(pos, is->_ipos) <= (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 4 / 16)
+			return false;
+	}
+	return true;
+}
+
+static bool PosOkItemSpawn(POS32 pos, POS32 unused)
+{
+	int x, y, oi;
+
+	x = (unsigned)pos.x / DUN_WIDTH;
+	y = (unsigned)pos.y / DUN_WIDTH;
+	if (x < DBORDERX || x >= DBORDERX + DSIZEX || y < DBORDERY || y >= DBORDERY + DSIZEY)
+		return false;
+
+	if (nSolidTable[dPiece[x][y]] != 0)
+		return false;
+
+	oi = dObject[x][y];
+	if (oi != 0) {
+		oi = oi >= 0 ? oi - 1 : -(oi + 1);
+		if (objects[oi]._oSolidFlag)
+			return false;
+	}
+
+	/*oi = dObject[x + 1][y + 1];
+	if (oi != 0) {
+		oi = oi >= 0 ? oi - 1 : -(oi + 1);
+		if (objects[oi]._oSelFlag != 0)
+			return false;
+	}
+
+	oi = dObject[x + 1][y];
+	if (oi > 0) {
+		oi2 = dObject[x][y + 1];
+		if (oi2 > 0 && objects[oi - 1]._oSelFlag != 0 && objects[oi2 - 1]._oSelFlag != 0)
+			return false;
+	}*/
+
+	if (currLvl._dType == DTYPE_TOWN)
+		if ((dMonster[x][y] /*| dMonster[x + 1][y + 1]*/) != 0)
+			return false;
+
+	return PosOkItem(pos);
+}
+
+static bool PosOkItemSpawnFrom(POS32 dp, POS32 sp)
+{
+	return LineClearPos(sp, dp) && PosOkItemSpawn(dp, sp);
+}
+
+/**
+ * Check the location if an item can be placed there in 'runtime'.
+ */
+bool ItemSpaceOk(POS32 pos)
+{
+	return PosOkItemSpawn(pos, { 0, 0 });
 }
 
 /**
  * Check the location if an item can be placed there in the init phase.
- * Must not consider the player's position, since it is already initialized
- * and messes up the pseudo-random generated dungeon.
  */
 static bool RandomItemPlace(int x, int y)
 {
-	return (dMonster[x][y] | /*dPlayer[x][y] |*/ dItem[x][y] | dObject[x][y]
-	 | (dFlags[x][y] & BFLAG_OBJ_PROTECT) | nSolidTable[dPiece[x][y]]) == 0;
+	if (((dFlags[x][y] & BFLAG_OBJ_PROTECT) | nSolidTable[dPiece[x][y]]) != 0)
+		return false;
+
+	if (dObject[x][y] != 0)
+		return false;
+
+	return PosOkItem(DungeonToDunPos(x, y));
 }
 
-static void GetRandomItemSpace(int ii)
+static POS32 GetRandomItemSpace()
 {
 	int x, y;
 
@@ -60,10 +119,10 @@ static void GetRandomItemSpace(int ii)
 		x = random_(12, DSIZEX) + DBORDERX;
 		y = random_(12, DSIZEY) + DBORDERY;
 	} while (!RandomItemPlace(x, y));
-	SetItemLoc(ii, x, y);
+	return { x, y };
 }
 
-static void GetRandomItemSpace(int randarea, int ii)
+static POS32 GetRandomItemSpace(int randarea)
 {
 	int x, y, i, j, tries;
 	constexpr int numTries = 1000;
@@ -87,8 +146,7 @@ fail:
 			tries = numTries;
 		}
 	}
-
-	SetItemLoc(ii, x, y);
+	return { x, y };
 }
 
 static inline unsigned items_get_currlevel()
@@ -152,19 +210,21 @@ static void PlaceInitItems()
 	lvl = items_get_currlevel();
 
 	for (i = RandRange(3, 5); i != 0; i--) {
+		POS32 pos = GetRandomItemSpace();
+
 		ii = itemactive[numitems];
 		assert(ii == numitems);
+		numitems++;
 		seed = NextRndSeed();
 		SetItemData(ii, random_(12, 2) != 0 ? IDI_HEAL : IDI_MANA);
 		items[ii]._iSeed = seed;
 		items[ii]._iCreateInfo = lvl; // | CF_PREGEN;
+
+		SetItemLoc(ii, pos.x, pos.y);
+
 		// assert(gbLvlLoad);
 		RespawnItem(ii, false);
-
-		GetRandomItemSpace(ii);
 		DeltaAddItem(ii);
-
-		numitems++;
 	}
 }
 
@@ -172,19 +232,11 @@ void InitItems()
 {
 	// if (!currLvl._dSetLvl) {
 		if (QuestStatus(Q_ANVIL))
-			CreateQuestItemAt(IDI_ANVIL, 2 * pSetPieces[0]._spx + DBORDERX + 11, 2 * pSetPieces[0]._spy + DBORDERY + 11, ICM_DELTA);
+			PlaceQuestItemAt(IDI_ANVIL, 2 * pSetPieces[0]._spx + DBORDERX + 11, 2 * pSetPieces[0]._spy + DBORDERY + 11);
 		if (currLvl._dLevelIdx == questlist[Q_VEIL]._qdlvl + 1 && quests[Q_VEIL]._qactive != QUEST_NOTAVAIL)
 			PlaceQuestItemInArea(IDI_GLDNELIX, 5);
 		if (QuestStatus(Q_MUSHROOM))
 			PlaceQuestItemInArea(IDI_FUNGALTM, 5);
-#ifdef HELLFIRE
-		if (quests[Q_JERSEY]._qactive != QUEST_NOTAVAIL) {
-			if (currLvl._dLevelIdx == DLV_NEST4)
-				PlaceQuestItemInArea(IDI_BROWNSUIT, 3);
-			else if (currLvl._dLevelIdx == DLV_NEST3)
-				PlaceQuestItemInArea(IDI_GRAYSUIT, 3);
-		}
-#endif
 		if ((currLvl._dLevelIdx >= DLV_CATHEDRAL1 && currLvl._dLevelIdx <= DLV_CATHEDRAL4)
 		 || (currLvl._dLevelIdx >= DLV_CATACOMBS1 && currLvl._dLevelIdx <= DLV_CATACOMBS4))
 			PlaceInitItems();
@@ -326,16 +378,18 @@ void CalcPlrItemVals(int pnum, bool Loadgfx)
 
 	unsigned cc = 0; // critical hit chance
 	int btochit = 0; // bonus chance to critical hit
+	unsigned pmodp = 0; // added power
 
 	Loadgfx &= plr._pDunLevel == currLvl._dLevelIdx && !plr._pLvlChanging;
 
 	pi = plr._pInvBody;
 	for (i = NUM_INVLOC; i != 0; i--, pi++) {
-		if (pi->_itype != ITYPE_NONE && pi->_iStatFlag) {
+		if (pi->_itype != ITYPE_NONE && plr._pStrength >= pi->_iReqStr) {
 			cac = pi->_iAC;
 			cdmod = 0;
 			cdmodp = 0;
 
+			const bool doDam = /*plr._pStrength >= pi->_iReqStr && plr._pMagic >= pi->_iReqMag */plr._pDexterity >= pi->_iReqDex;
 			if (pi->_iMagical != ITEM_QUALITY_NORMAL) {
 				idi |= pi->_iUnidentified;
 				btohit += pi->_iPLToHit;
@@ -376,6 +430,9 @@ void CalcPlrItemVals(int pnum, bool Loadgfx)
 					case IPL_CRITP:
 						btochit += ias->asValue0;
 						break;
+					case IPL_POWMOD:
+						pmodp += ias->asValue0;
+						break;
 					case IPL_SKILLLVL:
 						skillLvlMods[ias->asValue1] += ias->asValue0;
 						break;
@@ -383,20 +440,28 @@ void CalcPlrItemVals(int pnum, bool Loadgfx)
 						skillLvlAdds += ias->asValue0;
 						break;
 					case IPL_FIREDAM:
-						fmin += ias->asFrom;
-						fmax += ias->asTo;
+						if (doDam) {
+							fmin += ias->asFrom;
+							fmax += ias->asTo;
+						}
 						break;
 					case IPL_LIGHTDAM:
-						lmin += ias->asFrom;
-						lmax += ias->asTo;
+						if (doDam) {
+							lmin += ias->asFrom;
+							lmax += ias->asTo;
+						}
 						break;
 					case IPL_MAGICDAM:
-						mmin += ias->asFrom;
-						mmax += ias->asTo;
+						if (doDam) {
+							mmin += ias->asFrom;
+							mmax += ias->asTo;
+						}
 						break;
 					case IPL_ACIDDAM:
-						amin += ias->asFrom;
-						amax += ias->asTo;
+						if (doDam) {
+							amin += ias->asFrom;
+							amax += ias->asTo;
+						}
 						break;
 					case IPL_ABS_ANYHIT:
 						absAnyHit += ias->asValue0;
@@ -494,8 +559,9 @@ void CalcPlrItemVals(int pnum, bool Loadgfx)
 			}
 
 			tac += cac;
+			pmodp += pi->_iBasePow;
 			maxdam = pi->_iMaxDam;
-			if (maxdam == 0)
+			if (!doDam || maxdam == 0)
 				continue;
 			cdmodp += 100;
 			cc += pi->_iBaseCrit;
@@ -545,6 +611,10 @@ void CalcPlrItemVals(int pnum, bool Loadgfx)
 
 	// calculate walk speed
 	plr._pIWalkSpeed = WalkSpeed(iflgs);
+	// assert(plr._pAnims[PGX_WALK].paFrames == PLR_WALK_ANIMLEN); -- might not be loaded yet...
+	// assert(PlrAnimFrameLens[PGX_WALK] == 1);
+	i = PLR_WALK_ANIMLEN - (plr._pIWalkSpeed == 0 ? 0 : (1 + plr._pIWalkSpeed));
+	plr._pMaxVelo = /*i != 0 ? 0 : */DUN_WIDTH / i;
 
 	// calculate (hit-)recovery speed
 	plr._pIRecoverySpeed = RecoverySpeed(iflgs);
@@ -593,14 +663,12 @@ void CalcPlrItemVals(int pnum, bool Loadgfx)
 	plr._pMana = imana + plr._pManaBase;
 	plr._pMaxMana = imana + plr._pMaxManaBase;
 
-	madd += plr._pBaseMag;
 	vadd += plr._pBaseVit;
-	madd = std::max(0, madd);
 	vadd = std::max(0, vadd);
-	// use calculated str/dex from CalcItemReqs
+	// use calculated str/dex/mag from CalcItemReqs
 	int sadd = plr._pStrength;
 	int dadd = plr._pDexterity;
-	plr._pMagic = madd;
+	madd = plr._pMagic;
 	plr._pVitality = vadd;
 	if (plr._pTimer[PLTR_RAGE] > 0) {
 		sadd += 2 * plr._pLevel;
@@ -623,7 +691,7 @@ void CalcPlrItemVals(int pnum, bool Loadgfx)
 
 	bf = false;
 	wt = SFLAG_MELEE;
-	gfx = wLeft->_iStatFlag ? wLeft->_itype : ITYPE_NONE;
+	gfx = plr._pStrength >= wLeft->_iReqStr ? wLeft->_itype : ITYPE_NONE;
 
 	switch (gfx) {
 	case ITYPE_NONE:
@@ -661,16 +729,17 @@ void CalcPlrItemVals(int pnum, bool Loadgfx)
 	}
 #endif*/
 	maxdam = plr._pMaxHP >> (2 + 1 - 1); // ~1/4 hp - halved by resists, doubled by MissToPlr
-	if (wRight->_itype == ITYPE_SHIELD && wRight->_iStatFlag
+	if (wRight->_itype == ITYPE_SHIELD && plr._pStrength >= wRight->_iReqStr
 	 && (gfx == ANIM_ID_UNARMED || gfx == ANIM_ID_SWORD || gfx == ANIM_ID_MACE)) {
-		tac += ((dadd - (1 << 7)) * wRight->_iAC) >> 7;
-		bf = true;
 		static_assert((int)ANIM_ID_UNARMED + 1 == (int)ANIM_ID_UNARMED_SHIELD, "CalcPlrItemVals uses inc to set gfx with shield I.");
 		static_assert((int)ANIM_ID_SWORD + 1 == (int)ANIM_ID_SWORD_SHIELD, "CalcPlrItemVals uses inc to set gfx with shield II.");
 		static_assert((int)ANIM_ID_MACE + 1 == (int)ANIM_ID_MACE_SHIELD, "CalcPlrItemVals uses inc to set gfx with shield III.");
 		gfx++;
-
-		maxdam += wRight->_iAC << (6 + 2 + 1 - 1); // 4*AC - halved by resists, doubled by MissToPlr
+		bf = wRight->_iStatFlag;
+		if (bf) {
+			tac += ((dadd - (1 << 7)) * wRight->_iAC) >> 7;
+			maxdam += wRight->_iAC << (6 + 2 + 1 - 1); // 4*AC - halved by resists, doubled by MissToPlr
+		}
 	}
 	plr._pIChMinDam = maxdam >> 1;
 	plr._pIChMaxDam = maxdam;
@@ -697,6 +766,7 @@ void CalcPlrItemVals(int pnum, bool Loadgfx)
 	// calculate bonuses
 	cc = cc * (btochit + 100) / 50;
 	plr._pIBaseHitBonus = btohit == 0 ? IBONUS_NONE : (btohit >= 0 ? IBONUS_POSITIVE : IBONUS_NEGATIVE);
+	plr._pIPower = madd * (100 + pmodp) / 100;
 	plr._pIEvasion = dadd / 5 + 2 * plr._pLevel;
 	plr._pIAC = tac + plr._pIEvasion;
 	btohit += 50; // + plr._pLevel;
@@ -834,8 +904,6 @@ static void CalcItemReqs(int pnum)
 	ItemStruct* pi;
 	int sa, ma, da, sc, mc, dc;
 	int strReq[NUM_INVLOC];
-	int magReq[NUM_INVLOC];
-	int dexReq[NUM_INVLOC];
 
 	sa = plr._pBaseStr;
 	ma = plr._pBaseMag;
@@ -849,9 +917,7 @@ static void CalcItemReqs(int pnum)
 				sa += pi->_iPLStr;
 				ma += pi->_iPLMag;
 				da += pi->_iPLDex;
-				strReq[i] = pi->_iMinStr == 0 ? INT_MIN : pi->_iMinStr + (pi->_iPLStr > 0 ? pi->_iPLStr : 0);
-				magReq[i] = pi->_iMinMag == 0 ? INT_MIN : pi->_iMinMag + (pi->_iPLMag > 0 ? pi->_iPLMag : 0);
-				dexReq[i] = pi->_iMinDex == 0 ? INT_MIN : pi->_iMinDex + (pi->_iPLDex > 0 ? pi->_iPLDex : 0);
+				strReq[i] = pi->_iReqStr == 0 ? INT_MIN : pi->_iReqStr + (pi->_iPLStr > 0 ? pi->_iPLStr : 0);
 			//}
 		}
 	}
@@ -860,7 +926,7 @@ recheck:
 	for (i = 0; i < NUM_INVLOC; i++, pi++) {
 		if (pi->_itype == ITYPE_NONE)
 			continue;
-		if (sa >= strReq[i] && ma >= magReq[i] && da >= dexReq[i])
+		if (sa >= strReq[i])
 			continue;
 		if (pi->_iStatFlag) {
 			pi->_iStatFlag = FALSE;
@@ -883,6 +949,10 @@ recheck:
 
 	pi = &plr._pHoldItem;
 	ItemStatOk(pnum, pi);
+
+	pi = plr._pInvBody;
+	for (i = NUM_INVLOC; i != 0; i--, pi++)
+		ItemStatOk(pnum, pi);
 
 	pi = plr._pInvList;
 	for (i = NUM_INV_GRID_ELEM; i != 0; i--, pi++)
@@ -928,9 +998,10 @@ void SetItemSData(ItemStruct* is, int idata)
 	is->_iMinDam = ids->iMinDam;
 	is->_iMaxDam = ids->iMaxDam;
 	is->_iBaseCrit = ids->iBaseCrit;
-	is->_iMinStr = ids->iMinStr;
-	is->_iMinMag = ids->iMinMag;
-	is->_iMinDex = ids->iMinDex;
+	is->_iBasePow = ids->iBasePow;
+	is->_iReqStr = ids->iReqStr;
+	is->_iReqMag = ids->iReqMag;
+	is->_iReqDex = ids->iReqDex;
 	is->_iUsable = ids->iUsable;
 	is->_iAC = ids->iMinAC == ids->iMaxAC ? ids->iMinAC : RandRangeLow(ids->iMinAC, ids->iMaxAC);
 	is->_iDurability = ids->iUsable ? 1 : ids->iDurability; // STACK
@@ -1038,20 +1109,6 @@ void CreatePlrItems(int pnum)
 		CreateBaseItem(&plr._pSpdList[0], IDI_HEAL);
 		CreateBaseItem(&plr._pSpdList[1], IDI_HEAL);
 		break;
-	case PC_BARD:
-		CreateBaseItem(&plr._pInvBody[INVLOC_HAND_LEFT], IDI_BARDSWORD);
-		CreateBaseItem(&plr._pInvBody[INVLOC_HAND_RIGHT], IDI_BARDDAGGER);
-
-		CreateBaseItem(&plr._pSpdList[0], IDI_HEAL);
-		CreateBaseItem(&plr._pSpdList[1], IDI_HEAL);
-		break;
-	case PC_BARBARIAN:
-		CreateBaseItem(&plr._pInvBody[INVLOC_HAND_LEFT], IDI_BARBCLUB);
-		CreateBaseItem(&plr._pInvBody[INVLOC_HAND_RIGHT], IDI_WARRSHLD);
-
-		CreateBaseItem(&plr._pSpdList[0], IDI_HEAL);
-		CreateBaseItem(&plr._pSpdList[1], IDI_HEAL);
-		break;
 #endif
 	}
 
@@ -1063,158 +1120,19 @@ void CreatePlrItems(int pnum)
 	// CalcPlrInv(pnum, false);
 }
 
-/**
- * Check the location if an item can be placed there while generating the dungeon.
- */
-static bool CanPut(int x, int y)
+static void GetSuperItemSpace(POS32 pos)
 {
-	int oi; // , oi2;
-
-	if (x < DBORDERX || x >= DBORDERX + DSIZEX || y < DBORDERY || y >= DBORDERY + DSIZEY)
-		return false;
-
-	if ((dItem[x][y] | nSolidTable[dPiece[x][y]]) != 0)
-		return false;
-
-	oi = dObject[x][y];
-	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
-		if (objects[oi]._oSolidFlag)
-			return false;
+	constexpr int MAXDUN = MAXDUNX >= MAXDUNY ? MAXDUNX : MAXDUNY;
+	int i;
+	for (i = 1; i < MAXDUN; i++) {
+		if (FindPlace(pos, i, PosOkItemSpawnFrom, pos))
+			break;
+		if (FindPlace(pos, i, PosOkItemSpawn, pos))
+			break;
 	}
 
-	/*oi = dObject[x + 1][y + 1];
-	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
-		if (objects[oi]._oSelFlag != 0)
-			return false;
-	}
-
-	oi = dObject[x + 1][y];
-	if (oi > 0) {
-		oi2 = dObject[x][y + 1];
-		if (oi2 > 0 && objects[oi - 1]._oSelFlag != 0 && objects[oi2 - 1]._oSelFlag != 0)
-			return false;
-	}*/
-
-	if (currLvl._dType == DTYPE_TOWN)
-		if ((dMonster[x][y] /*| dMonster[x + 1][y + 1]*/) != 0)
-			return false;
-
-	return true;
+	SetItemPos(MAXITEMS, pos);
 }
-
-/**
- * Check the location if an item can be placed there in 'runtime'.
- */
-bool ItemSpaceOk(int x, int y)
-{
-	return CanPut(x, y) && (dMonster[x][y] | dPlayer[x][y]) == 0;
-#if 0
-	int oi;
-
-	if (x < DBORDERX || x >= DBORDERX + DSIZEX || y < DBORDERY || y >= DBORDERY + DSIZEY)
-		return false;
-
-	if ((dItem[x][y] | dMonster[x][y] | dPlayer[x][y] | nSolidTable[dPiece[x][y]]) != 0)
-		return false;
-
-	oi = dObject[x][y];
-	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
-		if (objects[oi]._oSolidFlag)
-			return false;
-	}
-
-	/*oi = dObject[x + 1][y + 1];
-	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
-		if (objects[oi]._oSelFlag != 0)
-			return false;
-	}
-
-	oi = dObject[x + 1][y];
-	if (oi > 0) {
-		oi2 = dObject[x][y + 1];
-		if (oi2 > 0 && objects[oi - 1]._oSelFlag != 0 && objects[oi2 - 1]._oSelFlag != 0)
-			return false;
-	}
-
-	if (currLvl._dType == DTYPE_TOWN)
-		if (dMonster[x + 1][y + 1] != 0)
-			return false;
-	*/
-	return true;
-#endif
-}
-
-static bool GetItemSpace(int x, int y, bool (func)(int x, int y), int ii)
-{
-	BYTE i, rs;
-	BYTE slist[NUM_DIRS + 1];
-
-	rs = 0;
-	for (i = 0; i < lengthof(area3x3_x); i++) {
-		if (func(x + area3x3_x[i], y + area3x3_y[i])) {
-			slist[rs] = i;
-			rs++;
-		}
-	}
-
-	if (rs == 0)
-		return false;
-
-	rs = slist[random_low(13, rs)];
-
-	SetItemLoc(ii, x + area3x3_x[rs], y + area3x3_y[rs]);
-	return true;
-}
-
-static void GetSuperItemSpace(int x, int y, int ii)
-{
-	int xx, yy;
-	int i, j;
-
-	if (!GetItemSpace(x, y, ItemSpaceOk, ii) && !GetItemSpace(x, y, CanPut, ii)) {
-		const int8_t* cr;
-		bool ignoreLine = false;
-restart:
-		for (i = 2; i < lengthof(CrawlNum); i++) {
-			cr = &CrawlTable[CrawlNum[i]];
-			for (j = (BYTE)*cr; j > 0; j--) {
-				xx = x + *++cr;
-				yy = y + *++cr;
-				if (CanPut(xx, yy) && (ignoreLine || LineClear(x, y, xx, yy))) {
-					SetItemLoc(ii, xx, yy);
-					return;
-				}
-			}
-		}
-		if (!ignoreLine) {
-			ignoreLine = true;
-			goto restart;
-		}
-	}
-}
-
-/*static void GetSuperItemLoc(int x, int y, int ii)
-{
-	int xx, yy;
-	int i, j, k;
-
-	for (k = 1; k < 50; k++) {
-		for (j = -k; j <= k; j++) {
-			yy = y + j;
-			for (i = -k; i <= k; i++) {
-				xx = i + x;
-				if (ItemSpaceOk(xx, yy)) {
-					SetItemLoc(ii, xx, yy);
-					return;
-				}
-			}
-		}
-	}
-}*/
 
 BYTE GetBookSpell(unsigned lvl)
 {
@@ -1247,7 +1165,7 @@ static void SetBookSpell(ItemStruct* is, unsigned lvl)
 	is->_iSpell = bs;
 	sd = &spelldata[bs];
 
-	is->_iMinMag = sd->sMinMag;
+	is->_iReqMag = sd->sReqMag;
 	// assert(is->_ivalue == 0 && is->_iIvalue == 0);
 	is->_ivalue = sd->sBookCost;
 	is->_iIvalue = sd->sBookCost;
@@ -1305,7 +1223,7 @@ static void SetScrollSpell(ItemStruct* is, unsigned lvl)
 	is->_iSpell = bs;
 	sd = &spelldata[bs];
 
-	is->_iMinMag = sd->sMinMag > SCRL_MAG ? sd->sMinMag - SCRL_MAG : 0;
+	is->_iReqMag = sd->sReqMag > SCRL_MAG ? sd->sReqMag - SCRL_MAG : 0;
 	// assert(is->_ivalue == 0 && is->_iIvalue == 0);
 	is->_ivalue = sd->sStaffCost;
 	is->_iIvalue = sd->sStaffCost;
@@ -1343,7 +1261,7 @@ static void SetRuneSpell(ItemStruct* is, unsigned lvl)
 	is->_iSpell = bs;
 	sd = &spelldata[bs];
 
-	is->_iMinMag = sd->sMinMag;
+	is->_iReqMag = sd->sReqMag;
 	// assert(is->_ivalue == 0 && is->_iIvalue == 0);
 	is->_ivalue = sd->sStaffCost;
 	is->_iIvalue = sd->sStaffCost;
@@ -1384,9 +1302,9 @@ static void SetStaffSpell(ItemStruct* is, unsigned lvl)
 
 	bs = GetStaffSpell(lvl);
 
+	is->_iSpell = bs;
 	sd = &spelldata[bs];
 
-	is->_iSpell = bs;
 	is->_iCharges = RandRangeLow(sd->sStaffMin, sd->sStaffMax);
 	is->_iMaxCharges = is->_iCharges;
 
@@ -1395,7 +1313,7 @@ static void SetStaffSpell(ItemStruct* is, unsigned lvl)
 	is->_iAffixes[0].asValue0 = bs;
 	is->_iNumAffixes = 1;
 
-	is->_iMinMag = sd->sMinMag;
+	is->_iReqMag = sd->sReqMag;
 	v = is->_iCharges * sd->sStaffCost;
 	is->_ivalue += v;
 	is->_iIvalue += v;
@@ -1477,6 +1395,7 @@ static int SaveItemPower(ItemStruct* is, int power, int param1, int param2)
 	case IPL_ACIDRES:
 	case IPL_ALLRES:
 	case IPL_CRITP:
+	case IPL_POWMOD:
 		break;
 	case IPL_SKILLLVL:
 		ias->asValue1 = GetBookSpell(is->_iCreateInfo & CF_LEVEL);
@@ -1553,7 +1472,7 @@ static int SaveItemPower(ItemStruct* is, int power, int param1, int param2)
 		is->_iDurability = is->_iMaxDur = r;
 		break;
 	case IPL_REQSTR:
-		is->_iMinStr += r;
+		is->_iReqStr += r;
 		break;
 	case IPL_SKILL:
 		param1 = GetStaffSpell(is->_iCreateInfo & CF_LEVEL);
@@ -1569,7 +1488,7 @@ static int SaveItemPower(ItemStruct* is, int power, int param1, int param2)
 		is->_iSpell = param1;
 		is->_iCharges = param2;
 		is->_iMaxCharges = param2;
-		is->_iMinMag = spelldata[param1].sMinMag;
+		is->_iReqMag = spelldata[param1].sReqMag;
 		break;
 	case IPL_ONEHAND:
 		is->_iLoc = ILOC_ONEHAND;
@@ -1692,7 +1611,7 @@ static void GetItemBonus(int ii, unsigned lvl, BYTE range, bool onlygood, bool a
 
 	switch (is->_itype) {
 	case ITYPE_MISC:
-		if (items[ii]._iMiscId != IMISC_MAP)
+		if (is->_iMiscId != IMISC_MAP)
 			return;
 		flgs = PLT_MAP;
 		break;
@@ -1914,7 +1833,7 @@ static void SetupItem(int ii, int idx, int32_t iseed, unsigned lvl, unsigned qua
 			ItemRndDur(ii);
 }
 
-void SpawnUnique(int uid, int x, int y, int mode)
+void SpawnUnique(int uid, POS32 pos, int mode)
 {
 	int idx;
 
@@ -1930,13 +1849,14 @@ void SpawnUnique(int uid, int x, int y, int mode)
 	} while (items[MAXITEMS]._iMagical != ITEM_QUALITY_UNIQUE);
 	assert(items[MAXITEMS]._iUid == uid);
 
-	GetSuperItemSpace(x, y, MAXITEMS);
+	GetSuperItemSpace(pos);
+
 	static_assert((int)ICM_SEND + 1 == (int)ICM_SEND_FLIP, "SpawnUnique expects ordered ICM_ values.");
 	if (mode >= ICM_SEND)
 		NetSendCmdSpawnItem(mode == ICM_SEND ? false : true);
 }
 
-static void SpawnRndItem(unsigned quality, unsigned lvl, int x, int y, int mode)
+static void SpawnRndLvlItem(unsigned quality, unsigned lvl, POS32 pos, bool sendmsg)
 {
 	int idx, ii;
 
@@ -1945,50 +1865,63 @@ static void SpawnRndItem(unsigned quality, unsigned lvl, int x, int y, int mode)
 	else
 		idx = RndAnyItem(lvl);
 
-	if (mode != ICM_DELTA) {
-		ii = MAXITEMS;
-	} else {
-		if (numitems >= MAXITEMS)
-			return; // should never be the case
-		ii = itemactive[numitems];
-		numitems++;
-	}
+	ii = MAXITEMS;
+
 	SetupItem(ii, idx, NextRndSeed(), lvl, quality);
 
-	GetSuperItemSpace(x, y, ii);
+	GetSuperItemSpace(pos);
 
-	if (mode != ICM_DELTA) {
-		if (mode >= ICM_SEND) {
-			// assert(mode == ICM_SEND_FLIP);
-			NetSendCmdSpawnItem(true);
-		}
-	} else {
-		RespawnItem(ii, false);
-		DeltaAddItem(ii);
+	if (sendmsg) {
+		NetSendCmdSpawnItem(true);
 	}
 }
 
-void SpawnMonItem(int mnum, int x, int y, bool sendmsg)
+void SpawnMonItem(int mnum, POS32 pos, bool sendmsg)
 {
 	MonsterStruct* mon;
 	mon = &monsters[mnum];
 	unsigned quality = CFDQ_UNIQUE;
 
-	if (mon->_muniqtype == 0) {
+	if (mon->_mType < MT_UNIQUE_FIRST) {
 		if (random_(24, 128) > (47 + currLvl._dLevelPlyrs * 4))
 			return;
 		quality = CFDQ_NORMAL;
 	}
-	SpawnRndItem(quality, mon->_mLevel, x, y, sendmsg ? ICM_SEND : ICM_DUMMY);
+	SpawnRndLvlItem(quality, mon->_mLevel, pos, sendmsg);
 }
 
-void CreateRndItem(int x, int y, unsigned quality, int mode)
+void SpawnRndItem(POS32 pos, unsigned quality, bool sendmsg)
 {
 	unsigned lvl;
 
 	lvl = items_get_currlevel();
 
-	SpawnRndItem(quality, lvl, x, y, mode);
+	SpawnRndLvlItem(quality, lvl, pos, sendmsg);
+}
+
+void PlaceRndItem(int x, int y, unsigned quality)
+{
+	unsigned lvl;
+	int idx, ii;
+
+	lvl = items_get_currlevel();
+
+	if (quality >= CFDQ_GOOD)
+		idx = RndUItem(lvl);
+	else
+		idx = RndAnyItem(lvl);
+
+	if (numitems >= MAXITEMS)
+		return; // should never be the case
+	ii = itemactive[numitems];
+	numitems++;
+
+	SetupItem(ii, idx, NextRndSeed(), lvl, quality);
+
+	SetItemLoc(ii, x, y);
+
+	RespawnItem(ii, false);
+	DeltaAddItem(ii);
 }
 
 static void SetupUsefulItem(int ii, int32_t iseed, unsigned lvl)
@@ -2020,19 +1953,21 @@ static void SetupUsefulItem(int ii, int32_t iseed, unsigned lvl)
 	items[ii]._iCreateInfo = lvl; // | CF_USEFUL;
 }
 
-void SpawnRndUseful(int x, int y, bool sendmsg)
+void SpawnRndUseful(POS32 pos, bool sendmsg)
 {
 	unsigned lvl;
 
 	lvl = items_get_currlevel();
 
 	SetupUsefulItem(MAXITEMS, NextRndSeed(), lvl);
-	GetSuperItemSpace(x, y, MAXITEMS);
+
+	GetSuperItemSpace(pos);
+
 	if (sendmsg)
 		NetSendCmdSpawnItem(true);
 }
 
-void CreateTypeItem(int x, int y, unsigned quality, int itype, int imisc, int mode)
+void SpawnTypeItem(POS32 pos, unsigned quality, int itype, int imisc, int mode)
 {
 	int idx, ii;
 	unsigned lvl;
@@ -2043,27 +1978,40 @@ void CreateTypeItem(int x, int y, unsigned quality, int itype, int imisc, int mo
 		idx = RndTypeItem(itype, imisc, lvl);
 	else
 		idx = IDI_GOLD;
-	if (mode != ICM_DELTA) {
-		ii = MAXITEMS;
-	} else {
-		if (numitems >= MAXITEMS)
-			return; // should never be the case
-		ii = itemactive[numitems];
-		numitems++;
-	}
+
+	ii = MAXITEMS;
+
 	SetupItem(ii, idx, NextRndSeed(), lvl, quality);
 
-	GetSuperItemSpace(x, y, ii);
+	GetSuperItemSpace(pos);
 
-	if (mode != ICM_DELTA) {
-		static_assert((int)ICM_SEND + 1 == (int)ICM_SEND_FLIP, "CreateTypeItem expects ordered ICM_ values.");
-		if (mode >= ICM_SEND) {
-			NetSendCmdSpawnItem(mode == ICM_SEND ? false : true);
-		}
-	} else {
-		RespawnItem(ii, false);
-		DeltaAddItem(ii);
+	static_assert((int)ICM_SEND + 1 == (int)ICM_SEND_FLIP, "SpawnTypeItem expects ordered ICM_ values.");
+	if (mode >= ICM_SEND) {
+		NetSendCmdSpawnItem(mode == ICM_SEND ? false : true);
 	}
+}
+
+void PlaceGoldItem(int x, int y)
+{
+	int idx, ii;
+	unsigned quality, lvl;
+
+	lvl = items_get_currlevel();
+
+	idx = IDI_GOLD;
+	quality = CFDQ_NORMAL;
+
+	if (numitems >= MAXITEMS)
+		return; // should never be the case
+	ii = itemactive[numitems];
+	numitems++;
+
+	SetupItem(ii, idx, NextRndSeed(), lvl, quality);
+
+	SetItemLoc(ii, x, y);
+
+	RespawnItem(ii, false);
+	DeltaAddItem(ii);
 }
 
 /**
@@ -2072,20 +2020,16 @@ void CreateTypeItem(int x, int y, unsigned quality, int itype, int imisc, int mo
  * @param idx: the index of the item(item_indexes enum)
  * @param x tile-coordinate of the target location
  * @param y tile-coordinate of the target location
- * @param mode icreate_mode except for ICM_SEND_FLIP
  */
-void CreateQuestItemAt(int idx, int x, int y, int mode)
+void PlaceQuestItemAt(int idx, int x, int y)
 {
 	int ii;
 
-	if (mode != ICM_DELTA) {
-		ii = MAXITEMS;
-	} else {
-		if (numitems >= MAXITEMS)
-			return; // should never be the case
-		ii = itemactive[numitems];
-		numitems++;
-	}
+	if (numitems >= MAXITEMS)
+		return; // should never be the case
+	ii = itemactive[numitems];
+	numitems++;
+
 	SetItemData(ii, idx);
 	items[ii]._iCreateInfo = items_get_currlevel();
 	// set Seed for the bloodstones, otherwise quick successive pickup and use
@@ -2094,67 +2038,47 @@ void CreateQuestItemAt(int idx, int x, int y, int mode)
 
 	SetItemLoc(ii, x, y);
 
-	if (mode != ICM_DELTA) {
-		static_assert((int)ICM_SEND + 1 == (int)ICM_SEND_FLIP, "CreateQuestItemAt expects ordered ICM_ values.");
-		if (mode >= ICM_SEND)
-			NetSendCmdSpawnItem(/*mode == ICM_SEND ? false : true*/false);
-	} else {
-		RespawnItem(ii, false);
-		DeltaAddItem(ii);
-	}
+	RespawnItem(ii, false);
+	DeltaAddItem(ii);
 }
 
 /**
  * Spawn a fixed item around the given location.
  * 
  * @param idx: the index of the item(item_indexes enum)
- * @param x tile-coordinate of the target location
- * @param y tile-coordinate of the target location
- * @param mode icreate_mode (ICM_SEND_FLIP or ICM_DUMMY)
+ * @param pos precise dungeon position of the target location
+ * @param mode icreate_mode
  */
-void SpawnQuestItemAt(int idx, int x, int y, int mode)
+void SpawnQuestItemAt(int idx, POS32 pos, int mode)
 {
 	int ii;
 
-	//if (mode != ICM_DELTA) {
-		ii = MAXITEMS;
-	//} else {
-	//	if (numitems >= MAXITEMS)
-	//		return; // should never be the case
-	//	ii = itemactive[numitems];
-	//	numitems++;
-	//}
+	ii = MAXITEMS;
+
 	SetItemData(ii, idx);
 	items[ii]._iCreateInfo = items_get_currlevel();
 	items[ii]._iSeed = NextRndSeed();
 
-	GetSuperItemSpace(x, y, ii);
+	GetSuperItemSpace(pos);
 
-	//if (mode != ICM_DELTA) {
-		static_assert((int)ICM_SEND + 1 == (int)ICM_SEND_FLIP, "SpawnQuestItemAt expects ordered ICM_ values.");
-		if (mode >= ICM_SEND)
-	//		NetSendCmdSpawnItem(mode == ICM_SEND ? false : true);
-			NetSendCmdSpawnItem(/*mode == ICM_SEND ? false :*/ true);
-	//} else {
-	//	RespawnItem(ii, false);
-	//	DeltaAddItem(ii);
-	//}
+	static_assert((int)ICM_SEND + 1 == (int)ICM_SEND_FLIP, "SpawnQuestItemAt expects ordered ICM_ values.");
+	if (mode >= ICM_SEND)
+		NetSendCmdSpawnItem(mode == ICM_SEND ? false : true);
 }
 
 /**
  * Spawn a fixed item around the given location and try to pick it up.
  * 
  * @param idx: the index of the item(item_indexes enum)
- * @param x tile-coordinate of the target location
- * @param y tile-coordinate of the target location
+ * @param pos precise dungeon position of the target location
  * @param mode icreate_mode (ICM_SEND_FLIP or ICM_DUMMY)
  */
-void PickQuestItemAt(int idx, int x, int y, int mode)
+void PickQuestItemAt(int idx, POS32 pos, int mode)
 {
-	PlaySfxLoc(IS_IGRAB, x, y);
-	SpawnQuestItemAt(idx, x, y, mode);
+	PlaySfxLoc(IS_IGRAB, pos);
+	SpawnQuestItemAt(idx, pos, mode);
 	if (mode >= ICM_SEND) {
-		NetSendCmdGItem(!gbInvflag ? CMD_AUTOGETITEM : CMD_GETITEM, MAXITEMS);
+		NetSendCmdGItem(MAXITEMS);
 	}
 }
 
@@ -2167,6 +2091,7 @@ void PickQuestItemAt(int idx, int x, int y, int mode)
 void PlaceQuestItemInArea(int idx, int areasize)
 {
 	int ii;
+	POS32 pos = GetRandomItemSpace(areasize);
 
 	if (numitems >= MAXITEMS)
 		return; // should never be the case
@@ -2178,7 +2103,7 @@ void PlaceQuestItemInArea(int idx, int areasize)
 	items[ii]._iCreateInfo = items_get_currlevel(); // | CF_PREGEN;
 	items[ii]._iSeed = NextRndSeed();               // make sure it is unique
 
-	GetRandomItemSpace(areasize, ii);
+	SetItemLoc(ii, pos.x, pos.y);
 
 	RespawnItem(ii, false);
 	DeltaAddItem(ii);
@@ -2225,27 +2150,6 @@ void DeleteItem(int ii)
 	numitems--;
 	itemactive[i] = itemactive[numitems];
 	itemactive[numitems] = ii;
-
-	dItem[items[ii]._ix][items[ii]._iy] = 0;
-}
-
-static void ItemDoppel()
-{
-#if DEV_MODE
-	int i;
-	ItemStruct* is;
-
-	for (i = DBORDERY; i < DSIZEY + DBORDERY; i++) {
-		if (dItem[idoppelx][i] != 0) {
-			is = &items[dItem[idoppelx][i] - 1];
-			if (is->_ix != idoppelx || is->_iy != i)
-				dev_fatal("Item %s of type %d is at the wrong place %d:%d vs %d:%d", ItemName(is), is->_itype, is->_ix, is->_iy, idoppelx, i);
-		}
-	}
-	idoppelx++;
-	if (idoppelx == DSIZEX + DBORDERX)
-		idoppelx = DBORDERX;
-#endif
 }
 
 void ProcessItems()
@@ -2264,7 +2168,7 @@ void ProcessItems()
 				if (is->_iSelFlag == 0) {
 					// emit drop sfx at the middle of the animation (or right away if the animation is short)
 					if (is->_iAnimFrame == (anim->caFrameLen >> 1) || (is->_iAnimFrame == 2 && anim->caFrameLen <= 3)) {
-						PlaySfxLoc(itemfiledata[ItemCAnimTbl[is->_iCurs]].idSFX, is->_ix, is->_iy);
+						PlaySfxLoc(itemfiledata[ItemCAnimTbl[is->_iCurs]].idSFX, is->_ipos);
 					}
 					// switch to ground graphics at the end of the drop animation
 					if (is->_iAnimFrame >= anim->caFrameLen) {
@@ -2286,7 +2190,6 @@ void ProcessItems()
 			}
 		}
 	}
-	ItemDoppel();
 }
 
 void SyncItemAnim(int ii)
@@ -2312,67 +2215,35 @@ int FindGetItem(const PkItemStruct* pkItem)
 	return -1;
 }
 
-static bool FindItemLocation(int sx, int sy, POS32& pos, int rad)
+static bool FindItemLocation(const POS32 sp, POS32& dp, int rad)
 {
-	int dir;
-	int xx, yy, i, j, k;
-
-	if (sx != pos.x || sy != pos.y) {
-		dir = GetDirection(sx, sy, pos.x, pos.y);
-		pos.x = sx + offset_x[dir];
-		pos.y = sy + offset_y[dir];
-		if (CanPut(pos.x, pos.y))
+	int i;
+	for (i = 1; i <= rad; i++) {
+		if (FindPlace(sp, i, PosOkItemSpawnFrom, dp))
 			return true;
-
-		dir = (dir - 1) & 7;
-		pos.x = sx + offset_x[dir];
-		pos.y = sy + offset_y[dir];
-		if (CanPut(pos.x, pos.y))
+		if (FindPlace(sp, i, PosOkItemSpawn, dp))
 			return true;
-
-		dir = (dir + 2) & 7;
-		pos.x = sx + offset_x[dir];
-		pos.y = sy + offset_y[dir];
-		if (CanPut(pos.x, pos.y))
-			return true;
-
-		pos.x = sx;
-		pos.y = sy;
-	}
-
-	if (CanPut(pos.x, pos.y))
-		return true;
-
-	xx = pos.x;
-	yy = pos.y;
-	for (k = 1; k <= rad; k++) {
-		for (j = -k; j <= k; j++) {
-			yy = j + sy;
-			for (i = -k; i <= k; i++) {
-				xx = i + sx;
-				if (CanPut(xx, yy)) {
-					pos.x = xx;
-					pos.y = yy;
-					return true;
-				}
-			}
-		}
 	}
 	return false;
 }
 
 void DropItem()
 {
-	POS32 pos;
+	POS32 sp, dp;
+	int dir;
 
 	if (numitems >= MAXITEMS)
 		return; // false;
 
-	pos = pcurspos;
-	if (!FindItemLocation(myplr._px, myplr._py, pos, 1))
+	dp = pcurspos.dun;
+	sp = myplr._ppos;
+	dir = GetDirection(sp, dp);
+	dp.x = sp.x + offset_x[dir] * DUN_WIDTH;
+	dp.y = sp.y + offset_y[dir] * DUN_WIDTH;
+	if (!FindItemLocation(sp, dp, 1))
 		return; // false;
 
-	NetSendCmdPutItem(pos.x, pos.y);
+	NetSendCmdPutItem(dp);
 	return; // true;
 }
 
@@ -2380,35 +2251,30 @@ void DropItem()
  * Place an item around the given position.
  *
  * @param pnum the id of the player who places the item (might not be valid)
- * @param x tile coordinate to place the item
- * @param y tile coordinate to place the item
+ * @param pos precise dungeon position to place the item
  * @param is the item to be placed
  * @param flipFlag whether the item is dropped
  */
-void SyncPutItem(int pnum, int x, int y, const ItemStruct* is, bool flipFlag)
+void SyncPutItem(int pnum, POS32 pos, const ItemStruct* is, bool flipFlag)
 {
 	int ii;
-	POS32 tpos, pos = { x, y };
-
+	POS32 sp;
 	// assert(plr._pDunLevel == currLvl._dLevelIdx);
 	if (numitems >= MAXITEMS)
 		return; // -1;
 
+	constexpr int MAXDUN = MAXDUNX >= MAXDUNY ? MAXDUNX : MAXDUNY;
+	sp = pos;
 	if ((unsigned)pnum < MAX_PLRS) {
-		tpos.x = plr._px;
-		tpos.y = plr._py;
-	} else {
-		tpos = pos;
+		sp = plr._ppos;
 	}
-	if (!FindItemLocation(tpos.x, tpos.y, pos, DSIZEX / 2))
+	if (!FindItemLocation(sp, pos, 2 * MAXDUN))
 		return; // -1;
 
 	ii = itemactive[numitems];
-	dItem[pos.x][pos.y] = ii + 1;
 	numitems++;
 	copy_pod(items[ii], *is);
-	items[ii]._ix = pos.x;
-	items[ii]._iy = pos.y;
+	SetItemPos(ii, pos);
 	RespawnItem(ii, flipFlag);
 	//return ii;
 }
@@ -2543,58 +2409,6 @@ static void DoWhittle(int pnum, int cii)
 		CalcPlrInv(pnum, true);
 	}
 }
-
-/*
- * Convert a shield to a (spiked-)club.
- */
-static void BuckleItem(ItemStruct* pi)
-{
-	int seed;
-	uint16_t ci, idx;
-	BYTE magic;
-
-	ci = (pi->_iCreateInfo & CF_LEVEL);
-	seed = pi->_iSeed;
-	SetRndSeed(seed);
-	idx = (random_(111, 100) < 25 + ci) ? IDI_BARBCLUB : IDI_CLUB;
-	magic = pi->_iMagical == ITEM_QUALITY_NORMAL ? ITEM_QUALITY_NORMAL : ITEM_QUALITY_MAGIC;
-
-	ci |= CF_CRAFTED;
-	while (true) {
-		RecreateItem(seed, idx, ci);
-		assert(items[MAXITEMS]._iIdx == idx);
-		if (items[MAXITEMS]._iMagical == magic)
-			break;
-		seed = NextRndSeed();
-	}
-	items[MAXITEMS]._iDurability = std::min(pi->_iDurability, items[MAXITEMS]._iDurability);
-	//items[MAXITEMS]._iCharges = std::min(pi->_iCharges, items[MAXITEMS]._iCharges);
-	copy_pod(*pi, items[MAXITEMS]);
-}
-
-static void DoBuckle(int pnum, int cii)
-{
-	ItemStruct* pi;
-
-	if (cii >= NUM_INVLOC) {
-		return; //pi = &plr._pInvList[cii - NUM_INVLOC];
-	} else {
-		pi = &plr._pInvBody[cii];
-	}
-
-	if (pi->_itype == ITYPE_SHIELD) {
-		// move the item to the left hand
-		if (plr._pInvBody[INVITEM_HAND_LEFT]._itype == ITYPE_NONE) {
-			// assert(pi == &plr._pInvBody[INVITEM_HAND_RIGHT]);
-			copy_pod(plr._pInvBody[INVITEM_HAND_LEFT], plr._pInvBody[INVITEM_HAND_RIGHT]);
-			plr._pInvBody[INVITEM_HAND_RIGHT]._itype = ITYPE_NONE;
-			pi = &plr._pInvBody[INVITEM_HAND_LEFT];
-		}
-		BuckleItem(pi);
-		// FIXME: ensure a dead player remains dead
-		CalcPlrInv(pnum, true);
-	}
-}
 #endif
 
 ItemStruct* PlrItem(int pnum, int cii)
@@ -2645,12 +2459,6 @@ void DoAbility(int pnum, int8_t from, BYTE cii)
 #ifdef HELLFIRE
 	case PC_MONK:
 		DoWhittle(pnum, cii);
-		break;
-	case PC_BARD:
-		DoIdentify(pnum, cii);
-		break;
-	case PC_BARBARIAN:
-		DoBuckle(pnum, cii);
 		break;
 #endif
 	default:
@@ -2804,6 +2612,9 @@ static void PrintEquipmentPower(BYTE idx, const ItemStruct* is)
 	} break;
 	case IPL_CRITP:
 		snprintf(tempstr, sizeof(tempstr), "%d%% increased crit. chance", ias->asValue0);
+		break;
+	case IPL_POWMOD:
+		snprintf(tempstr, sizeof(tempstr), "%d%% increased magic power", ias->asValue0);
 		break;
 	case IPL_SKILLLVL:
 		snprintf(tempstr, sizeof(tempstr), "%+d to %s", ias->asValue0, spelldata[ias->asValue1].sNameText);
@@ -3042,8 +2853,7 @@ const char* ItemName(const ItemStruct* is)
 	} else if (is->_iMagical == ITEM_QUALITY_UNIQUE) {
 		if (!is->_iUnidentified)
 			name = UniqueItemList[is->_iUid].UIName;
-	} else if ((is->_itype == ITYPE_STAFF && is->_iSpell != SPL_NULL)
-		|| is->_iMiscId == IMISC_SCROLL || is->_iMiscId == IMISC_BOOK
+	} else if (is->_iMiscId == IMISC_SCROLL || is->_iMiscId == IMISC_BOOK
 #ifdef HELLFIRE
 		|| is->_iMiscId == IMISC_RUNE
 #endif
@@ -3308,7 +3118,7 @@ static int LinesOfItemDetails(const ItemStruct* is)
 	}
 	result += LinesOfBonusInfo(is);
 	result += LinesOfMiscInfo(is);
-	if ((is->_iMinStr | is->_iMinMag | is->_iMinDex) != 0) {
+	if ((is->_iReqStr | is->_iReqMag | is->_iReqDex) != 0) {
 		result++;
 	}
 	return result;
@@ -3386,24 +3196,24 @@ void DrawItemDetails(const ItemStruct* is)
 	}
 	DrawBonusInfo(is, x, y);
 	DrawItemMiscInfo(is, x, y);
-	if ((is->_iMinStr | is->_iMinMag | is->_iMinDex) != 0) {
+	if ((is->_iReqStr | is->_iReqMag | is->_iReqDex) != 0) {
 		int cursor = 0;
 		cat_cstr(tempstr, cursor, "Req.:");
-		if (is->_iMinStr != 0)
-			cat_str(tempstr, cursor, " %d Str", is->_iMinStr);
-		if (is->_iMinMag != 0)
-			cat_str(tempstr, cursor, " %d Mag", is->_iMinMag);
-		if (is->_iMinDex != 0)
-			cat_str(tempstr, cursor, " %d Dex", is->_iMinDex);
+		if (is->_iReqStr != 0)
+			cat_str(tempstr, cursor, " %d Str", is->_iReqStr);
+		if (is->_iReqMag != 0)
+			cat_str(tempstr, cursor, " %d Mag", is->_iReqMag);
+		if (is->_iReqDex != 0)
+			cat_str(tempstr, cursor, " %d Dex", is->_iReqDex);
 		PrintItemString(x, y, tempstr, is->_iStatFlag ? COL_WHITE : COL_RED);
 	}
 }
 
 void ItemStatOk(int pnum, ItemStruct* is)
 {
-	is->_iStatFlag = plr._pStrength >= is->_iMinStr
-				  && plr._pDexterity >= is->_iMinDex
-				  && plr._pMagic >= is->_iMinMag;
+	is->_iStatFlag = plr._pStrength >= is->_iReqStr
+				  && plr._pDexterity >= is->_iReqDex
+				  && plr._pMagic >= is->_iReqMag;
 }
 
 static bool SmithItemOk(const ItemData& item, void* arg)
@@ -3722,7 +3532,7 @@ void SpawnHealer(unsigned lvl)
 	SortItems(&healitem[srnd]);
 }
 
-void SpawnSpellBook(int ispell, int x, int y, bool sendmsg)
+void SpawnSpellBook(int ispell, POS32 pos, bool sendmsg)
 {
 	int idx;
 	unsigned lvl;
@@ -3738,13 +3548,15 @@ void SpawnSpellBook(int ispell, int x, int y, bool sendmsg)
 		if (items[MAXITEMS]._iSpell == ispell)
 			break;
 	}
-	GetSuperItemSpace(x, y, MAXITEMS);
+
+	GetSuperItemSpace(pos);
+
 	if (sendmsg)
 		NetSendCmdSpawnItem(true);
 }
 
 #ifdef HELLFIRE
-void SpawnAmulet(uint16_t wCI, int x, int y/*, bool sendmsg*/)
+void SpawnAmulet(uint16_t wCI, POS32 pos/*, bool sendmsg*/)
 {
 	int idx;
 	unsigned lvl;
@@ -3757,12 +3569,14 @@ void SpawnAmulet(uint16_t wCI, int x, int y/*, bool sendmsg*/)
 		if (items[MAXITEMS]._iCurs == ICURS_AMULET)
 			break;
 	}
-	GetSuperItemSpace(x, y, MAXITEMS);
+
+	GetSuperItemSpace(pos);
+
 	//if (sendmsg)
 		NetSendCmdSpawnItem(true);
 }
 
-void SpawnRune(int sn, int x, int y/*, bool sendmsg*/)
+void SpawnRune(int sn, POS32 pos/*, bool sendmsg*/)
 {
 	int idx;
 	unsigned lvl;
@@ -3775,13 +3589,15 @@ void SpawnRune(int sn, int x, int y/*, bool sendmsg*/)
 		if (items[MAXITEMS]._iSpell == sn)
 			break;
 	}
-	GetSuperItemSpace(x, y, MAXITEMS);
+
+	GetSuperItemSpace(pos);
+
 	//if (sendmsg)
 		NetSendCmdSpawnItem(true);
 }
 #endif
 
-void SpawnMagicItem(int itype, int icurs, int x, int y, bool sendmsg)
+void SpawnMagicItem(int itype, int icurs, POS32 pos, bool sendmsg)
 {
 	int idx;
 	unsigned lvl;
@@ -3794,7 +3610,9 @@ void SpawnMagicItem(int itype, int icurs, int x, int y, bool sendmsg)
 		if (items[MAXITEMS]._iCurs == icurs)
 			break;
 	}
-	GetSuperItemSpace(x, y, MAXITEMS);
+
+	GetSuperItemSpace(pos);
+
 	if (sendmsg)
 		NetSendCmdSpawnItem(true);
 }

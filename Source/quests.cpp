@@ -93,18 +93,11 @@ void InitQuests()
 	SetRndSeed(glSeedTbl[DLV_HELL3]);
 	quests[Q_DIABLO]._qvar1 = random_(0, 3);
 	quests[random_(0, 2) != 0 ? Q_SKELKING : Q_PWATER]._qactive = QUEST_NOTAVAIL;
-#ifdef HELLFIRE
-	if (random_(0, 2) != 0)
-		quests[Q_GIRL]._qactive = QUEST_NOTAVAIL;
-#endif
 
 	quests[QuestGroup1[random_(0, lengthof(QuestGroup1))]]._qactive = QUEST_NOTAVAIL;
 	quests[QuestGroup2[random_(0, lengthof(QuestGroup2))]]._qactive = QUEST_NOTAVAIL;
 	quests[QuestGroup3[random_(0, lengthof(QuestGroup3))]]._qactive = QUEST_NOTAVAIL;
 	quests[random_(0, 2) != 0 ? Q_VEIL : Q_WARLORD]._qactive = QUEST_NOTAVAIL;
-#ifdef HELLFIRE
-	quests[random_(0, 2) != 0 ? Q_FARMER : Q_JERSEY]._qactive = QUEST_NOTAVAIL;
-#endif
 
 	if (quests[Q_PWATER]._qactive == QUEST_NOTAVAIL)
 		quests[Q_PWATER]._qvar1 = QV_PWATER_CLEAN;
@@ -117,7 +110,7 @@ void CheckQuests()
 		 && nummonsters == MAX_MINIONS) {
 			quests[Q_PWATER]._qvar1 = QV_PWATER_CLEAN;
 			NetSendCmdQuest(Q_PWATER, true);
-			PlaySfxLoc(IS_QUESTDN, myplr._px, myplr._py);
+			PlaySfxLoc(IS_QUESTDN, myplr._ppos);
 			gbWaterDone = 32;
 			LoadPalette(L3_WATER_PAL);
 		}
@@ -142,26 +135,26 @@ void CheckQuestKill(int mnum, bool sendmsg)
 {
 	int qn;
 
-	switch (monsters[mnum]._muniqtype - 1) {
-	case UMT_GARBUD: //"Gharbad the Weak"
+	switch (monsters[mnum]._mType) {
+	case MT_GARBUD: //"Gharbad the Weak"
 		quests[Q_GARBUD]._qactive = QUEST_DONE;
 		gnSfxDelay = 30;
 		gnSfxNum = TEXT_QM_GARBUD;
 		qn = Q_GARBUD;
 		break;
-	case UMT_SKELKING:
+	case MT_SKELKING:
 		quests[Q_SKELKING]._qactive = QUEST_DONE;
 		gnSfxDelay = 30;
 		gnSfxNum = TEXT_QM_SKING;
 		qn = Q_SKELKING;
 		break;
-	case UMT_ZHAR: //"Zhar the Mad"
+	case MT_ZHAR: //"Zhar the Mad"
 		quests[Q_ZHAR]._qactive = QUEST_DONE;
 		gnSfxDelay = 30;
 		gnSfxNum = TEXT_QM_ZHAR;
 		qn = Q_ZHAR;
 		break;
-	case UMT_LAZARUS: //"Arch-Bishop Lazarus" - multi
+	case MT_LAZARUS: //"Arch-Bishop Lazarus" - multi
 		if (IsMultiGame) {
 			quests[Q_BETRAYER]._qactive = QUEST_DONE;
 			quests[Q_BETRAYER]._qvar1 = QV_BETRAYER_DEAD;
@@ -182,24 +175,24 @@ void CheckQuestKill(int mnum, bool sendmsg)
 		gnSfxNum = TEXT_QM_LAZARUS;
 		qn = Q_BETRAYER;
 		break;
-	case UMT_WARLORD: //"Warlord of Blood"
+	case MT_WARLORD: //"Warlord of Blood"
 		quests[Q_WARLORD]._qactive = QUEST_DONE;
 		gnSfxDelay = 30;
 		gnSfxNum = TEXT_QM_WARLORD;
 		qn = Q_WARLORD;
 		break;
-	case UMT_BUTCHER:
+	case MT_BUTCHER:
 		quests[Q_BUTCHER]._qactive = QUEST_DONE;
 		gnSfxDelay = 30;
 		gnSfxNum = TEXT_QM_BUTCHER;
 		qn = Q_BUTCHER;
 		break;
-	case UMT_DIABLO:
+	case MT_DIABLO:
 		quests[Q_DIABLO]._qactive = QUEST_DONE;
 		qn = Q_DIABLO;
 		break;
 #ifdef HELLFIRE
-	case UMT_NAKRUL:
+	case MT_NAKRUL:
 		quests[Q_NAKRUL]._qactive = QUEST_DONE;
 		qn = Q_NAKRUL;
 		break;

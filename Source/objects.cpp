@@ -50,10 +50,6 @@ static int leverid;
 ObjectStruct objects[MAXOBJECTS];
 //bool gbInitObjFlag;
 
-/** Specifies the X-coordinate delta between barrels. */
-static const int bxadd[8] = { -1, 0, 1, -1, 1, -1, 0, 1 };
-/** Specifies the Y-coordinate delta between barrels. */
-static const int byadd[8] = { -1, -1, -1, 0, 0, 1, 1, 1 };
 /** Maps from shrine_id to shrine name. */
 static const char* const shrinestrs[NUM_SHRINETYPE] = {
 	"Hidden",
@@ -412,8 +408,8 @@ static void InitRndBarrels(int numobjs, int otype)
 		do {
 			for (t = 0; t < 3; t++) {
 				dir = random_(143, NUM_DIRS);
-				xp += bxadd[dir];
-				yp += byadd[dir];
+				xp += offset_x[dir];
+				yp += offset_y[dir];
 				if (RndLocOk(xp, yp))
 					break;
 			}
@@ -569,8 +565,8 @@ static void ObjAddTraps()
 			continue;
 		if (random_(144, 128) >= rndv)
 			continue;
-		ox = os->_ox;
-		oy = os->_oy;
+		ox = (unsigned)os->_opos.x / DUN_WIDTH;
+		oy = (unsigned)os->_opos.y / DUN_WIDTH;
 		if (random_(144, 2) == 0) {
 			tx = ox - 1;
 			while (!nSolidTable[dPiece[tx][oy]])
@@ -631,13 +627,37 @@ static void LoadMapSetObjects(const SetPieceStruct &sps)
 			oidx = SwapLE16(*lm); // index of ObjConvTbl
 			if (oidx != 0) {
 				assert(oidx < lengthof(ObjConvTbl));
-				oidx = ObjConvTbl[oidx]; // index of objectdata
-				AddObject(oidx, i, j);
+				AddObject(ObjConvTbl[oidx], i, j);
 			}
 			lm++;
 		}
 	}
 	//gbInitObjFlag = false; -- setpieces, setmap levers?
+}
+
+static void PlaceObject(int oi)
+{
+	ObjectStruct* os;
+	int ox, oy;
+
+	os = &objects[oi];
+	ox = (unsigned)os->_opos.x / DUN_WIDTH;
+	oy = (unsigned)os->_opos.y / DUN_WIDTH;
+	assert(dObject[ox][oy] == 0);
+	dObject[ox][oy] = oi + 1;
+	const int noi = -(oi + 1);
+	if (os->_oSolidFlag & 2) {
+		assert(dObject[ox][oy - 1] == 0);
+		dObject[ox][oy - 1] = noi;
+	}
+	if (os->_oSolidFlag & 4) {
+		assert(dObject[ox - 1][oy] == 0);
+		dObject[ox - 1][oy] = noi;
+	}
+	if (os->_oSolidFlag & 8) {
+		assert(dObject[ox - 1][oy - 1] == 0);
+		dObject[ox - 1][oy - 1] = noi;
+	}
 }
 
 static ObjectStruct* ObjectAt(int x, int y)
@@ -976,7 +996,9 @@ void InitObjects()
 /*static void DeleteObject_(int oi, int idx)
 {
 	//objectavail[MAXOBJECTS - numobjects] = oi;
-	dObject[objects[oi]._ox][objects[oi]._oy] = 0;
+	int ox = (unsigned)objects[oi]._opos.x / DUN_WIDTH;
+	int oy = (unsigned)objects[oi]._opos.y / DUN_WIDTH;
+	dObject[ox][oy] = 0;
 	//objectavail[numobjects] = oi;
 	numobjects--;
 	if (numobjects > 0 && idx != numobjects)
@@ -1039,12 +1061,21 @@ static void AddBanner(int oi)
 static void AddSarc(int oi)
 {
 	ObjectStruct* os;
+	int rnd;
 
 	os = &objects[oi];
-	os->_oVar1 = random_(153, 10);       // SARC_ITEM
 	//os->_oRndSeed = NextRndSeed();
-	if (os->_oVar1 >= 8)
-		os->_oVar2 = PreSpawnSkeleton(); // SARC_SKELE
+	rnd = random_(153, 128);
+	if (rnd < 64)
+		rnd = -1;                 // SARC_EMPTY
+	else if (rnd < 103)
+		rnd = 0;                  // SARC_ITEM
+	else {
+		rnd = PreSpawnSkeleton(); // SARC_SKELE
+		// assert(rnd1 == -1 || rnd1 >= MAX_MINIONS);
+		static_assert(MAX_MINIONS > 0, "AddSarc might not spawn a skeleton");
+	}
+	os->_oVar1 = rnd;
 }
 
 /*static void AddFlameTrap(int oi)
@@ -1088,13 +1119,22 @@ static void AddTrap(int oi)
 static void AddBarrel(int oi)
 {
 	ObjectStruct* os;
+	int rnd1, rnd2;
 
 	os = &objects[oi];
 	//os->_oRndSeed = NextRndSeed();
-	os->_oVar3 = random_(149, 3);  // BARREL_ITEM_TYPE
-	os->_oVar2 = random_(149, 10); // BARREL_ITEM
-	if (os->_oVar2 >= 8)
-		os->_oVar4 = PreSpawnSkeleton(); // BARREL_SKELE
+	rnd1 = random_(149, 128);
+	rnd2 = random_(149, 128);
+	if (rnd1 < 77) {
+		rnd1 = -1;                     // BARREL_EMPTY
+	} else if (rnd1 < 103) {
+		rnd1 = rnd2 >= 43 ? 1 : 0;     // BARREL_ITEM / BARREL_ITEM_TYPE
+	} else {
+		rnd1 = PreSpawnSkeleton() + 1; // BARREL_SKELE
+		// assert(rnd1 == -1 || rnd1 >= MAX_MINIONS);
+		static_assert(MAX_MINIONS + 1 > 1, "AddBarrel might not spawn a skeleton");
+	}
+	os->_oVar1 = rnd1;
 }
 
 static int FindValidShrine(int filter)
@@ -1314,10 +1354,9 @@ static void AddDecap(int oi)
 
 static void AddMagicCircle(int oi)
 {
-	ObjectStruct* os;
+	// ObjectStruct* os;
 
-	os = &objects[oi];
-	os->_oVar5 = 0;                                          // VILE_CIRCLE_PROGRESS
+	// os = &objects[oi];
 	// assert(objectdata[OBJ_MCIRCLE1].oBaseFrame == os->_oGfxFrame);
 	// os->_oVar6 = objectdata[OBJ_MCIRCLE1].oBaseFrame + 1; // CIRCLE_ACTIVE_FRAME
 }
@@ -1409,7 +1448,6 @@ int AddObject(int type, int ox, int oy)
 	LoadCelMetaInfo(os->_oAnimData, mi);
 	os->_oAnimFrameLen = mi.cmiAnimDelay == 0 ? 1 : mi.cmiAnimDelay;
 	os->_oAnimWidth = objanimdim[ods->ofindex];
-	os->_oAnimXOffset = (os->_oAnimWidth - TILE_WIDTH) >> 1;
 	ofd = &objfiledata[ods->ofindex];
 	os->_oSFX = ofd->oSFX;
 	os->_oSFXCnt = ofd->oSFXCnt;
@@ -1433,40 +1471,14 @@ int AddObject(int type, int ox, int oy)
 	os->_oUniqAnim = TRN_NONE;
 	os->_oRndSeed = NextRndSeed();
 	// place object
-	os->_ox = ox;
-	os->_oy = oy;
+	os->_opos = DungeonToDunPos(ox, oy);
 	// dFlags[ox][oy] |= BFLAG_OBJ_PROTECT | BFLAG_MON_PROTECT;
 	const bool ready = !nSolidTable[dPiece[ox][oy]] || !(os->_oModeFlags & OMF_FLOOR);
-	assert(dObject[ox][oy] == 0);
-	dObject[ox][oy] = ready ? oi + 1 : 0;
-	const int noi = -(oi + 1);
-	if (ofd->oSolidFlags & 2) {
-		assert(dObject[ox][oy - 1] == 0);
-		dObject[ox][oy - 1] = noi;
-	}
-	if (ofd->oSolidFlags & 4) {
-		assert(dObject[ox - 1][oy] == 0);
-		dObject[ox - 1][oy] = noi;
-	}
-	if (ofd->oSolidFlags & 8) {
-		assert(dObject[ox - 1][oy - 1] == 0);
-		dObject[ox - 1][oy - 1] = noi;
-	}
 	if (ready) {
-		const BYTE olr = ods->oLightRadius;
-		if (olr != 0) {
-#if FLICKER_LIGHT
-			if (type == OBJ_L1LIGHT) {
-				os->_olid = NO_LIGHT;
-			} else
-#endif
-			{
-				TraceLightSource(ox + ((olr & OLF_XO) ? 1 : 0), oy + ((olr & OLF_YO) ? 1 : 0), olr & OLF_MASK);
-			}
-		}
+		PlaceObject(oi);
 		if (ods->oDoorFlag != ODT_NONE) {
 			os->_oVar4 = DOOR_CLOSED;
-			//os->_oPreFlag = FALSE;
+			//os->_oPreFlag = OPR_NORMAL;
 			//os->_oSelFlag = 3;
 			//os->_oSolidFlag = FALSE; // TODO: should be TRUE;
 			//os->_oMissFlag = FALSE;
@@ -1544,11 +1556,11 @@ int AddObject(int type, int ox, int oy)
 		case OBJ_WEAPONRACK:
 			AddWeaponRack(oi, realType);
 			break;
+		case OBJ_BLINDBOOK:
 		case OBJ_BLOODBOOK:
 		case OBJ_STEELTOME:
-		case OBJ_BLINDBOOK:
-		case OBJ_MYTHICBOOK:
 		case OBJ_VILEBOOK:
+		case OBJ_MYTHICBOOK:
 			AddBook(oi);
 			break;
 		case OBJ_BOOK1:
@@ -1633,25 +1645,26 @@ int AddObject(int type, int ox, int oy)
 static void Obj_Light(int oi)
 {
 	ObjectStruct* os;
-	int ox, oy, tr;
+	int mx, my, tr;
 	bool turnon;
 	static_assert(MAX_LIGHT_RAD >= 9, "Obj_Light needs at least light-radius of 9.");
 	const int lr = 8;
 
 	os = &objects[oi];
-	ox = os->_ox;
-	oy = os->_oy;
-	turnon = false;
 
-	tr = lr + 1 + (gsTileVp._vColumns + gsTileVp._vRows / 2) / 2;
-	turnon = abs(myview.x - ox) < tr && abs(myview.y - oy) < tr;
+	mx = SCREEN_WIDTH / 2u;
+	my = SCREEN_HEIGHT / 2u;
+	mx = (mx + TILE_WIDTH - 1) / TILE_WIDTH;
+	my = (my + TILE_HEIGHT - 1) / TILE_HEIGHT;
+	tr = lr + 1 + mx + my;
+	turnon = GetDunDistance2(myview.dun, os->_opos) < (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * tr * tr;
 
 	if (turnon) {
 		assert(objectdata[OBJ_L1LIGHT].ofindex == OFILE_L1BRAZ);
 		assert(objfiledata[OFILE_L1BRAZ].oAnimFrameLen < lengthof(flickers));
 		tr = lr + flickers[os->_oAnimFrame];
 		if (os->_olid == NO_LIGHT)
-			os->_olid = AddLight(ox, oy, tr);
+			os->_olid = AddLight(os->_opos, tr);
 		else {
 			if (LightList[os->_olid]._lradius != tr)
 				ChangeLightRadius(os->_olid, tr);
@@ -1688,19 +1701,32 @@ static void ObjLvrChangeMap(const ObjectStruct* os/*, bool hasNewObjPiece*/)
 	DRLG_ChangeMap(os->_oVar1, os->_oVar2, os->_oVar3, os->_oVar4/*, hasNewObjPiece*/); // LEVER_EFFECT
 }
 
+static int FindPlrOver(int oi)
+{
+	ObjectStruct* os;
+	int pnum, dist;
+
+	os = &objects[oi];
+	for (pnum = 0; pnum < MAX_PLRS; pnum++) {
+		if (!plr._pActive || currLvl._dLevelIdx != plr._pDunLevel || plr._pLvlChanging || plr._pHitPoints == 0)
+			continue;
+		if (plr._pmode != PM_STAND) continue;
+		// if (plr._ppos.x != os->_opos.x || plr._ppos.y != os->_opos.y)
+		dist = GetDunDistance2(plr._ppos, os->_opos);
+		if (dist > (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) / 4)
+			continue;
+		return pnum;
+	}
+	return -1;
+}
+
 static void Obj_Plate(int oi)
 {
 	ObjectStruct* os;
-	int ox, oy, pnum;
+	int pnum;
 
+	pnum = FindPlrOver(oi);
 	os = &objects[oi];
-	ox = os->_ox;
-	oy = os->_oy;
-	pnum = dPlayer[ox][oy];
-	pnum--;
-	if (pnum >= 0 && plr._pmode != PM_STAND) {
-		pnum = -1;
-	}
 	assert(objectdata[OBJ_PRSPLT1].oBaseFrame == objectdata[OBJ_PRSPLT2].oBaseFrame);
 	os->_oGfxFrame = objectdata[OBJ_PRSPLT1].oBaseFrame + (pnum >= 0 ? 1 : 0); // PRSPLT_ACTIVE_FRAME
 	if (pnum >= 0) {
@@ -1710,7 +1736,7 @@ static void Obj_Plate(int oi)
 			on--;
 			if (objects[on]._oVar4 == DOOR_LOCKED) {
 				objects[on]._oVar4 = DOOR_CLOSED;
-				PlaySfxLoc(IS_LEVER, ox, oy);
+				PlaySfxLoc(IS_LEVER, os->_opos);
 				if (pnum == mypnum)
 					NetSendCmdParam1(CMD_DOORCLOSE, on);
 			}
@@ -1721,28 +1747,24 @@ static void Obj_Plate(int oi)
 static void Obj_Circle(int oi)
 {
 	ObjectStruct* os;
-	int ox, oy, pnum;
+	int pnum;
 
+	pnum = FindPlrOver(oi);
 	os = &objects[oi];
-	ox = os->_ox;
-	oy = os->_oy;
-	pnum = dPlayer[ox][oy];
-	pnum--;
-	if (pnum >= 0 && plr._pmode != PM_STAND) {
-		pnum = -1;
-	}
 	// os->_oGfxFrame = os->_oVar6 - (pnum < 0 ? 1 : 0);
 	os->_oGfxFrame = objectdata[OBJ_MCIRCLE1].oBaseFrame + (pnum >= 0 ? 1 : 0); // CIRCLE_ACTIVE_FRAME
 	if (pnum >= 0) {
 		// if (CheckLeverGroup(OBJ_VILEBOOK, os->_oVar8) ... ?
-		if (/*ox == LAZ_CENTRAL_X && oy == LAZ_CENTRAL_Y &&*/ os->_oVar5 == 2) { // VILE_CIRCLE_PROGRESS
-			// assert(currLvl._dLevelIdx == SL_VILEBETRAYER && ox == LAZ_CENTRAL_X && oy == LAZ_CENTRAL_Y);
+		const POS32 cp = DungeonToDunPos(LAZ_CENTRAL_X, LAZ_CENTRAL_Y);
+		if (os->_opos.x == cp.x && os->_opos.y == cp.y && quests[Q_BETRAYER]._qvar1 >= QV_BETRAYER_BOOK_TWO) {
+			// assert(currLvl._dLevelIdx == SL_VILEBETRAYER);
 			if (/*quests[Q_BETRAYER]._qactive == QUEST_ACTIVE &&*/ quests[Q_BETRAYER]._qvar1 < QV_BETRAYER_CENTRALOPEN) {
 				quests[Q_BETRAYER]._qvar1 = QV_BETRAYER_CENTRALOPEN;
 				// ObjLvrChangeMap(os/*, true*/);
 				DRLG_ChangeMap(7, 11, 13, 18/*, true*/);
 			}
-			AddMissile(LAZ_CENTRAL_X, LAZ_CENTRAL_Y, LAZ_CIRCLE_X, LAZ_CIRCLE_Y, 0, MIS_RNDTELEPORT, MST_OBJECT, pnum, 0);
+			const POS32 dp = DungeonToDunPos(LAZ_CIRCLE_X, LAZ_CIRCLE_Y);
+			AddMissile(cp, dp, 0, MIS_RNDTELEPORT, MST_OBJECT, pnum, 0);
 			// assert(pnum == mypnum);
 			gbActionBtnDown = 0;
 			// StartTurn(pnum, DIR_NW); ?
@@ -1755,12 +1777,40 @@ static void Obj_Circle(int oi)
 
 static void UpdateDoorBlocks(ObjectStruct* os)
 {
-	int dx, dy;
+	int dist, pnum, mnum, ii;
+	bool blocked = false;
 
 	if (os->_oVar4 != DOOR_LOCKED) {
-		dx = os->_ox;
-		dy = os->_oy;
-		os->_oVar4 = (dMonster[dx][dy] | dItem[dx][dy] | dDead[dx][dy] | dPlayer[dx][dy]) == 0 ? DOOR_OPEN : DOOR_BLOCKED;
+		// assert(os->_oVar4 == DOOR_OPEN || os->_oVar4 == DOOR_BLOCKED);
+		for (pnum = 0; pnum < MAX_PLRS; pnum++) {
+			if (!plr._pActive || currLvl._dLevelIdx != plr._pDunLevel || plr._pLvlChanging)
+				continue;
+			dist = GetDunDistance2(plr._ppos, os->_opos);
+			if (dist > (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT))
+				continue;
+			if (dist == (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) && plr._pmode != PM_WALK)
+				continue;
+			blocked = true;
+		}
+		for (mnum = 0; mnum < MAXMONSTERS; mnum++) {
+			const MonsterStruct* mon = &monsters[mnum];
+			if (mon->_mmode > MM_INGAME_LAST && mon->_mmode != MM_DEAD)
+				continue;
+			dist = GetDunDistance2(mon->_mpos, os->_opos);
+			if (dist > (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT))
+				continue;
+			if (dist == (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) && mon->_mmode != MM_WALK)
+				continue;
+			blocked = true;
+		}
+		for (ii = 0; ii < numitems; ii++) {
+			const ItemStruct* is = &items[itemactive[ii]];
+			if (abs(is->_ipos.x - os->_opos.x) > DUN_WIDTH / 2 || abs(is->_ipos.y - os->_opos.y) > DUN_WIDTH / 2)
+				continue;
+			blocked = true;
+		}
+
+		os->_oVar4 = blocked ? DOOR_BLOCKED : DOOR_OPEN;
 	}
 }
 
@@ -1786,7 +1836,7 @@ static void Obj_Door(int oi)
 			os->_oAnimFlag = OAM_LOOP;
 			//os->_oAnimFrameLen = 1;
 			static_assert(MAX_LIGHT_RAD >= 1, "ActivateTrapLine needs at least light-radius of 1.");
-			os->_olid = AddLight(os->_ox, os->_oy, 1);
+			os->_olid = AddLight(os->_opos, 1);
 		}
 	}
 }
@@ -1811,16 +1861,16 @@ static void Obj_FlameTrap(int oi)
 		}
 	} else if (os->_oVar4 == FLAMETRAP_FIRE_INACTIVE) {
 		if (os->_oVar3 == FLAMETRAP_DIR_X) {
-			x = os->_ox - 2;
-			y = os->_oy;
+			x = os->_opos.x / DUN_WIDTH - 2;
+			y = os->_opos.y / DUN_WIDTH;
 			for (i = 0; i < 5; i++) {
 				if ((dPlayer[x][y] | dMonster[x][y]) != 0)
 					os->_oVar4 = FLAMETRAP_FIRE_ACTIVE;
 				x++;
 			}
 		} else {
-			x = os->_ox;
-			y = os->_oy - 2;
+			x = os->_opos.x / DUN_WIDTH;
+			y = os->_opos.y / DUN_WIDTH - 2;
 			for (i = 0; i < 5; i++) {
 				if ((dPlayer[x][y] | dMonster[x][y]) != 0)
 					os->_oVar4 = FLAMETRAP_FIRE_ACTIVE;
@@ -1834,7 +1884,7 @@ static void Obj_FlameTrap(int oi)
 			os->_oAnimFrame = 11;
 		if (os->_oAnimFrame == 11) {
 			SetRndSeed(os->_oRndSeed);
-			AddMissile(os->_ox, os->_oy, 0, 0, 0, MIS_FIRETRAP, MST_OBJECT, -1, 0);
+			AddMissile(os->_opos, { 0, 0 }, 0, MIS_FIRETRAP, MST_OBJECT, -1, 0);
 			os->_oRndSeed = NextRndSeed();
 		} else if (os->_oAnimFrame <= 5) {
 			static_assert(MAX_LIGHT_RAD >= 5, "Obj_FlameTrap needs at least light-radius of 5.");
@@ -1850,97 +1900,90 @@ typedef struct POS8 {
 static void Obj_Trap(int oi)
 {
 	ObjectStruct *os, *on;
-	int i, dir, trigNum;
-	const POS8* trigArea;
-	const POS8 baseTrigArea[] = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 0 }, { -1, 1 }, { 0, -1 }, { -1, -1 }, { 1, -1 } };
-	const POS8 sarcTrigArea[] = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 0 }, { -1, 1 }, { 0, -2 }, { -1, -2 }, { 1, -2 }, { -1, -1 }, { 1, -1 } };
-
-	int sx, sy, dx, dy, x, y;
+	int trigDist, pnum, dir;
+	POS32 trigPos, dp;
 
 	os = &objects[oi];
 	if (os->_oVar4 != TRAP_ACTIVE) // TRAP_LIVE
 		return;
 
-	trigNum = -1;
 	on = &objects[os->_oVar1]; // TRAP_OI_REF
+	trigPos = on->_opos;
+	trigDist = -1;
 	switch (os->_oVar2) { // TRAP_TRIG_TYPE
 	case OTM_DOOR:
-		if (on->_oVar4 != DOOR_CLOSED) {
-			trigArea = baseTrigArea;
-			trigNum = lengthof(baseTrigArea);
+		if (on->_oVar4 == DOOR_OPEN || on->_oVar4 == DOOR_BLOCKED) {
+			trigDist = 2 * (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT);
 		}
 		break;
 	case OTM_1X1:
 		if (!(on->_oModeFlags & OMF_ACTIVE)) {
-			trigArea = baseTrigArea;
-			trigNum = lengthof(baseTrigArea);
+			trigDist = 2 * (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT);
 		}
 		break;
 	case OTM_1X2:
 		if (!(on->_oModeFlags & OMF_ACTIVE)) {
-			trigArea = sarcTrigArea;
-			trigNum = lengthof(sarcTrigArea);
+			trigPos.y -= DUN_WIDTH / 2;
+			trigDist = 13 * (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) / 4;
 		}
 		break;
 	case OTM_0X0:
 		// assert(on->_oAnimLen == objectdata[OBJ_PRSPLT1].oBaseFrame + 1);
 		if (on->_oGfxFrame == objectdata[OBJ_PRSPLT1].oBaseFrame + 1) { // PRSPLT_ACTIVE_FRAME
-			trigNum = 0;
+			trigDist = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT);
 		}
 		break;
 	default:
 		ASSUME_UNREACHABLE
 		break;
 	}
-	if (trigNum < 0)
+	if (trigDist < 0)
 		return;
 
 	os->_oVar4 = TRAP_INACTIVE; // TRAP_LIVE
 	on->_oTrapChance = 0;
 
-	sx = on->_ox;
-	sy = on->_oy;
-	PlaySfxLoc(IS_TRAP, sx, sy);
+	PlaySfxLoc(IS_TRAP, on->_opos);
 
-	dx = sx;
-	dy = sy;
-	for (i = 0; i < trigNum; i++) {
-		x = sx + trigArea[i].x;
-		y = sy + trigArea[i].y;
-		if (dPlayer[x][y] != 0) {
-			dx = x;
-			dy = y;
-		}
+	dp = trigPos;
+	for (pnum = 0; pnum < MAX_PLRS; pnum++) {
+		if (!plr._pActive || currLvl._dLevelIdx != plr._pDunLevel || plr._pLvlChanging || plr._pHitPoints == 0)
+			continue;
+		if (GetDunDistance2(dp, plr._ppos) > trigDist)
+			continue;
+		dp = plr._ppos;
+		break;
 	}
 
 	// SetRndSeed(os->_oRndSeed);
-	sx = os->_ox;
-	sy = os->_oy;
-	dir = GetDirection(sx, sy, dx, dy);
-	AddMissile(sx, sy, dx, dy, dir, os->_oVar3, MST_OBJECT, -1, 0); // TRAP_MISTYPE
+	dir = GetDirection(os->_opos, dp);
+	AddMissile(os->_opos, dp, dir, os->_oVar3, MST_OBJECT, -1, 0); // TRAP_MISTYPE
 
 	NetSendCmdParam1(CMD_TRAPDISABLE, oi);
 }
 
 static void Obj_BCrossDamage(int oi)
 {
-	int ox, oy, pnum, fire_resist, damage;
+	ObjectStruct* os;
+	int pnum, fire_resist, damage;
+	POS32 hp;
 
-	ox = objects[oi]._ox;
-	oy = objects[oi]._oy - 1;
+	os = &objects[oi];
+	hp = os->_opos;
+	hp.y -= 3 * DUN_WIDTH / 4;
 	for (pnum = 0; pnum < MAX_PLRS; pnum++) {
 		if (!plr._pActive || currLvl._dLevelIdx != plr._pDunLevel || plr._pInvincible)
 			continue;
-		if (plr._px != ox || plr._py != oy)
+		if (GetDunDistance2(hp, plr._ppos) > (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) / 4)
 			continue;
 
 		damage = 4 + (currLvl._dLevel >> 2);
 		fire_resist = plr._pFireResist;
-		if (fire_resist > 0)
+		// if (fire_resist != 0)
 			damage -= fire_resist * damage / 100;
 
 		if (!PlrDecHp(pnum, damage, DMGTYPE_NPC))
-			PlaySfxLoc(sgSFXSets[SFXS_PLR_68][plr._pClass], ox, oy + 1);
+			PlaySfxLoc(sgSFXSets[SFXS_PLR_68][plr._pClass], plr._ppos);
 	}
 }
 
@@ -1965,8 +2008,8 @@ static void Obj_Sun(int oi)
 
 	if (c != os->_oVar1) { // SUN_RISE
 		os->_oVar1 = c;
-		memset(dLight, c, sizeof(dLight));
-		SavePreLighting();
+		memset(dPreLight, c, sizeof(dPreLight));
+		LoadPreLighting();
 		RedoLightAndVision();
 	}
 }
@@ -2027,7 +2070,7 @@ void ProcessObjects()
 static void OpenDoor(ObjectStruct* os)
 {
 	os->_oVar4 = DOOR_OPEN;
-	os->_oPreFlag = TRUE;
+	os->_oPreFlag = OPR_FLOOR;
 	os->_oSelFlag = (objectdata[OBJ_L1LDOOR].oSelFlag & ~1) | 4;
 	// TODO: set os->_oSolidFlag = FALSE;
 	os->_oMissFlag = TRUE;
@@ -2037,7 +2080,7 @@ static void OpenDoor(ObjectStruct* os)
 static void CloseDoor(ObjectStruct* os)
 {
 	os->_oVar4 = DOOR_CLOSED;
-	os->_oPreFlag = FALSE;
+	os->_oPreFlag = OPR_NORMAL;
 	os->_oSelFlag = objectdata[OBJ_L1LDOOR].oSelFlag;
 	// TODO: set os->_oSolidFlag = TRUE;
 	os->_oMissFlag = FALSE;
@@ -2051,14 +2094,8 @@ static void CloseDoor(ObjectStruct* os)
  */
 static bool PlrCheckDoor(const ObjectStruct* os, int pnum)
 {
-	int dx, dy;
-
-	dx = abs(os->_ox - plr._px);
-	dy = abs(os->_oy - plr._py);
-	if (os->_oDoorFlag == ODT_LEFT)
-		return dx == 1 && dy <= 1;
-	else // if (os->_oDoorFlag == ODT_RIGHT)
-		return dx <= 1 && dy == 1;
+	int dist = GetDunDistance2(plr._ppos, os->_opos);
+	return dist <= 2 * (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) && dist >= (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT);
 }
 
 static void SyncDoors(const ObjectStruct* os);
@@ -2075,7 +2112,7 @@ static void OperateDoor(int pnum, int oi, bool sendmsg, bool TeleFlag)
 		if (sendmsg)
 			NetSendCmdParam1(CMD_DOOROPEN, oi);
 		if (!deltaload) {
-			PlaySfxLoc(os->_oSFX, os->_ox, os->_oy);
+			PlaySfxLoc(os->_oSFX, os->_opos);
 		}
 		OpenDoor(os);
 		SyncDoors(os);
@@ -2091,7 +2128,7 @@ static void OperateDoor(int pnum, int oi, bool sendmsg, bool TeleFlag)
 			sfx = os->_oVar4 == DOOR_BLOCKED ? IS_DOORCLOS : IS_CRCLOS;
 		}
 #endif
-		PlaySfxLoc(sfx, os->_ox, os->_oy);
+		PlaySfxLoc(sfx, os->_opos);
 		if (os->_oVar4 == DOOR_BLOCKED || os->_oVar4 == DOOR_LOCKED)
 			return;
 	}
@@ -2102,10 +2139,19 @@ static void OperateDoor(int pnum, int oi, bool sendmsg, bool TeleFlag)
 	RedoLightAndVision();
 }
 
-void MonstCheckDoors(int mx, int my)
+void ObjHitByAny(int oi)
 {
-	int i, oi;
+	if (objects[oi]._oBreak != OBM_UNBREAKABLE) {
+		OperateObject(-1, oi, false);
+	}
+}
 
+void MonstCheckDoors(POS32 pos)
+{
+	int mx, my, i, oi;
+
+	mx = (unsigned)pos.x / DUN_WIDTH;
+	my = (unsigned)pos.y / DUN_WIDTH;
 	for (i = 0; i < lengthof(offset_x); i++) {
 		oi = dObject[mx + offset_x[i]][my + offset_y[i]];
 		if (oi == 0)
@@ -2118,23 +2164,15 @@ void MonstCheckDoors(int mx, int my)
 	}
 }
 
-void ObjChangeMap(int x1, int y1, int x2, int y2/*, bool hasNewObjPiece*/)
+void ObjInitLight()
 {
 	int i;
 
-	// activate objects
 	for (i = 0; i < numobjects; i++) {
 		int oi = i; // objectactive[i];
 		ObjectStruct* os = &objects[oi];
-		if (!(os->_oModeFlags & OMF_RESERVED))
+		if (os->_oModeFlags & OMF_RESERVED)
 			continue;
-		if (nSolidTable[dPiece[os->_ox][os->_oy]])
-			continue;
-		// assert(os->_ox >= x1 && os->_ox <= x2 && os->_oy >= y1 && os->_oy <= y2);
-		dObject[os->_ox][os->_oy] = oi + 1;
-		os->_oModeFlags &= ~OMF_RESERVED;
-		os->_oSelFlag = objectdata[os->_otype].oSelFlag;
-		assert(objectdata[os->_otype].oLightRadius == 0);
 		const ObjectData* ods = &objectdata[os->_otype];
 		const BYTE olr = ods->oLightRadius;
 		if (olr != 0) {
@@ -2144,9 +2182,32 @@ void ObjChangeMap(int x1, int y1, int x2, int y2/*, bool hasNewObjPiece*/)
 			} else
 #endif
 			{
-				TraceLightSource(os->_ox + ((olr & OLF_XO) ? 1 : 0), os->_oy + ((olr & OLF_YO) ? 1 : 0), olr & OLF_MASK);
+				int ox = (unsigned)os->_opos.x / DUN_WIDTH;
+				int oy = (unsigned)os->_opos.y / DUN_WIDTH;
+				TraceLightSource(ox + ((olr & OLF_XO) ? 1 : 0), oy + ((olr & OLF_YO) ? 1 : 0), olr & OLF_MASK);
 			}
 		}
+	}
+}
+
+void ObjChangeMap(int x1, int y1, int x2, int y2/*, bool hasNewObjPiece*/)
+{
+	int i, ox, oy;
+
+	// activate objects
+	for (i = 0; i < numobjects; i++) {
+		int oi = i; // objectactive[i];
+		ObjectStruct* os = &objects[oi];
+		if (!(os->_oModeFlags & OMF_RESERVED))
+			continue;
+		ox = (unsigned)os->_opos.x / DUN_WIDTH;
+		oy = (unsigned)os->_opos.y / DUN_WIDTH;
+		if (nSolidTable[dPiece[ox][oy]])
+			continue;
+		// assert(ox >= x1 && ox <= x2 && oy >= y1 && oy <= y2);
+		PlaceObject(oi);
+		os->_oModeFlags &= ~OMF_RESERVED;
+		os->_oSelFlag = objectdata[os->_otype].oSelFlag;
 	}
 	// add new objects (doors + light) -- except when a delta of a single-player game is loaded
 	if (!deltaload || IsMultiGame)
@@ -2200,7 +2261,7 @@ static void OperateLever(int oi, bool sendmsg)
 		if (sendmsg)
 			NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 
-		PlaySfxLoc(IS_LEVER, os->_ox, os->_oy);
+		PlaySfxLoc(IS_LEVER, os->_opos);
 	}
 	if (!CheckLeverGroup(os->_otype, os->_oVar8)) // LEVER_INDEX
 		return;
@@ -2217,18 +2278,20 @@ static void OperateVileBook(int pnum, int oi, bool sendmsg)
 	os = &objects[oi];
 	// assert(os->_oModeFlags & OMF_ACTIVE);
 	// assert(plr._pmode == PM_STAND && !deltaload);
-	if (plr._px != os->_ox || plr._py != os->_oy + 1)
+	if (plr._ppos.x != os->_opos.x || plr._ppos.y != os->_opos.y + DUN_WIDTH)
 		return;
-	// assert(os->_ox == DBORDERX + 10 || os->_ox == DBORDERX + 29);
-	dx = DBORDERX + ((os->_ox == DBORDERX + 10) ? 11 : 27);
+	// assert(os->_opos.x / DUN_WIDTH == DBORDERX + 10 || os->_opos.x / DUN_WIDTH == DBORDERX + 29);
+	dx = DBORDERX + (((unsigned)os->_opos.x / DUN_WIDTH == DBORDERX + 10) ? 11 : 27);
 	dy = DBORDERY + 13;
 	// int on = dObject[dx][dy] - 1;
 	// assert(objects[on]._otype == OBJ_MCIRCLE1 || objects[on]._otype == OBJ_MCIRCLE2);
 
 	FindClosestPlr(&dx, &dy);
-	AddMissile(os->_ox, os->_oy + 1, dx, dy, 0, MIS_RNDTELEPORT, MST_OBJECT, pnum, 0);
-	objects[dObject[LAZ_CENTRAL_X][LAZ_CENTRAL_Y] - 1]._oVar5++; // VILE_CIRCLE_PROGRESS
-
+	const POS32 dp = DungeonToDunPos(dx, dy);
+	AddMissile(os->_opos, dp, 0, MIS_RNDTELEPORT, MST_OBJECT, pnum, 0);
+	// assert(quests[Q_BETRAYER]._qvar1 == QV_BETRAYER_PORTALOPEN || quests[Q_BETRAYER]._qvar1 == QV_BETRAYER_BOOK_ONE);
+	quests[Q_BETRAYER]._qvar1++;
+	// assert(quests[Q_BETRAYER]._qvar1 == QV_BETRAYER_BOOK_ONE || quests[Q_BETRAYER]._qvar1 == QV_BETRAYER_BOOK_TWO);
 	os->_oModeFlags &= ~OMF_ACTIVE;
 	os->_oSelFlag = 0;
 	os->_oAnimFrame = os->_oVar6; // LEVER_BOOK_READ_ANIM
@@ -2256,8 +2319,10 @@ static void OperateBookLever(int oi, bool sendmsg)
 		//if (qn != Q_BLOOD) NULL_LVR_EFFECT
 			ObjLvrChangeMap(os/*, qn == Q_BLIND*/);
 		if (qn == Q_BLIND) {
-			if (!deltaload)
-				SpawnUnique(UITEM_OPTAMULET, 2 * os->_oVar1 + DBORDERX + 5, 2 * os->_oVar2 + DBORDERY + 5, sendmsg ? ICM_SEND : ICM_DUMMY);
+			if (!deltaload) {
+				const POS32 pos = DungeonToDunPos(2 * os->_oVar1 + DBORDERX + 5, 2 * os->_oVar2 + DBORDERY + 5);
+				SpawnUnique(UITEM_OPTAMULET, pos, sendmsg ? ICM_SEND : ICM_DUMMY);
+			}
 			//int tv = dTransVal[2 * os->_oVar1 + DBORDERX + 1][2 * os->_oVar2 + DBORDERY + 1];
 			//DRLG_MRectTrans(os->_oVar1 + 2, os->_oVar2 + 2, os->_oVar1 + 4, os->_oVar2 + 4, tv); // LEVER_EFFECT
 			//DRLG_MRectTrans(os->_oVar1 + 6, os->_oVar2 + 6, os->_oVar1 + 8, os->_oVar2 + 8, tv); // LEVER_EFFECT
@@ -2275,7 +2340,9 @@ static void OperateBookLever(int oi, bool sendmsg)
 		quests[qn]._qlog = TRUE;
 		if (qn == Q_BLOOD) {
 			SetRndSeed(os->_oRndSeed);
-			CreateQuestItemAt(IDI_BLDSTONE, 2 * pSetPieces[0]._spx + DBORDERX + 9, 2 * pSetPieces[0]._spy + DBORDERY + 17, sendmsg ? ICM_SEND : ICM_DUMMY);
+			POS32 pos = os->_opos;
+			pos.y -= 7 * DUN_WIDTH;
+			SpawnQuestItemAt(IDI_BLDSTONE, pos, sendmsg ? ICM_SEND : ICM_DUMMY);
 		}
 		if (sendmsg) {
 			NetSendCmdQuest(qn, true);
@@ -2301,19 +2368,19 @@ static void OperateChest(int pnum, int oi, bool sendmsg)
 	if (sendmsg)
 		NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 
-	PlaySfxLoc(IS_CHEST, os->_ox, os->_oy);
+	PlaySfxLoc(IS_CHEST, os->_opos);
 	for (i = os->_oVar1; i > 0; i--) { // CHEST_ITEM_NUM
 		SetRndSeed(os->_oRndSeed);     // CHEST_ITEM_SEEDx
 		for (k = i; k > 1; k--)
 			NextRndSeed();
 		if (os->_oVar2 != 0)           // CHEST_ITEM_TYPE
-			CreateRndItem(os->_ox, os->_oy, os->_oVar2 == 8 ? CFDQ_GOOD : CFDQ_NORMAL, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
+			SpawnRndItem(os->_opos, os->_oVar2 == 8 ? CFDQ_GOOD : CFDQ_NORMAL, sendmsg);
 		else
-			SpawnRndUseful(os->_ox, os->_oy, sendmsg);
+			SpawnRndUseful(os->_opos, sendmsg);
 	}
 	if (os->_oTrapChance != 0 && os->_oVar5 == 0) { // TRAP_OI_BACKREF
 		os->_oTrapChance = 0;
-		PlaySfxLoc(IS_TRAP, os->_ox, os->_oy);
+		PlaySfxLoc(IS_TRAP, os->_opos);
 		SetRndSeed(os->_oRndSeed);
 		if (currLvl._dType == DTYPE_CATACOMBS) {
 			mtype = 2;
@@ -2338,10 +2405,11 @@ static void OperateChest(int pnum, int oi, bool sendmsg)
 			ASSUME_UNREACHABLE
 			break;
 		}
-		mdir = GetDirection(os->_ox, os->_oy, plr._px, plr._py);
-		AddMissile(os->_ox, os->_oy, plr._px, plr._py, mdir, mtype, MST_OBJECT, -1, 0);
+		mdir = GetDirection(os->_opos, plr._ppos);
+		AddMissile(os->_opos, plr._ppos, mdir, mtype, MST_OBJECT, -1, 0);
 	}
 }
+
 static void PickItemFromObject(int idx, int oi, bool sendmsg)
 {
 	ObjectStruct* os;
@@ -2362,7 +2430,7 @@ static void PickItemFromObject(int idx, int oi, bool sendmsg)
 	if (sendmsg)
 		NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 
-	PickQuestItemAt(idx, os->_ox, os->_oy, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
+	PickQuestItemAt(idx, os->_opos, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 }
 
 static void OperateRockStand(int oi, bool sendmsg)
@@ -2401,8 +2469,8 @@ static void OperateSignChest(int pnum, int oi, bool sendmsg)
 	if (sendmsg)
 		NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 
-	PlaySfxLoc(IS_CHEST, os->_ox, os->_oy);
-	SpawnQuestItemAt(IDI_BANNER, os->_ox, os->_oy, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
+	PlaySfxLoc(IS_CHEST, os->_opos);
+	SpawnQuestItemAt(IDI_BANNER, os->_opos, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 }
 
 /*static void OperateFlameTrapLever(int oi, bool sendmsg)
@@ -2413,7 +2481,7 @@ static void OperateSignChest(int pnum, int oi, bool sendmsg)
 
 	os = &objects[oi];
 	if (!deltaload)
-		PlaySfxLoc(IS_LEVER, os->_ox, os->_oy);
+		PlaySfxLoc(IS_LEVER, os->_opos);
 
 	disable = os->_oAnimFrame == FLAMETRAP_ACTIVE_FRAME;
 	os->_oAnimFrame = disable ? FLAMETRAP_INACTIVE_FRAME : FLAMETRAP_ACTIVE_FRAME;
@@ -2427,6 +2495,36 @@ static void OperateSignChest(int pnum, int oi, bool sendmsg)
 		}
 	}
 }*/
+
+static void SpawnSarcSkeleton(POS32 pos, int mnum)
+{
+	int x, y, xx, yy, nok, dir;
+	POS32 monstok[12];
+	POS32 dp;
+
+	x = (unsigned)pos.x / DUN_WIDTH;
+	y = (unsigned)pos.y / DUN_WIDTH;
+	nok = 0;
+	for (yy = y - 2; yy < y + 2; yy++) {
+		for (xx = x - 1; xx < x + 2; xx++) {
+			if (PosOkActor(xx, yy)) {
+				monstok[nok] = { xx , yy };
+				nok++;
+			}
+		}
+	}
+
+	if (nok == 0)
+		return;
+	nok = random_low(12, nok);
+	xx = monstok[nok].x;
+	yy = monstok[nok].y;
+
+	pos.y -= DUN_WIDTH / 2;
+	dp = DungeonToDunPos(xx, yy);
+	dir = GetDirection(pos, dp);
+	ActivateSpawn(mnum, dp, dir);
+}
 
 static void OperateSarc(int oi, bool sendmsg)
 {
@@ -2444,15 +2542,16 @@ static void OperateSarc(int oi, bool sendmsg)
 	if (sendmsg)
 		NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 
-	PlaySfxLoc(IS_SARC, os->_ox, os->_oy);
+	PlaySfxLoc(IS_SARC, os->_opos);
 
 	os->_oAnimFlag = OAM_ONCE;
 	//os->_oAnimFrameLen = 3;
 	SetRndSeed(os->_oRndSeed);
-	if (os->_oVar1 <= 2) // SARC_ITEM
-		CreateRndItem(os->_ox, os->_oy, CFDQ_NORMAL, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
-	if (os->_oVar1 >= 8) // SARC_SKELE
-		SpawnSkeleton(os->_oVar2, os->_ox, os->_oy, DIR_NONE);
+	if (os->_oVar1 == 0)       // SARC_ITEM
+		SpawnRndItem(GetPosShifted(GetPosShifted(os->_opos, DIR_SE), DIR_SE), CFDQ_NORMAL, sendmsg);
+	else if (os->_oVar1 > 0) { // SARC_SKELE
+		SpawnSarcSkeleton(os->_opos, os->_oVar1);
+	}
 }
 
 static void SyncPedestal(/*int oi*/)
@@ -2473,34 +2572,32 @@ static void SyncPedestal(/*int oi*/)
 		DRLG_ChangeMap(sx, sy + 3, sx + 2, sy + 7/*, false*/);
 		break;
 	case QV_BLOOD_STONE3: {
-		if (!deltaload)
-			DRLG_ChangeMap(sx + 2, sy, sx + 6, sy + 8/*, false*/);
-		else
-			DRLG_ChangeMap(sx, sy, sx + 9, sy + 8/*, false*/);
-		// load the torches TODO: make this more generic (handle OMF_RESERVED in case of torches + always reload lighting)?
-		// LoadPreLighting();
+		// load the torches TODO: make this more generic (handle OMF_RESERVED in case of torches)?
 #if 1
 		if (!deltaload || IsMultiGame) {
 		// BYTE lvlMask = 1 << currLvl._dType;
 		// assert(objectdata[OBJ_TORCHR1].oLvlTypes & lvlMask);
 		// assert(objectdata[OBJ_TORCHR2].oLvlTypes & lvlMask);
-		sx = 2 * sx + DBORDERX + 6;
-		sy = 2 * sy + DBORDERX + 8;
-		AddObject(OBJ_TORCHL1, sx, sy + 0);
-		AddObject(OBJ_TORCHL1, sx, sy + 2);
-		AddObject(OBJ_TORCHL1, sx, sy + 4);
-		sx += 5;
-		AddObject(OBJ_TORCHL2, sx, sy + 0);
-		AddObject(OBJ_TORCHL2, sx, sy + 2);
-		AddObject(OBJ_TORCHL2, sx, sy + 4);
+		int dx = 2 * sx + DBORDERX + 6;
+		int dy = 2 * sy + DBORDERX + 8;
+		AddObject(OBJ_TORCHL1, dx, dy + 0);
+		AddObject(OBJ_TORCHL1, dx, dy + 2);
+		AddObject(OBJ_TORCHL1, dx, dy + 4);
+		dx += 5;
+		AddObject(OBJ_TORCHL2, dx, dy + 0);
+		AddObject(OBJ_TORCHL2, dx, dy + 2);
+		AddObject(OBJ_TORCHL2, dx, dy + 4);
 		}
 #else
 		pSetPieces[0]._spData = LoadFileInMem("Levels\\L2Data\\Blood2.DUN");
 		LoadMapSetObjects(pSetPieces[0]);
 		MemFreeDbg(pSetPieces[0]._spData);
 #endif
-		SavePreLighting();
-		//RedoLightAndVision();
+		if (!deltaload)
+			DRLG_ChangeMap(sx + 2, sy, sx + 6, sy + 8/*, false*/);
+		else
+			DRLG_ChangeMap(sx, sy, sx + 9, sy + 8/*, false*/);
+		// RedoLightAndVision();
 	} break;
 	default:
 		ASSUME_UNREACHABLE
@@ -2544,20 +2641,29 @@ static void OperatePedestal(int pnum, int oi, bool sendmsg)
 	switch (quests[Q_BLOOD]._qvar1) {
 	case QV_BLOOD_BOOK:
 		break; // should not really happen
-	case QV_BLOOD_STONE1:
-		CreateQuestItemAt(IDI_BLDSTONE, 2 * pSetPieces[0]._spx + DBORDERX + 3, 2 * pSetPieces[0]._spy + DBORDERY + 10, iv);
-		break;
-	case QV_BLOOD_STONE2:
-		CreateQuestItemAt(IDI_BLDSTONE, 2 * pSetPieces[0]._spx + DBORDERX + 15, 2 * pSetPieces[0]._spy + DBORDERY + 10, iv);
-		break;
-	case QV_BLOOD_STONE3:
-		SpawnUnique(UITEM_ARMOFVAL, 2 * pSetPieces[0]._spx + DBORDERX + 9, 2 * pSetPieces[0]._spy + DBORDERY + 3, iv);
-		break;
+	case QV_BLOOD_STONE1: {
+		POS32 pos = os->_opos;
+		pos.x -= 6 * DUN_WIDTH;
+		pos.y -= 6 * DUN_WIDTH;
+		SpawnQuestItemAt(IDI_BLDSTONE, pos, iv);
+	} break;
+	case QV_BLOOD_STONE2: {
+		POS32 pos = os->_opos;
+		pos.x += 6 * DUN_WIDTH;
+		pos.y -= 6 * DUN_WIDTH;
+		SpawnQuestItemAt(IDI_BLDSTONE, pos, iv);
+	} break;
+	case QV_BLOOD_STONE3: {
+		POS32 pos = os->_opos;
+		pos.x -= 0 * DUN_WIDTH;
+		pos.y -= 13 * DUN_WIDTH;
+		SpawnUnique(UITEM_ARMOFVAL, pos, iv);
+	} break;
 	default:
 		ASSUME_UNREACHABLE
 		break;
 	}
-	PlaySfxLoc(quests[Q_BLOOD]._qvar1 == QV_BLOOD_STONE3 ? LS_BLODSTAR : LS_PUDDLE, os->_ox, os->_oy);
+	PlaySfxLoc(quests[Q_BLOOD]._qvar1 == QV_BLOOD_STONE3 ? LS_BLODSTAR : LS_PUDDLE, os->_opos);
 }
 
 bool SyncBloodPass(int pnum, int oi)
@@ -2887,7 +2993,7 @@ static void OperateShrine(int pnum, int oi, bool sendmsg)
 
 	SetRndSeed(os->_oRndSeed);
 
-	PlaySfxLocN(os->_oSFX, os->_ox, os->_oy, os->_oSFXCnt);
+	PlaySfxLocN(os->_oSFX, os->_opos, os->_oSFXCnt);
 	// assert(os->_oAnimFlag == OAM_NONE || os->_oAnimFlag == OAM_LOOP);
 	os->_oAnimFlag = os->_oAnimFlag == OAM_NONE ? OAM_ONCE : OAM_LOOP;
 	//os->_oAnimFrameLen = 1;
@@ -2918,7 +3024,7 @@ static void OperateShrine(int pnum, int oi, bool sendmsg)
 		InitDiabloMsg(EMSG_SHRINE_RELIGIOUS);
 		break;
 	case SHRINE_MAGICAL:
-		AddMissile(0, 0, 0, 0, 0, MIS_MANASHIELD, MST_NA, pnum, (1 + currLvl._dLevel) >> 1);
+		AddMissile({ 0, 0 }, { 0, 0 }, 0, MIS_MANASHIELD, MST_NA, pnum, (1 + currLvl._dLevel) >> 1);
 		if (pnum != mypnum)
 			return;
 		InitDiabloMsg(EMSG_SHRINE_MAGICAL);
@@ -2958,7 +3064,7 @@ static void OperateShrine(int pnum, int oi, bool sendmsg)
 		InitDiabloMsg(EMSG_SHRINE_SHIMMERING);
 		break;
 	case SHRINE_CRYPTIC:
-		AddMissile(os->_ox, os->_oy, 0, 0, 0, MIS_LIGHTNOVAC, MST_OBJECT, -1, 0);
+		AddMissile(os->_opos, { 0, 0 }, 0, MIS_LIGHTNOVAC, MST_OBJECT, -1, 0);
 		if (pnum != mypnum)
 			return;
 		NetSendShrineCmd(SHRINE_CRYPTIC, 0);
@@ -2997,11 +3103,11 @@ static void OperateShrine(int pnum, int oi, bool sendmsg)
 	case SHRINE_DIVINE:
 		mode = sendmsg ? ICM_SEND_FLIP : ICM_DUMMY;
 		if (currLvl._dLevelIdx <= DLV_CATHEDRAL3) {
-			CreateTypeItem(os->_ox, os->_oy, CFDQ_NORMAL, ITYPE_MISC, IMISC_FULLMANA, mode);
-			CreateTypeItem(os->_ox, os->_oy, CFDQ_NORMAL, ITYPE_MISC, IMISC_FULLHEAL, mode);
+			SpawnTypeItem(os->_opos, CFDQ_NORMAL, ITYPE_MISC, IMISC_FULLMANA, mode);
+			SpawnTypeItem(os->_opos, CFDQ_NORMAL, ITYPE_MISC, IMISC_FULLHEAL, mode);
 		} else {
-			CreateTypeItem(os->_ox, os->_oy, CFDQ_NORMAL, ITYPE_MISC, IMISC_FULLREJUV, mode);
-			CreateTypeItem(os->_ox, os->_oy, CFDQ_NORMAL, ITYPE_MISC, IMISC_FULLREJUV, mode);
+			SpawnTypeItem(os->_opos, CFDQ_NORMAL, ITYPE_MISC, IMISC_FULLREJUV, mode);
+			SpawnTypeItem(os->_opos, CFDQ_NORMAL, ITYPE_MISC, IMISC_FULLREJUV, mode);
 		}
 		if (pnum != mypnum)
 			return;
@@ -3009,7 +3115,7 @@ static void OperateShrine(int pnum, int oi, bool sendmsg)
 		InitDiabloMsg(EMSG_SHRINE_DIVINE);
 		break;
 	case SHRINE_HOLY:
-		AddMissile(plr._px, plr._py, 0, 0, 0, MIS_RNDTELEPORT, MST_OBJECT, pnum, 0);
+		AddMissile(plr._ppos, { 0, 0 }, 0, MIS_RNDTELEPORT, MST_OBJECT, pnum, 0);
 		if (pnum != mypnum)
 			return;
 		InitDiabloMsg(EMSG_SHRINE_HOLY);
@@ -3052,20 +3158,20 @@ static void OperateShrine(int pnum, int oi, bool sendmsg)
 	case SHRINE_TAINTED:
 		static_assert(MAX_MINIONS == MAX_PLRS, "OperateShrine requires that owner of a monster has the same id as the monster itself.");
 		if (monsters[mypnum]._mmode > MM_INGAME_LAST) {
-			AddMissile(myplr._px, myplr._py, myplr._px, myplr._py, 0, MIS_GOLEM, MST_PLAYER, mypnum, currLvl._dLevel >> 1);
+			AddMissile(myplr._ppos, myplr._ppos, 0, MIS_GOLEM, MST_PLAYER, mypnum, currLvl._dLevel >> 1);
 		}
 		//if (pnum != mypnum)
 		//	return;
 		InitDiabloMsg(EMSG_SHRINE_TAINTED);
 		break;
 	case SHRINE_GLISTENING:
+		AddMissile({ 0, 0 }, plr._ppos, 0, MIS_TOWN, MST_NA, pnum, 0);
 		if (pnum != mypnum)
 			return;
 		InitDiabloMsg(EMSG_SHRINE_GLISTENING);
-		AddMissile(0, 0, plr._px, plr._py, 0, MIS_TOWN, MST_NA, pnum, 0);
 		break;
 	case SHRINE_SPARKLING:
-		AddMissile(os->_ox, os->_oy, 0, 0, 0, MIS_FLASH, MST_OBJECT, -1, 0);
+		AddMissile(os->_opos, { 0, 0 }, 0, MIS_FLASH, MST_OBJECT, -1, 0);
 		if (pnum != mypnum)
 			return;
 		NetSendShrineCmd(SHRINE_SPARKLING, 0);
@@ -3087,14 +3193,16 @@ static void OperateShrine(int pnum, int oi, bool sendmsg)
 		const int8_t* cr = &CrawlTable[CrawlNum[3]];
 		mode = sendmsg ? ICM_SEND : ICM_DUMMY;
 		for (i = (BYTE)*cr; i > 0; i--) {
-			xx = plr._px + *++cr;
-			yy = plr._py + *++cr;
-			if (!ItemSpaceOk(xx, yy))
+			xx = plr._ppos.x + *++cr * DUN_WIDTH;
+			yy = plr._ppos.y + *++cr * DUN_WIDTH;
+			const POS32 dp = { xx, yy };
+			if (!ItemSpaceOk(dp))
 				continue;
-			if (random_(0, 3) == 0)
-				AddMissile(xx, yy, xx, yy, 0, MIS_RUNEFIRE + random_(0, 4), MST_OBJECT, -1, 0);
-			else
-				CreateTypeItem(xx, yy, CFDQ_NORMAL, ITYPE_MISC, IMISC_RUNE, mode);
+			if (random_(0, 3) == 0) {
+				AddMissile(plr._ppos, dp, 0, MIS_RUNEFIRE + random_(0, 4), MST_OBJECT, -1, 0);
+			} else {
+				SpawnTypeItem(dp, CFDQ_NORMAL, ITYPE_MISC, IMISC_RUNE, mode);
+			}
 		}
 		if (pnum != mypnum)
 			return;
@@ -3120,20 +3228,20 @@ static void OperateBook1(int oi, bool sendmsg)
 		return;
 
 	if (os->_oVar5 == BK_ANCIENT) { // STORY_BOOK_NAME
-		PlaySfxLoc(IS_QUESTDN, os->_ox, os->_oy);
+		PlaySfxLoc(IS_QUESTDN, os->_opos);
 		// SetRndSeed(os->_oRndSeed);
-		// AddMissile(plr._px, plr._py, os->_ox - 2, os->_oy - 4, 0, MIS_GUARDIAN, MST_PLAYER, pnum, 0);
+		// AddMissile(plr._ppos, { os->_opos.x - 2 * DUN_WIDTH, os->_opos.y - 4 * DUN_WIDTH }, 0, MIS_GUARDIAN, MST_PLAYER, pnum, 0);
 		quests[Q_BCHAMB]._qactive = QUEST_DONE;
 		if (sendmsg) {
 			NetSendCmdQuest(Q_BCHAMB, true); // recipient should not matter
 		}
 	} else {
-		PlaySfxLoc(IS_ISCROL, os->_ox, os->_oy);
+		PlaySfxLoc(IS_ISCROL, os->_opos);
 	}
 	if (sendmsg) {
 		NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 		// assert(pnum == mypnum);
-		if (myplr._pMagic >= spelldata[os->_oVar7].sMinMag)
+		if (myplr._pMagic >= spelldata[os->_oVar7].sReqMag)
 			NetSendCmdBParam1(CMD_BOOK, os->_oVar7); // BOOK_SKILL
 	}
 }
@@ -3154,9 +3262,9 @@ static void OperateBook2(int oi, bool sendmsg)
 	if (sendmsg)
 		NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 
-	PlaySfxLoc(IS_ISCROL, os->_ox, os->_oy);
+	PlaySfxLoc(IS_ISCROL, os->_opos);
 	SetRndSeed(os->_oRndSeed);
-	CreateTypeItem(os->_ox, os->_oy, CFDQ_NORMAL, ITYPE_MISC, IMISC_SCROLL, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
+	SpawnTypeItem(os->_opos, CFDQ_NORMAL, ITYPE_MISC, IMISC_SCROLL, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 }
 
 static void OperateBookCase(int oi, bool sendmsg)
@@ -3175,12 +3283,12 @@ static void OperateBookCase(int oi, bool sendmsg)
 	if (sendmsg)
 		NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 
-	PlaySfxLoc(IS_ISCROL, os->_ox, os->_oy);
+	PlaySfxLoc(IS_ISCROL, os->_opos);
 	SetRndSeed(os->_oRndSeed);
 	static_assert(OBJ_BOOKCASEL < OBJ_BOOKSHELFL, "OperateBookCase depends on the order of OBJ_BOOKCASEL/R and OBJ_BOOKSHELFL/R I.");
 	static_assert(OBJ_BOOKCASER < OBJ_BOOKSHELFL, "OperateBookCase depends on the order of OBJ_BOOKCASEL/R and OBJ_BOOKSHELFL/R II.");
 	static_assert(OBJ_BOOKSHELFR > OBJ_BOOKSHELFL, "OperateBookCase depends on the order of OBJ_BOOKCASEL/R and OBJ_BOOKSHELFL/R III.");
-	CreateTypeItem(os->_ox, os->_oy, CFDQ_NORMAL, ITYPE_MISC,
+	SpawnTypeItem(os->_opos, CFDQ_NORMAL, ITYPE_MISC,
 		(os->_otype < OBJ_BOOKSHELFL || random_(0, 2)) ? IMISC_BOOK : IMISC_SCROLL, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 }
 
@@ -3200,7 +3308,7 @@ static void OperateDecap(int oi, bool sendmsg)
 		NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 
 	SetRndSeed(os->_oRndSeed);
-	CreateRndItem(os->_ox, os->_oy, CFDQ_NORMAL, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
+	SpawnRndItem(os->_opos, CFDQ_NORMAL, sendmsg);
 }
 
 static void OperateArmorStand(int oi, bool sendmsg)
@@ -3226,7 +3334,7 @@ static void OperateArmorStand(int oi, bool sendmsg)
 	static_assert(ITYPE_LARMOR + 1 == ITYPE_MARMOR, "OperateArmorStand expects an ordered ITYPE_ for armors I.");
 	static_assert(ITYPE_MARMOR + 1 == ITYPE_HARMOR, "OperateArmorStand expects an ordered ITYPE_ for armors II.");
 	itype = ITYPE_LARMOR + random_(0, currLvl._dLevel >= 24 ? 3 : (currLvl._dLevel >= 10 ? 2 : 1));
-	CreateTypeItem(os->_ox, os->_oy, CFDQ_GOOD, itype, IMISC_NONE, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
+	SpawnTypeItem(os->_opos, CFDQ_GOOD, itype, IMISC_NONE, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 }
 
 static void OperateFountains(int pnum, int oi, bool sendmsg)
@@ -3256,7 +3364,7 @@ static void OperateFountains(int pnum, int oi, bool sendmsg)
 		if (sendmsg)
 			NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 
-		AddMissile(0, 0, 0, 0, 0, MIS_INFRA, MST_NA, pnum, 6);
+		AddMissile({ 0, 0 }, { 0, 0 }, 0, MIS_INFRA, MST_NA, pnum, 6);
 		break;
 	case OBJ_TEARFTN:
 		if (deltaload)
@@ -3271,7 +3379,7 @@ static void OperateFountains(int pnum, int oi, bool sendmsg)
 		break;
 	}
 
-	PlaySfxLoc(LS_FOUNTAIN, os->_ox, os->_oy);
+	PlaySfxLoc(LS_FOUNTAIN, os->_opos);
 }
 
 static void OperateWeaponRack(int oi, bool sendmsg)
@@ -3297,7 +3405,7 @@ static void OperateWeaponRack(int oi, bool sendmsg)
 	static_assert(ITYPE_AXE + 1 == ITYPE_BOW, "OperateWeaponRack expects an ordered ITYPE_ for weapons II.");
 	static_assert(ITYPE_BOW + 1 == ITYPE_MACE, "OperateWeaponRack expects an ordered ITYPE_ for weapons III.");
 	SetRndSeed(os->_oRndSeed);
-	CreateTypeItem(os->_ox, os->_oy, CFDQ_GOOD, ITYPE_SWORD + random_(0, 4), IMISC_NONE, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
+	SpawnTypeItem(os->_opos, CFDQ_GOOD, ITYPE_SWORD + random_(0, 4), IMISC_NONE, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
 }
 
 /**
@@ -3315,7 +3423,7 @@ static void OperateStoryBook(int oi, bool sendmsg)
 	if (deltaload) {
 		return;
 	}
-	PlaySfxLoc(IS_ISCROL, os->_ox, os->_oy);
+	PlaySfxLoc(IS_ISCROL, os->_opos);
 	if (sendmsg)
 		NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 	if (sendmsg) // pnum == mypnum
@@ -3347,7 +3455,7 @@ static void OperateNakrulBook(int oi, bool sendmsg)
 		}
 		return;
 	}
-	PlaySfxLoc(IS_ISCROL, os->_ox, os->_oy);
+	PlaySfxLoc(IS_ISCROL, os->_opos);
 	if (sendmsg)
 		NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 	if (sendmsg) { // pnum == mypnum
@@ -3382,8 +3490,11 @@ static void OperateNakrulLever(int oi, bool sendmsg)
 			if (sendmsg)
 				NetSendCmdQuest(Q_NAKRUL, false); // recipient should not matter
 		}
-		PlaySfxLoc(IS_LEVER, os->_ox, os->_oy);
-		PlaySfxLoc(IS_CROPEN, os->_ox - 3, os->_oy + 1);
+		POS32 pos = os->_opos;
+		PlaySfxLoc(IS_LEVER, pos);
+		pos.x -= 3 * DUN_WIDTH;
+		pos.y += 1 * DUN_WIDTH;
+		PlaySfxLoc(IS_CROPEN, pos);
 	}
 	OpenNakrulRoom();
 }
@@ -3424,31 +3535,30 @@ static void OperateCrux(int oi, bool sendmsg)
 	if (sendmsg)
 		NetSendCmdParam1(CMD_OPERATEOBJ, oi);
 
-	PlaySfxLoc(LS_BONESP, os->_ox, os->_oy);
+	PlaySfxLoc(LS_BONESP, os->_opos);
 
 	if (triggered)
-		PlaySfxLoc(IS_LEVER, os->_ox, os->_oy);
+		PlaySfxLoc(IS_LEVER, os->_opos);
 }
 
 static void OperateBarrel(int oi, bool sendmsg)
 {
 	ObjectStruct* os = &objects[oi];
-	int xotype, mpo;
-	int xp, yp;
+	int xotype;
 
 	if (!(os->_oModeFlags & OMF_ACTIVE))
 		return;
 	os->_oModeFlags &= ~OMF_ACTIVE;
 
-	// os->_oVar1 = 0;
 	// os->_oAnimFlag = OAM_ONCE;
 	// os->_oAnimFrame = 1;
 	// os->_oAnimFrameLen = 1;
 	os->_oSolidFlag = FALSE;
 	// os->_oMissFlag = TRUE;
+	xotype = os->_oBreak;
 	os->_oBreak = OBM_BROKEN;
 	os->_oSelFlag = 0;
-	os->_oPreFlag = TRUE;
+	os->_oPreFlag = OPR_FLOOR;
 	if (deltaload) {
 		os->_oAnimFrame = os->_oAnimLen;
 		// os->_oAnimCnt = 0;
@@ -3459,37 +3569,22 @@ static void OperateBarrel(int oi, bool sendmsg)
 	// os->_oAnimFrame = 1;
 
 	// assert(os->_oSFXCnt == 1);
-	PlaySfxLoc(os->_oSFX, os->_ox, os->_oy);
-
-	xotype = OBJ_BARRELEX;
-#ifdef HELLFIRE
-	if (currLvl._dType == DTYPE_CRYPT)
-		xotype = OBJ_URNEX;
-	else if (currLvl._dType == DTYPE_NEST)
-		xotype = OBJ_PODEX;
-#endif
+	PlaySfxLoc(os->_oSFX, os->_opos);
 
 	SetRndSeed(os->_oRndSeed);
-	if (os->_otype == xotype) {
-		for (yp = os->_oy - 1; yp <= os->_oy + 1; yp++) {
-			for (xp = os->_ox - 1; xp <= os->_ox + 1; xp++) {
-				AddMissile(xp, yp, 0, 0, 0, MIS_BARRELEX, MST_NA, -1, 0);
-				mpo = dObject[xp][yp];
-				if (mpo > 0) {
-					mpo--;
-					if (objects[mpo]._otype == xotype && objects[mpo]._oBreak == OBM_BREAKABLE)
-						OperateBarrel(mpo, sendmsg);
-				}
+	if (xotype == OBM_VOLATILE) {
+		AddMissile(os->_opos, { 0, 0 }, 0, MIS_BARRELEX, MST_NA, -1, 0);
+	} else {
+		if (os->_oVar1 >= 0) {
+			if (os->_oVar1 == 0)      // BARREL_ITEM
+				SpawnRndUseful(os->_opos, sendmsg);
+			else if (os->_oVar1 == 1) // BARREL_ITEM_TYPE
+				SpawnRndItem(os->_opos, CFDQ_NORMAL, sendmsg);
+			else {                    // BARREL_SKELE
+				int dir = random_(11, NUM_DIRS);
+				ActivateSpawn(os->_oVar1 - 1, os->_opos, dir);
 			}
 		}
-	} else {
-		if (os->_oVar2 <= 1) {   // BARREL_ITEM
-			if (os->_oVar3 == 0) // BARREL_ITEM_TYPE
-				SpawnRndUseful(os->_ox, os->_oy, sendmsg);
-			else
-				CreateRndItem(os->_ox, os->_oy, CFDQ_NORMAL, sendmsg ? ICM_SEND_FLIP : ICM_DUMMY);
-		} else if (os->_oVar2 >= 8)
-			SpawnSkeleton(os->_oVar4, os->_ox, os->_oy, DIR_NONE); // BARREL_SKELE
 	}
 	if (sendmsg)
 		NetSendCmdParam1(CMD_OPERATEOBJ, oi);
@@ -3721,6 +3816,9 @@ void SyncOpObject(/*int pnum,*/ int oi)
 	case OBJ_CAULDRON:
 		OperateShrine(pnum, oi, false);
 		break;
+	case OBJ_BOOK1:
+		OperateBook1(oi, false);
+		break;
 	case OBJ_BOOK2:
 		OperateBook2(oi, false);
 		break;
@@ -3813,14 +3911,16 @@ static void SyncNakrulLever(const ObjectStruct* os)
 
 static void SyncDoors(const ObjectStruct* os)
 {
-	int pn;
+	int pn, ox, oy;
 
 	pn = os->_oVar1; // DOOR_PIECE_CLOSED
 	if (os->_oVar4 != DOOR_CLOSED && os->_oVar4 != DOOR_LOCKED) {
 		// assert(os->_oVar4 == DOOR_OPEN || os->_oVar4 == DOOR_BLOCKED);
 		pn--;
 	}
-	dPiece[os->_ox][os->_oy] = pn;
+	ox = (unsigned)os->_opos.x / DUN_WIDTH;
+	oy = (unsigned)os->_opos.y / DUN_WIDTH;
+	dPiece[ox][oy] = pn;
 }
 
 void SyncObjectAnim(int oi)
@@ -3835,7 +3935,6 @@ void SyncObjectAnim(int oi)
 #if 0
 	os->_oAnimFrameLen = objfiledata[ofidx].oAnimFrameLen;
 	os->_oAnimWidth = objanimdim[ofidx];
-	os->_oAnimXOffset = (os->_oAnimWidth - TILE_WIDTH) >> 1;
 #endif
 	switch (type) {
 	case OBJ_L1LDOOR:
@@ -3865,10 +3964,10 @@ void SyncObjectAnim(int oi)
 	//case OBJ_CRUXL:
 		SyncCrux(os);
 		break;
-	case OBJ_MYTHICBOOK:
 	case OBJ_BLINDBOOK:
 	//case OBJ_BLOODBOOK: -- NULL_LVR_EFFECT
 	case OBJ_STEELTOME:
+	case OBJ_MYTHICBOOK:
 		SyncBookLever(os);
 		break;
 	case OBJ_PEDESTAL:
@@ -3993,11 +4092,11 @@ void GetObjectStr(int oi)
 	case OBJ_TEARFTN:
 		txt0 = "Fountain of Tears";
 		break;
+	case OBJ_BLINDBOOK:
+	case OBJ_BLOODBOOK:
+	case OBJ_STEELTOME:
 	case OBJ_VILEBOOK:
 	case OBJ_MYTHICBOOK:
-	case OBJ_BLOODBOOK:
-	case OBJ_BLINDBOOK:
-	case OBJ_STEELTOME:
 	case OBJ_STORYBOOK:
 	case OBJ_BOOK1:
 	case OBJ_BOOK2:

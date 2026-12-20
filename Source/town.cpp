@@ -37,8 +37,7 @@ static BYTE GetOpenWarps()
 		twarps |= gbTownWarps;
 	}
 #ifdef HELLFIRE
-	if (quests[Q_FARMER]._qactive == QUEST_DONE || quests[Q_JERSEY]._qactive == QUEST_DONE)
-		twarps |= 1 << TWARP_NEST;
+	twarps |= 1 << TWARP_NEST;
 	if (quests[Q_GRAVE]._qactive == QUEST_DONE)
 		twarps |= 1 << TWARP_CRYPT;
 #endif

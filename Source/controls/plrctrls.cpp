@@ -3,6 +3,8 @@
 #if HAS_GAMECTRL || HAS_JOYSTICK || HAS_KBCTRL || HAS_DPAD
 #include "controller_motion.h"
 #include "game_controls.h"
+#include "monster.h"
+#include "scrollrt.h"
 
 DEVILUTION_BEGIN_NAMESPACE
 
@@ -25,137 +27,118 @@ bool InGameMenu()
 }
 
 /**
- * Number of angles to turn to face the coordinate
- * @param x Tile coordinates
- * @param y Tile coordinates
- * @return -1 == down
- */
-static int GetRotaryDistance(int x, int y)
-{
-	int d, d1, d2;
-
-	if (myplr._pfutx == x && myplr._pfuty == y)
-		return -1;
-
-	d1 = myplr._pdir;
-	d2 = GetDirection(myplr._pfutx, myplr._pfuty, x, y);
-
-	d = ((d2 - d1) + NUM_DIRS) & 7;
-	if (d > 4)
-		d = NUM_DIRS - d;
-
-	return d;
-}
-
-/**
- * @brief Get the best case walking steps to coordinates
- * @param dx Tile coordinates
- * @param dy Tile coordinates
- */
-static int GetMinDistance(int dx, int dy)
-{
-	return std::max(abs(myplr._pfutx - dx), abs(myplr._pfuty - dy));
-}
-
-/**
- * @brief Get walking steps to coordinate
- * @param dx Tile coordinates
- * @param dy Tile coordinates
- * @param maxDistance the max number of steps to search
- * @return number of steps, or -1 if not reachable
- */
-static int GetDistance(int dx, int dy, int maxDistance)
-{
-	if (GetMinDistance(dx, dy) > maxDistance) {
-		return 0;
-	}
-
-	int8_t walkdir;
-	int steps = FindPath(PosOkPlayer, mypnum, myplr._pfutx, myplr._pfuty, dx, dy, &walkdir);
-	if (steps > maxDistance)
-		return -1;
-
-	return steps;
-}
-
-/**
  * @brief Get distance to coordinate
- * @param dx Tile coordinates
- * @param dy Tile coordinates
+ * @param pos precise dungeon position
  */
-static int GetDistanceRanged(int dx, int dy)
+static int GetDistanceRanged(POS32 pos)
 {
-	int a = myplr._pfutx - dx;
-	int b = myplr._pfuty - dy;
+	POS32 mp = myplr._ppos;
+	// prioritise positions which are directly in sight by 'stepping' one subtile closer
+	mp.x += offset_x[myplr._pdir] * DUN_WIDTH;
+	mp.y += offset_y[myplr._pdir] * DUN_WIDTH;
+	return GetDunDistance2(mp, pos);
+}
 
-	return sqrt(a * a + b * b);
+static void TargetPos(POS32 pos)
+{
+	pcurspos.dun = pos;
 }
 
 static void FindItem()
 {
-	int mx = myplr._pfutx;
-	int my = myplr._pfuty;
-	int rotations = 5;
+	int ii, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2;
 
-	static_assert(DBORDERX >= 1 && DBORDERY >= 1, "FindItem expects a large enough border.");
-	for (int xx = -1; xx <= 1; xx++) {
-		for (int yy = -1; yy <= 1; yy++) {
-			int ii = dItem[mx + xx][my + yy];
-			if (ii <= 0)
-				continue;
-			ii--;
-			if (items[ii]._itype == ITYPE_NONE || items[ii]._iSelFlag == 0)
-				continue;
-			int newRotations = GetRotaryDistance(mx + xx, my + yy);
-			if (rotations < newRotations)
-				continue;
-			if (GetDistance(mx + xx, my + yy, 1) < 0)
-				continue;
-			rotations = newRotations;
-			pcursitem = ii;
-			pcurspos.x = mx + xx;
-			pcurspos.y = my + yy;
-		}
+	for (int i = 0; ; i++) {
+		SceneEntry* entry = NextSceneEntry(i);
+		if (entry == NULL)
+			break;
+		if (entry->scType != SCT_ITEM)
+			continue;
+		ii = entry->scIdx;
+		if (items[ii]._iSelFlag == 0)
+			continue;
+
+		int newDistance = 0;
+		if (items[ii]._ipos.x != myplr._ppos.x || items[ii]._ipos.y != myplr._ppos.y)
+			newDistance = GetDistanceRanged(items[ii]._ipos);
+
+		if (distance < newDistance)
+			continue;
+		distance = newDistance;
+		pcursitem = ii;
+		TargetPos(items[ii]._ipos);
 	}
 }
 
 static void FindObject()
 {
-	int mx = myplr._pfutx;
-	int my = myplr._pfuty;
-	int rotations = 5;
+	int oi, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2;
 
-	static_assert(DBORDERX >= 1 && DBORDERY >= 1, "FindObject expects a large enough border.");
-	for (int xx = -1; xx <= 1; xx++) {
-		for (int yy = -1; yy <= 1; yy++) {
-			int oi = dObject[mx + xx][my + yy];
-			if (oi == 0)
-				continue;
-			oi = oi >= 0 ? oi - 1 : -(oi + 1);
-			if (objects[oi]._oSelFlag == 0)
-				continue;
-			if (xx == 0 && yy == 0 && objects[oi]._oDoorFlag != ODT_NONE)
-				continue; // Ignore doorway so we don't get stuck behind barrels
-			int newRotations = GetRotaryDistance(mx + xx, my + yy);
-			if (rotations < newRotations)
-				continue;
-			if (GetDistance(mx + xx, my + yy, 1) < 0)
-				continue;
-			rotations = newRotations;
-			pcursobj = oi;
-			pcurspos.x = mx + xx;
-			pcurspos.y = my + yy;
+	for (int i = 0; ; i++) {
+		SceneEntry* entry = NextSceneEntry(i);
+		if (entry == NULL)
+			break;
+		if (entry->scType != SCT_OBJECT)
+			continue;
+		oi = entry->scIdx;
+		const ObjectStruct& os = objects[oi];
+		if (os._oSelFlag == 0)
+			continue;
+		const POS32 pos = os._opos;
+		int newDistance = GetDistanceRanged(pos);
+		POS32 tpos = pos;
+		if (os._oSolidFlag & 2) {
+			// extra tile at [0,-1]
+			POS32 opos = pos;
+			opos.y -= DUN_WIDTH;
+
+			int dist = GetDistanceRanged(opos);
+			if (dist < newDistance) {
+				newDistance = dist;
+				tpos = opos;
+			}
 		}
+		if (os._oSolidFlag & 4) {
+			// extra tile at [-1,0]
+			POS32 opos = pos;
+			opos.x -= DUN_WIDTH;
+
+			int dist = GetDistanceRanged(opos);
+			if (dist < newDistance) {
+				newDistance = dist;
+				tpos = opos;
+			}
+		}
+		if (os._oSolidFlag & 8) {
+			// extra tile at [-1,-1]
+			POS32 opos = pos;
+			opos.x -= DUN_WIDTH;
+			opos.y -= DUN_WIDTH;
+
+			int dist = GetDistanceRanged(opos);
+			if (dist < newDistance) {
+				newDistance = dist;
+				tpos = opos;
+			}
+		}
+		if (distance < newDistance)
+			continue;
+		if (distance == 0 && os._oDoorFlag != ODT_NONE)
+			continue; // Ignore doorway so we don't get stuck behind barrels
+		distance = newDistance;
+		pcursobj = oi;
+		TargetPos(tpos);
 	}
 }
 
 static void FindTowner()
 {
-	for (int i = MAX_MINIONS; i < numtowners; i++) {
-		int distance = GetDistance(monsters[i]._mx, monsters[i]._my, 2);
-		if (distance < 0)
+	int mnum, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2;
+
+	for (mnum = MAX_MINIONS; mnum < numtowners; mnum++) {
+		if (GetDistanceRanged(monsters[mnum]._mpos) > distance)
 			continue;
-		pcursmonst = i;
+		pcursmonst = mnum;
 	}
 }
 
@@ -182,46 +165,41 @@ static bool HasRangedSkill()
  */
 static void FindMonster(int mode, bool ranged)
 {
-	int newDistance, rotations, distance = MAXDUNX + MAXDUNY, mnum, lastMon;
+	int newDistance, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * MAXDUNX * MAXDUNY, firstMon, lastMon, mnum;
 	bool canTalk = true;
 
 	if (mode == 0) {
-		mnum = MAX_MINIONS;
+		firstMon = MAX_MINIONS;
 		lastMon = MAXMONSTERS;
 	} else {
-		mnum = 0;
+		firstMon = 0;
 		lastMon = MAX_MINIONS;
 	}
-	for ( ; mnum < lastMon; mnum++) {
+	for (int i = 0; ; i++) {
+		SceneEntry* entry = NextSceneEntry(i);
+		if (entry == NULL)
+			break;
+		if (entry->scType != SCT_MONSTER)
+			continue; // TODO: charging monsters?
+		mnum = entry->scIdx;
+		if (mnum < firstMon || mnum > lastMon)
+			continue;
 		const MonsterStruct& mon = monsters[mnum];
-		if (mon._mmode > MM_INGAME_LAST || mon._mhitpoints == 0)
-			continue;
-		if (mon._mFlags & MFLAG_HIDDEN)
-			continue;
-		if (!(dFlags[mon._mx][mon._my] & BFLAG_VISIBLE))
+		if (mon._mhitpoints == 0)
 			continue;
 
-		const int mx = mon._mfutx;
-		const int my = mon._mfuty;
-		if (ranged) {
-			newDistance = GetDistanceRanged(mx, my);
-		} else {
-			newDistance = GetDistance(mx, my, distance);
-			if (newDistance < 0)
-				continue;
-		}
-		const int newRotations = GetRotaryDistance(mx, my);
+		newDistance = GetDistanceRanged(mon._mpos);
+		if (!ranged && newDistance > (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2)
+			continue;
+
 		const bool newCanTalk = CanTalkToMonst(mnum);
 		if (canTalk == newCanTalk) {
 			if (distance < newDistance)
-				continue;
-			if (distance == newDistance && rotations < newRotations)
 				continue;
 		} else if (newCanTalk) {
 			continue;
 		}
 		distance = newDistance;
-		rotations = newRotations;
 		canTalk = newCanTalk;
 		pcursmonst = mnum;
 	}
@@ -234,34 +212,28 @@ static void FindMonster(int mode, bool ranged)
  */
 static void FindPlayer(int mode, bool ranged)
 {
-	int newDistance, rotations, distance = MAXDUNX + MAXDUNY, pnum;
+	int newDistance, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * MAXDUNX * MAXDUNY, pnum;
 	bool sameTeam = mode == 0;
 
-	for (pnum = 0; pnum < MAX_PLRS; pnum++) {
+	for (int i = 0; ; i++) {
+		SceneEntry* entry = NextSceneEntry(i);
+		if (entry == NULL)
+			break;
+		if (entry->scType != SCT_PLAYER && entry->scType != SCT_DEAD_PLAYER)
+			continue; // TODO: charging players?
+		pnum = entry->scIdx;
 		if (pnum == mypnum)
-			continue;
-		if (!plr._pActive || plr._pDunLevel != currLvl._dLevelIdx || plr._pLvlChanging)
 			continue;
 		if ((mode == 2) != (plr._pHitPoints == 0))
 			continue;
-		if (!(dFlags[plr._px][plr._py] & BFLAG_VISIBLE))
+
+		newDistance = GetDistanceRanged(plr._ppos);
+		if (!ranged && newDistance > (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2)
 			continue;
 
-		const int mx = plr._pfutx;
-		const int my = plr._pfuty;
-		if (ranged) {
-			newDistance = GetDistanceRanged(mx, my);
-		} else {
-			newDistance = GetDistance(mx, my, distance);
-			if (newDistance < 0)
-				continue;
-		}
-		const int newRotations = GetRotaryDistance(mx, my);
 		const bool newSameTeam = plr._pTeam == myplr._pTeam;
 		if (sameTeam == newSameTeam) {
 			if (distance < newDistance)
-				continue;
-			if (distance == newDistance && rotations < newRotations)
 				continue;
 		} else {
 			if (mode == 0) {
@@ -274,7 +246,6 @@ static void FindPlayer(int mode, bool ranged)
 		}
 
 		distance = newDistance;
-		rotations = newRotations;
 		sameTeam = newSameTeam;
 		pcursplr = pnum;
 	}
@@ -282,50 +253,33 @@ static void FindPlayer(int mode, bool ranged)
 
 static void FindTrigger()
 {
-	int rotations;
-	int distance = 2 + 1;
-
-	if (ITEM_VALID(pcursitem) || OBJ_VALID(pcursobj))
-		return; // Prefer showing items/objects over triggers (use of cursm* conflicts)
+	int mi, distance = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 2;
 
 	for (int i = 0; i < numtrigs; i++) {
-		int tx = trigs[i]._tx;
-		int ty = trigs[i]._ty;
-		const int newDistance = GetDistance(tx, ty, 2);
-		if (newDistance < 0)
+		const POS32 pos = DungeonToDunPos(trigs[i]._tx, trigs[i]._ty);
+		const int newDistance = GetDistanceRanged(pos);
+		if (distance < newDistance)
 			continue;
-		pcurspos.x = tx;
-		pcurspos.y = ty;
+		TargetPos(pos);
 		pcurstrig = i;
 	}
 
-	for (int i = 0; i < nummissiles; i++) {
-		int mi = missileactive[i];
-		if (missile[mi]._miType == MIS_TOWN || missile[mi]._miType == MIS_RPORTAL) {
-			int mix = missile[mi]._mix;
-			int miy = missile[mi]._miy;
-			const int newDistance = GetDistance(mix, miy, 2);
-			if (newDistance < 0)
-				continue;
-			if (distance < newDistance)
-				continue;
-			const int newRotations = GetRotaryDistance(mix, miy);
-			if (distance == newDistance && rotations < newRotations)
-				continue;
-			pcurspos.x = mix;
-			pcurspos.y = miy;
-			pcurstrig = MAXTRIGGERS + mi + 1;
-			distance = newDistance;
-			rotations = newRotations;
-		}
+	for (int i = 0; ; i++) {
+		SceneEntry* entry = NextSceneEntry(i);
+		if (entry == NULL)
+			break;
+		if (entry->scType != SCT_MISSILE)
+			continue;
+		mi = entry->scIdx;
+		if (missile[mi]._miType != MIS_TOWN && missile[mi]._miType != MIS_RPORTAL)
+			continue;
+		const int newDistance = GetDistanceRanged(missile[mi]._mipos);
+		if (distance < newDistance)
+			continue;
+		TargetPos(missile[mi]._mipos);
+		pcurstrig = MAXTRIGGERS + mi + 1;
+		distance = newDistance;
 	}
-
-	/* commented out because it would just set the pcurspos.x/y and pcurstrig fields again
-	if (MON_VALID(pcursmonst) || PLR_VALID(pcursplr) || !TRIG_VALID(pcurstrig))
-		return; // Prefer monster/player info text
-
-	CheckTrigForce();
-	CheckTownPortal();*/
 }
 
 static void AttrIncBtnSnap(int dir)
@@ -801,8 +755,7 @@ void plrctrls_after_check_curs_move()
 		pcursplr = PLR_NONE;
 		pcurstrig = TRIG_NONE;
 		// pcurswnd = WND_NONE;
-		pcurspos.x = -1;
-		pcurspos.y = -1;
+		// TargetPos({-1, -1});
 		static_assert(MDM_ALIVE == 0, "BitOr optimization of plrctrls_after_check_curs_move expects MDM_ALIVE to be zero.");
 		static_assert(STORE_NONE == 0, "BitOr optimization of plrctrls_after_check_curs_move expects STORE_NONE to be zero.");
 		static_assert(CMAP_NONE == 0, "BitOr optimization of plrctrls_after_check_curs_move expects CMAP_NONE to be zero.");	
@@ -824,7 +777,8 @@ void plrctrls_after_check_curs_move()
 				FindItem();
 				if (!ITEM_VALID(pcursitem))
 					FindObject();
-				FindTrigger();
+				if (!ITEM_VALID(pcursitem) && !OBJ_VALID(pcursobj)) // Prefer showing items/objects over triggers (use of cursm* conflicts)
+					FindTrigger();
 				break;
 			case TGT_ITEM:
 				FindItem();
@@ -887,7 +841,7 @@ void UseBeltItem(bool manaItem)
 		if ((!manaItem && (id == IMISC_HEAL || id == IMISC_FULLHEAL || (id == IMISC_SCROLL && spellId == SPL_HEAL)))
 		 || (manaItem && (id == IMISC_MANA || id == IMISC_FULLMANA))
 		 || id == IMISC_REJUV || id == IMISC_FULLREJUV) {
-			if (pi->_iStatFlag) {
+			if (pi->_iStatFlag /*myplr._pStrength >= pi->_iReqStr && myplr._pMagic < pi->_iReqMag*/) {
 				// assert(pi->_iUsable);
 				InvUseItem(INVITEM_BELT_FIRST + i);
 				return;
@@ -912,8 +866,7 @@ static bool SpellHasActorTarget()
 		return false;
 
 	if (spl == SPL_FIREWALL && MON_VALID(pcursmonst)) {
-		pcurspos.x = monsters[pcursmonst]._mx;
-		pcurspos.y = monsters[pcursmonst]._my;
+		TargetPos(monsters[pcursmonst]._mpos);
 	}
 
 	return PLR_VALID(pcursplr) || MON_VALID(pcursmonst);
@@ -927,14 +880,14 @@ static void UpdateSpellTarget()
 	pcursplr = PLR_NONE;
 	pcursmonst = MON_NONE;
 
-	const PlayerStruct& player = myplr;
-
 	int range = 1;
-	if (player._pAltSkill._psMove._suSkill == SPL_TELEPORT)
+	if (myplr._pAltSkill._psMove._suSkill == SPL_TELEPORT)
 		range = 4;
 
-	pcurspos.x = player._pfutx + offset_x[player._pdir] * range;
-	pcurspos.y = player._pfuty + offset_y[player._pdir] * range;
+	int mx = (unsigned)myplr._ppos.x / DUN_WIDTH;
+	int my = (unsigned)myplr._ppos.y / DUN_WIDTH;
+	POS32 pos = DungeonToDunPos(mx + offset_x[myplr._pdir] * range, my + offset_y[myplr._pdir] * range);
+	TargetPos(pos);
 }
 
 /**
@@ -942,8 +895,8 @@ static void UpdateSpellTarget()
  */
 static void TryDropItem()
 {
-	pcurspos.x = myplr._pfutx + 1;
-	pcurspos.y = myplr._pfuty;
+	const POS32 pos = { myplr._ppos.x + DUN_WIDTH, myplr._ppos.y};
+	TargetPos(pos);
 	DropItem();
 }
 
@@ -967,8 +920,8 @@ void PerformSpellAction()
 				UpdateSpellTarget();
 			} else if (pcursicon >= CURSOR_FIRSTITEM) {
 				// prepare for DropItem
-				pcurspos.x = myplr._pfutx + 1;
-				pcurspos.y = myplr._pfuty;
+				const POS32 pos = { myplr._ppos.x + DUN_WIDTH, myplr._ppos.y};
+				TargetPos(pos);
 			}
 		}
 		InputBtnDown(ACT_ALTACT);
@@ -1035,11 +988,11 @@ void PerformSecondaryAction()
 	}
 
 	if (ITEM_VALID(pcursitem)) {
-		NetSendCmdLocParam1(CMD_GOTOGETITEM, pcurspos.x, pcurspos.y, pcursitem);
+		NetSendCmdLocParam1(CMD_GOTOGETITEM, pcurspos.dun, pcursitem);
 	} else if (OBJ_VALID(pcursobj)) {
-		NetSendCmdLocParam1(CMD_OPOBJXY, pcurspos.x, pcurspos.y, pcursobj);
-	} else if (TRIG_VALID(pcurstrig) && !nSolidTable[dPiece[pcurspos.x][pcurspos.y]]) {
-		NetSendCmdLoc(CMD_WALKXY, pcurspos.x, pcurspos.y);
+		NetSendCmdLocParam1(CMD_OPOBJXY, pcurspos.dun, pcursobj);
+	} else if (TRIG_VALID(pcurstrig)) {
+		NetSendCmdLoc(CMD_WALKXY, pcurspos.dun);
 	}
 }
 
