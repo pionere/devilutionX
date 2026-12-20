@@ -384,7 +384,7 @@ void SceneCursor()
 		case SCT_PLAYER:
 			if (mi == mypnum || plx(mi)._pHitPoints == 0)
 				continue;
-			if (!Cl2PixelAt(dx, dy, players[mi]._pAnimWidth, players[mi]._pAnimData, players[mi]._pAnimFrame)) {
+			if (!Cl2PixelAt(dx, dy, players[mi]._pAnimWidth, players[mi]._pAnimData, players[mi]._pAnimFrameNum >> PLR_ANIM_SHIFT)) {
 				continue;
 			}
 			selFlag = 8;
@@ -985,7 +985,7 @@ static void DrawScenePlayer(const SceneEntry &entry)
 	if (pCelBuff == NULL) {
 		dev_fatal("Draw Player %d \"%s\": NULL Cel Buffer", pnum, plr._pName);
 	}
-	nCel = plr._pAnimFrame;
+	nCel = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
 #if DEBUG_MODE
 	int frames = LOAD_LE32(pCelBuff);
 	if (nCel < 1 || frames > 50 || nCel > frames) {

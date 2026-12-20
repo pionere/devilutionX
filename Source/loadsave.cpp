@@ -113,12 +113,10 @@ static BYTE* LoadPlayer(BYTE* DVL_RESTRICT src, int pnum)
 	pr->_ppos.y = savedPlr->vpdy;
 	pr->_pdir = savedPlr->vpdir;
 	// pr->_pAnimData = savedPlr->vpAnimDataAlign;
-	// pr->_pAnimFrameLen = savedPlr->vpAnimFrameLenAlign;
-	pr->_pAnimCnt = savedPlr->vpAnimCnt;
 	// pr->_pAnimLen = savedPlr->vpAnimLenAlign;
-	pr->_pAnimFrame = savedPlr->vpAnimFrame;
+	// pr->_pAnimAdd = savedPlr->vpAnimAddAlign;
+	pr->_pAnimFrameNum = savedPlr->vpAnimFrameNum;
 	// pr->_pAnimWidth = savedPlr->vpAnimWidthAlign;
-	// pr->_pAnimXOffset = savedPlr->vpAnimXOffsetAlign;
 	pr->_plid = savedPlr->vplid;
 	pr->_pvid = savedPlr->vpvid;
 
@@ -162,9 +160,9 @@ static BYTE* LoadPlayer(BYTE* DVL_RESTRICT src, int pnum)
 #elif INTPTR_MAX != INT32_MAX
 	static_assert(offsetof(LSavePlayerStruct, vpAnimDataAlign) == offsetof(PlayerStruct, _pdir) + sizeof(pr->_pdir), "LoadPlayer uses memcpy to load most of the LSavePlayerStruct in PlayerStruct I.");
 	memcpy(pr, savedPlr, offsetof(PlayerStruct, _pdir) + sizeof(pr->_pdir));
-	static_assert((offsetof(LSavePlayerStruct, vpVar8) + sizeof(savedPlr->vpVar8)) - offsetof(LSavePlayerStruct, vpAnimCnt)
-		== (offsetof(PlayerStruct, _pVar8) + sizeof(pr->_pVar8)) - offsetof(PlayerStruct, _pAnimCnt), "LoadPlayer uses memcpy to load most of the LSavePlayerStruct in PlayerStruct II.");
-	memcpy(&pr->_pAnimCnt, &savedPlr->vpAnimCnt, (offsetof(PlayerStruct, _pVar8) + sizeof(pr->_pVar8)) - offsetof(PlayerStruct, _pAnimCnt));
+	static_assert((offsetof(LSavePlayerStruct, vpVar8) + sizeof(savedPlr->vpVar8)) - offsetof(LSavePlayerStruct, vpAnimFrameNum)
+		== (offsetof(PlayerStruct, _pVar8) + sizeof(pr->_pVar8)) - offsetof(PlayerStruct, _pAnimFrameNum), "LoadPlayer uses memcpy to load most of the LSavePlayerStruct in PlayerStruct II.");
+	memcpy(&pr->_pAnimFrameNum, &savedPlr->vpAnimFrameNum, (offsetof(PlayerStruct, _pVar8) + sizeof(pr->_pVar8)) - offsetof(PlayerStruct, _pAnimFrameNum));
 #else
 	static_assert(offsetof(LSavePlayerStruct, vpHoldItem) == offsetof(LSavePlayerStruct, vpVar8) + sizeof(savedPlr->vpVar8)
 	 && offsetof(PlayerStruct, _pVar8) == offsetof(LSavePlayerStruct, vpVar8), "LoadPlayer uses memcpy to load most of the LSavePlayerStruct in PlayerStruct.");
@@ -877,12 +875,10 @@ static BYTE* SavePlayer(BYTE* DVL_RESTRICT dest, int pnum)
 	plrSave->vpdy = pr->_ppos.y;
 	plrSave->vpdir = pr->_pdir;
 	// plrSave->vpAnimDataAlign = pr->_pAnimData;
-	// plrSave->vpAnimFrameLenAlign = pr->_pAnimFrameLen;
-	plrSave->vpAnimCnt = pr->_pAnimCnt;
 	// plrSave->vpAnimLenAlign = pr->_pAnimLen;
-	plrSave->vpAnimFrame = pr->_pAnimFrame;
+	// plrSave->vpAnimAddAlign = pr->_pAnimAdd;
+	plrSave->vpAnimFrameNum = pr->_pAnimFrameNum;
 	// plrSave->vpAnimWidthAlign = pr->_pAnimWidth;
-	// plrSave->vpAnimXOffsetAlign = pr->_pAnimXOffset;
 	plrSave->vplid = pr->_plid;
 	plrSave->vpvid = pr->_pvid;
 
@@ -926,9 +922,9 @@ static BYTE* SavePlayer(BYTE* DVL_RESTRICT dest, int pnum)
 #elif INTPTR_MAX != INT32_MAX
 	static_assert(offsetof(LSavePlayerStruct, vpAnimDataAlign) == offsetof(PlayerStruct, _pdir) + sizeof(pr->_pdir), "SavePlayer uses memcpy to store most of the PlayerStruct in LSavePlayerStruct I.");
 	memcpy(plrSave, pr, offsetof(PlayerStruct, _pdir) + sizeof(pr->_pdir));
-	static_assert((offsetof(LSavePlayerStruct, vpVar8) + sizeof(plrSave->vpVar8)) - offsetof(LSavePlayerStruct, vpAnimCnt)
-		== (offsetof(PlayerStruct, _pVar8) + sizeof(pr->_pVar8)) - offsetof(PlayerStruct, _pAnimCnt), "SavePlayer uses memcpy to store most of the PlayerStruct in LSavePlayerStruct II.");
-	memcpy(&plrSave->vpAnimCnt, &pr->_pAnimCnt, (offsetof(PlayerStruct, _pVar8) + sizeof(pr->_pVar8)) - offsetof(PlayerStruct, _pAnimCnt));
+	static_assert((offsetof(LSavePlayerStruct, vpVar8) + sizeof(plrSave->vpVar8)) - offsetof(LSavePlayerStruct, vpAnimFrameNum)
+		== (offsetof(PlayerStruct, _pVar8) + sizeof(pr->_pVar8)) - offsetof(PlayerStruct, _pAnimFrameNum), "SavePlayer uses memcpy to store most of the PlayerStruct in LSavePlayerStruct II.");
+	memcpy(&plrSave->vpAnimFrameNum, &pr->_pAnimFrameNum, (offsetof(PlayerStruct, _pVar8) + sizeof(pr->_pVar8)) - offsetof(PlayerStruct, _pAnimFrameNum));
 #else
 	static_assert(offsetof(LSavePlayerStruct, vpHoldItem) == offsetof(LSavePlayerStruct, vpVar8) + sizeof(plrSave->vpVar8)
 	 && offsetof(PlayerStruct, _pVar8) == offsetof(LSavePlayerStruct, vpVar8), "SavePlayer uses memcpy to store most of the PlayerStruct in LSavePlayerStruct.");

@@ -466,10 +466,13 @@ static void NewPlrAnim(int pnum, int mode, int dir)
 {
 	plr._pmode = mode;
 	plr._pdir = dir;
-	plr._pAnimFrame = 1;
-	plr._pAnimCnt = (gbGameLogicProgress >= GLP_STARTED && gbGameLogicProgress < GLP_PLAYERS_DONE && gbGameLogicPnum <= pnum) ? -1 : 0;
 
 	SyncPlrAnim(pnum);
+
+	int animFrame = (1 << PLR_ANIM_SHIFT);
+	if (gbGameLogicProgress >= GLP_STARTED && gbGameLogicProgress < GLP_PLAYERS_DONE && gbGameLogicPnum <= pnum)
+		animFrame -= plr._pAnimAdd;
+	plr._pAnimFrameNum = animFrame;
 }
 
 /*static void ClearPlrPVars(int pnum)
@@ -738,10 +741,9 @@ void InitLvlPlayer(int pnum, bool entering)
 
 		plr._pdir = DIR_S;
 		PlrStartStand(pnum);
-		// TODO: randomize AnimFrame/AnimCnt for live players?
+		// TODO: randomize AnimFrameNum for live players?
 		// assert(plr._pAnims[PGX_STAND].paFrames == plr._pAnimLen);
-		// plr._pAnimFrame = RandRange(1, plr._pAnimLen - 1);
-		// plr._pAnimCnt = random_(2, 3);
+		// plr._pAnimFrameNum = RandRange(1 << PLR_ANIM_LEN, (plr._pAnimLen - 1) << PLR_ANIM_LEN);
 
 		plr._pDestAction = ACTION_NONE;
 	} else {
@@ -1123,11 +1125,9 @@ static void PlrWalkDir(int pnum, int dir)
 		LoadPlrGFX(pnum, PGF_WALK);
 	}
 
-	int walkFrame = 0;
-	int walkFrameCnt/* = 0*/;
+	unsigned walkFrame = 0;
 	if (plr._pVar1 == PM_WALK) { // STAND_PREV_MODE
-		walkFrame = plr._pAnimFrame;
-		walkFrameCnt = plr._pAnimCnt;
+		walkFrame = plr._pAnimFrameNum;
 	}
 
 	NewPlrAnim(pnum, PM_WALK, dir);
@@ -1135,8 +1135,7 @@ static void PlrWalkDir(int pnum, int dir)
 	PlrStartWalk(pnum, dir);
 
 	if (walkFrame != 0) {
-		plr._pAnimFrame = walkFrame;
-		plr._pAnimCnt = walkFrameCnt;
+		plr._pAnimFrameNum = walkFrame;
 	}
 
 	UpdateScrollInfo(pnum);
@@ -1564,11 +1563,7 @@ void UseTownPortal(int pnum, int pidx)
 
 static inline void PlrStepAnim(int pnum)
 {
-	plr._pAnimCnt++;
-	if (plr._pAnimCnt >= plr._pAnimFrameLen) {
-		plr._pAnimCnt = 0;
-		plr._pAnimFrame++;
-	}
+	plr._pAnimFrameNum += plr._pAnimAdd;
 }
 
 static void PlrDoWalk(int pnum)
@@ -1597,8 +1592,8 @@ static void PlrDoWalk(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-	// assert(plr._pAnimFrameLen == 1);
-	if ((plr._pAnimFrame & 3) == 3/*&& plr._pAnimCnt == 0*/) {
+	// assert(plr._pAnimAdd == 1 << PLR_ANIM_SHIFT);
+	if (((plr._pAnimFrameNum >> PLR_ANIM_SHIFT) & 3) == 3/*&& (plr._pAnimFrameNum >> PLR_ANIM_SHIFT) != ((plr._pAnimFrameNum + plr._pAnimAdd) >> PLR_ANIM_SHIFT)*/) {
 		PlayWalkSfx(pnum);
 	}
 
@@ -2049,11 +2044,11 @@ static void PlrDoCharge(int pnum)
 		dPlayer[mx][my] = pnum + 1;
 		plr._pVar1--; // CHARGE_MAX_DIST
 		if (plr._pVar1 > 0) {
-			// assert(plr._pAnimFrameLen == 1);
-			plr._pAnimFrame += plr._pVar4 - 1; // CHARGE_ANIM_ADD
+			// assert(plr._pAnimAdd == 1 << PLR_ANIM_SHIFT);
+			plr._pAnimFrameNum += (plr._pVar4 - 1) << PLR_ANIM_SHIFT; // CHARGE_ANIM_ADD
 			assert(plr._pAnimLen == PLR_WALK_ANIMLEN);
-			if (plr._pAnimFrame > PLR_WALK_ANIMLEN)
-				plr._pAnimFrame -= PLR_WALK_ANIMLEN;
+			if ((plr._pAnimFrameNum >> PLR_ANIM_SHIFT) > PLR_WALK_ANIMLEN)
+				plr._pAnimFrameNum -= (PLR_WALK_ANIMLEN << PLR_ANIM_SHIFT);
 			ChangeLightXY(plr._plid, plr._ppos);
 			ChangeVisionXY(plr._pvid, plr._ppos);
 
@@ -2090,19 +2085,19 @@ static void PlrDoAttack(int pnum)
 	switch (plr._pVar4) { // ATTACK_SPEED
 	/*case -4:
 		if ((plr._pVar8 & 1) == 1)
-			plr._pAnimCnt--;
+			plr._pAnimFrameNum -= plr._pAnimAdd;
 		break;*/
 	case -3:
 		if ((plr._pVar8 % 3u) == 0)
-			plr._pAnimCnt--;
+			plr._pAnimFrameNum -= plr._pAnimAdd;
 		break;
 	case -2:
 		if ((plr._pVar8 & 3) == 2)
-			plr._pAnimCnt--;
+			plr._pAnimFrameNum -= plr._pAnimAdd;
 		break;
 	case -1:
 		if ((plr._pVar8 & 7) == 4)
-			plr._pAnimCnt--;
+			plr._pAnimFrameNum -= plr._pAnimAdd;
 		break;
 	case 0:
 		break;
@@ -2125,14 +2120,14 @@ static void PlrDoAttack(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-	// assert(plr._pAnimFrameLen == 1);
-	if (plr._pAnimFrame < plr._pAFNum - 1/*|| (plr._pAnimFrame == plr._pAFNum - 1 && plr._pAnimCnt < plr._pAnimFrameLen - 1))*/)
+	unsigned animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
+	if (animFrame < plr._pAFNum - 1)
 		return;
 	if (plr._pVar7 == 0) { // ATTACK_ACTION_PROGRESS
 		plr._pVar7 = 1;
 		PlaySfxLocN(PS_SWING, plr._ppos, 2);
 	}
-	if (plr._pAnimFrame == plr._pAFNum - 1/*|| (plr._pAnimFrame == plr._pAFNum && plr._pAnimCnt < plr._pAnimFrameLen - 1))*/) {
+	if (animFrame == plr._pAFNum - 1) {
 		return;
 	}
 	if (plr._pVar7 == 1) {
@@ -2144,8 +2139,10 @@ static void PlrDoAttack(int pnum)
 			return;
 		}
 	}
-	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/) {
-		if (plr._pAnimFrame > plr._pAFNum
+	// assert(plr._pAnimAdd == 1 << PLR_ANIM_SHIFT);
+	// unsigned nextAnimFrame = (plr._pAnimFrameNum + plr._pAnimAdd) >> PLR_ANIM_SHIFT;
+	if (animFrame < plr._pAnimLen/*nextAnimFrame <= plr._pAnimLen*/) {
+		if (animFrame > plr._pAFNum
 		 && (plr._pDestAction == ACTION_ATTACK
 		  || plr._pDestAction == ACTION_ATTACKMON
 		  || plr._pDestAction == ACTION_ATTACKPLR
@@ -2170,19 +2167,19 @@ static void PlrDoRangeAttack(int pnum)
 	switch (plr._pVar4) { // RATTACK_SPEED
 	case -4:
 		if ((plr._pVar8 & 1) == 1)
-			plr._pAnimCnt--;
+			plr._pAnimFrameNum -= plr._pAnimAdd;
 		break;
 	case -3:
 		if ((plr._pVar8 % 3u) == 0)
-			plr._pAnimCnt--;
+			plr._pAnimFrameNum -= plr._pAnimAdd;
 		break;
 	case -2:
 		if ((plr._pVar8 & 3) == 2)
-			plr._pAnimCnt--;
+			plr._pAnimFrameNum -= plr._pAnimAdd;
 		break;
 	case -1:
 		if ((plr._pVar8 & 7) == 4)
-			plr._pAnimCnt--;
+			plr._pAnimFrameNum -= plr._pAnimAdd;
 		break;
 	case 0:
 		break;
@@ -2205,8 +2202,8 @@ static void PlrDoRangeAttack(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-	// assert(plr._pAnimFrameLen == 1);
-	if (plr._pAnimFrame < plr._pAFNum/*|| (plr._pAnimFrame == plr._pAFNum && plr._pAnimCnt < plr._pAnimFrameLen - 1))*/)
+	unsigned animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
+	if (animFrame < plr._pAFNum)
 		return;
 
 	if (!plr._pVar7) { // RATTACK_ACTION_PROGRESS
@@ -2238,8 +2235,10 @@ static void PlrDoRangeAttack(int pnum)
 		WeaponDur(pnum, 40);
 		// assert(plr._pmode == PM_RATTACK);
 	}
-	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/) {
-		if (plr._pAnimFrame > plr._pAFNum
+	// assert(plr._pAnimAdd == 1 << PLR_ANIM_SHIFT);
+	// unsigned nextAnimFrame = (plr._pAnimFrameNum + plr._pAnimAdd) >> PLR_ANIM_SHIFT;
+	if (animFrame < plr._pAnimLen/*nextAnimFrame <= plr._pAnimLen*/) {
+		if (animFrame > plr._pAFNum
 		 && (plr._pDestAction == ACTION_RATTACK
 		  || plr._pDestAction == ACTION_RATTACKMON
 		  || plr._pDestAction == ACTION_RATTACKPLR)) {
@@ -2307,7 +2306,8 @@ static void PlrDoBlock(int pnum)
 		PlrStepAnim(pnum);
 	}
 	// assert(plr._pAnims[PGX_BLOCK].paFrames == plr._pAnimLen);
-	if (plr._pAnimFrame > plr._pAnimLen || (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt >= PlrAnimFrameLens[PGX_BLOCK] - 1)) {
+	unsigned nextAnimFrame = (plr._pAnimFrameNum + plr._pAnimAdd) >> PLR_ANIM_SHIFT;
+	if (nextAnimFrame > plr._pAnimLen) {
 		if (plr._pDestAction == ACTION_BLOCK) {
 			// extend the blocking animation
 			plr._pDestAction = ACTION_NONE;
@@ -2315,8 +2315,7 @@ static void PlrDoBlock(int pnum)
 			plr._pdir = plr._pDestParam1;
 			plr._pAnimData = plr._pAnims[PGX_BLOCK].paAnimData[plr._pDestParam1];
 			// jump to the last frame
-			plr._pAnimFrame = plr._pAnimLen; //  plr._pAnims[PGX_BLOCK].paFrames;
-			plr._pAnimCnt = PlrAnimFrameLens[PGX_BLOCK] - 2;
+			plr._pAnimFrameNum = ((plr._pAnimLen + 1) << PLR_ANIM_SHIFT) - 2 * plr._pAnimAdd;
 			// extend the blocking duration with a fixed amount
 			blocklen = plr._pAnimLen * 4; // plr._pAnims[PGX_BLOCK].paFrames * 4;
 			// add the base extension
@@ -2325,8 +2324,7 @@ static void PlrDoBlock(int pnum)
 		} else if (plr._pDestAction == ACTION_NONE && plr._pVar1 > 0) { // BASE_BLOCK_EXTENSION
 			plr._pVar1--;
 			// jump to the last frame
-			plr._pAnimFrame = plr._pAnimLen;
-			plr._pAnimCnt = PlrAnimFrameLens[PGX_BLOCK] - 2;
+			plr._pAnimFrameNum = ((plr._pAnimLen + 1) << PLR_ANIM_SHIFT) - 2 * plr._pAnimAdd;
 		} else {
 			//PlrStartStand(pnum);
 			StartStand(pnum);
@@ -2383,8 +2381,8 @@ static void PlrDoSpell(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-	// assert(plr._pAnimFrameLen == 1);
-	if (plr._pAnimFrame < plr._pSFNum/*|| (plr._pAnimFrame == plr._pAFNum && plr._pAnimCnt < plr._pAnimFrameLen - 1))*/)
+	unsigned animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
+	if (animFrame < plr._pSFNum)
 		return;
 
 	if (!plr._pVar7) { // SPELL_ACTION_PROGRESS
@@ -2397,8 +2395,10 @@ static void PlrDoSpell(int pnum)
 			return;
 		}
 	}
-	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/) {
-		if (plr._pAnimFrame > plr._pSFNum
+	// assert(plr._pAnimAdd == 1 << PLR_ANIM_SHIFT);
+	// unsigned nextAnimFrame = (plr._pAnimFrameNum + plr._pAnimAdd) >> PLR_ANIM_SHIFT;
+	if (animFrame < plr._pAnimLen/*nextAnimFrame <= plr._pAnimLen*/) {
+		if (animFrame > plr._pSFNum
 		 && (plr._pDestAction == ACTION_SPELL
 		  || plr._pDestAction == ACTION_SPELLMON
 		  || plr._pDestAction == ACTION_SPELLPLR)) {
@@ -2438,8 +2438,10 @@ static void PlrDoGotHit(int pnum)
 	if (stepAnim) {
 		PlrStepAnim(pnum);
 	}
-	// assert(plr._pAnimFrameLen == 1);
-	if (plr._pAnimFrame < plr._pAnimLen/*|| (plr._pAnimFrame == plr._pAnimLen && plr._pAnimCnt < plr._pAnimFrameLen - 1)*/)
+	// assert(plr._pAnimAdd == 1 << PLR_ANIM_SHIFT);
+	unsigned animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
+	// unsigned nextAnimFrame = (plr._pAnimFrameNum + plr._pAnimAdd) >> PLR_ANIM_SHIFT;
+	if (animFrame < plr._pAnimLen/*nextAnimFrame <= plr._pAnimLen*/)
 		return;
 	//PlrStartStand(pnum);
 	StartStand(pnum);
@@ -2451,10 +2453,12 @@ static void PlrDoGotHit(int pnum)
 
 static void PlrDoDeath(int pnum)
 {
-	// assert(plr._pAnimFrameLen == 1); ! not true, but it is ok because the last frame is the dead 'animation' and the anim-counter should be set to -1 if it was the case
-	if (plr._pAnimFrame == plr._pAnimLen/*&& plr._pAnimCnt == plr._pAnimFrameLen - 1*/) {
-		// assert(plr._pAnimFrameLen > 1);
-		plr._pAnimCnt = 0;
+	int animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
+	if (animFrame == plr._pAnimLen) {
+		// assert(plr._pAnimAdd == 0 || plr._pAnimAdd > (1 << PLR_ANIM_SHIFT));
+		plr._pAnimFrameNum &= ~((1 << PLR_ANIM_SHIFT) - 1);
+		// 'lock' the animation
+		plr._pAnimAdd = 0;
 		if (plr._pVar7 > 0 && --plr._pVar7 == 0) { // DEATH_DELAY
 			if (pnum == mypnum) {
 				gbDeathflag = MDM_DEAD;
@@ -2799,13 +2803,9 @@ void ProcessPlayers()
 			}
 			CheckNewPath(pnum);
 
-			plr._pAnimCnt++;
-			if (plr._pAnimCnt >= plr._pAnimFrameLen) {
-				plr._pAnimCnt = 0;
-				plr._pAnimFrame++;
-				if (plr._pAnimFrame > plr._pAnimLen) {
-					plr._pAnimFrame = 1;
-				}
+			plr._pAnimFrameNum += plr._pAnimAdd;
+			if ((plr._pAnimFrameNum >> PLR_ANIM_SHIFT) > plr._pAnimLen) {
+				plr._pAnimFrameNum -= plr._pAnimLen << PLR_ANIM_SHIFT;
 			}
 		}
 	}
@@ -2818,13 +2818,13 @@ void PlrHinder(int pnum, int spllvl, unsigned tick)
 	if ((unsigned)pnum >= MAX_PLRS) {
 		dev_fatal("PlrHinder: illegal player %d", pnum);
 	}
-	if ((plr._pmode != PM_WALK /*|| plr._pAnimFrame == plr._pAnimLen*/) && plr._pmode != PM_CHARGE)
+	if ((plr._pmode != PM_WALK /*|| (plr._pAnimFrameNum >> PLR_ANIM_SHIFT) == plr._pAnimLen*/) && plr._pmode != PM_CHARGE)
 		return;
 	effect = spllvl * 4 - plr._pLevel;
 	effect = effect > 10 ? 2 : (effect > 0 ? 3 : (effect > -10 ? 4 : 0));
 	if (effect != 0 && ((unsigned)tick % (unsigned)effect) == 0) {
 		if (plr._pmode != PM_CHARGE) {
-			// plr._pAnimCnt--;
+			// plr._pAnimNum -= plr._pAnimAdd;
 			plr._pVar4 = 0; // WALK_XVEL
 			plr._pVar5 = 0; // WALK_YVEL
 			plr._pVar8--; // WALK_TICK
@@ -2931,7 +2931,7 @@ void SyncPlrAnim(int pnum)
 		break;
 	}
 	anim = &p->_pAnims[animIdx];
-	p->_pAnimFrameLen = PlrAnimFrameLens[animIdx];
+	p->_pAnimAdd = ((1 << PLR_ANIM_SHIFT) + PlrAnimFrameLens[animIdx] - 1) / PlrAnimFrameLens[animIdx];
 	p->_pAnimLen = anim->paFrames;
 	p->_pAnimWidth = anim->paAnimWidth;
 	p->_pAnimData = anim->paAnimData[p->_pdir];

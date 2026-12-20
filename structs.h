@@ -395,12 +395,10 @@ typedef struct PlayerStruct {
 	POS32 _ppos;  // Precise dungeon position of the player
 	int _pdir;    // Direction faced by player (direction enum)
 	const BYTE* _pAnimData;
-	int _pAnimFrameLen; // Tick length of each frame in the current animation
-	int _pAnimCnt;        // Increases by one each game tick, counting how close we are to _pAnimFrameLen
-	unsigned _pAnimLen;   // Number of frames in current animation
-	unsigned _pAnimFrame; // Current frame of animation.
+	unsigned _pAnimLen;      // Number of frames in current animation
+	int _pAnimAdd;           // Added to _pAnimFrameNum each tick
+	unsigned _pAnimFrameNum; // Current (shifted) frame of the animation
 	int _pAnimWidth;
-	int _pAnimXOffset; // unused
 	unsigned _plid; // light id of the player
 	unsigned _pvid; // vision id of the player
 	PlrSkillStruct _pMainSkill; // the selected attack/movement skill for the primary action
@@ -493,7 +491,7 @@ typedef struct PlayerStruct {
 	int _pIAMinDam; // min acid damage (item's added acid damage)
 	int _pIAMaxDam; // max acid damage (item's added acid damage)
 	BYTE* _pAnimFileData[NUM_PGXS]; // file-pointers of the animations
-	ALIGNMENT(195, 112)
+	ALIGNMENT(197, 114)
 } PlayerStruct;
 
 #if defined(X86_32bit_COMP) || defined(X86_64bit_COMP)
@@ -1241,12 +1239,10 @@ typedef struct LSavePlayerStruct {
 	LE_INT32 vpdy;     // Precise dungeon Y-position of the player
 	LE_INT32 vpdir;    // Direction faced by player (direction enum)
 	int32_t vpAnimDataAlign;
-	int32_t vpAnimFrameLenAlign; // Tick length of each frame in the current animation
-	LE_INT32 vpAnimCnt;   // Increases by one each game tick, counting how close we are to vpAnimFrameLen
-	uint32_t vpAnimLenAlign;   // Number of frames in current animation
-	LE_UINT32 vpAnimFrame; // Current frame of animation.
+	uint32_t vpAnimLenAlign;  // Number of frames in current animation
+	int32_t vpAnimAddAlign;   // Added to _pAnimFrameNum each tick
+	LE_UINT32 vpAnimFrameNum; // Current (shifted) frame of the animation
 	int32_t vpAnimWidthAlign;
-	int32_t vpAnimXOffsetAlign;
 	LE_UINT32 vplid; // light id of the player
 	LE_UINT32 vpvid; // vision id of the player
 	PlrSkillStruct vpMainSkill; // the selected attack/movement skill for the primary action
@@ -1775,8 +1771,7 @@ typedef struct TSyncLvlPlayer {
 	LE_INT32 spdx; // Precise dungeon X-position of the player
 	LE_INT32 spdy; // Precise dungeon Y-position of the player
 	BYTE spdir;    // Direction faced by player (direction enum)
-	BYTE spAnimFrame; // Current frame of animation.
-	BYTE spAnimCnt;   // Increases by one each game tick, counting how close we are to _pAnimFrameLen
+	LE_UINT16 spAnimFrameNum; // Current (shifted) frame of the animation
 	LE_INT32 spHPBase;
 	LE_INT32 spManaBase;
 	LE_INT32 spVar1;

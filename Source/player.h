@@ -8,6 +8,7 @@
 
 DEVILUTION_BEGIN_NAMESPACE
 
+#define PLR_ANIM_SHIFT   8
 #define PLR_WALK_ANIMLEN 8
 #define myplr          players[mypnum]
 #define plr            players[pnum]

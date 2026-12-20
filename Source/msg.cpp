@@ -1303,8 +1303,7 @@ void LevelDeltaExport()
 			tplr->spdx = plr._ppos.x;
 			tplr->spdy = plr._ppos.y;
 			tplr->spdir = plr._pdir;
-			tplr->spAnimFrame = plr._pAnimFrame;
-			tplr->spAnimCnt = plr._pAnimCnt;
+			tplr->spAnimFrameNum = (uint16_t)plr._pAnimFrameNum;
 			tplr->spHPBase = plr._pHPBase;
 			tplr->spManaBase = plr._pManaBase;
 			tplr->spVar1 = plr._pVar1;
@@ -1502,8 +1501,7 @@ void LevelDeltaLoad()
 		plr._ppos.x = tplr->spdx;
 		plr._ppos.y = tplr->spdy;
 		plr._pdir = tplr->spdir;
-		plr._pAnimFrame = tplr->spAnimFrame;
-		plr._pAnimCnt = tplr->spAnimCnt;
+		plr._pAnimFrameNum = tplr->spAnimFrameNum;
 		plr._pHPBase = tplr->spHPBase;
 		plr._pManaBase = tplr->spManaBase;
 		plr._pVar1 = tplr->spVar1;
@@ -1792,7 +1790,8 @@ void LevelDeltaLoad()
 		default:
 			net_assert(0);
 		}
-		net_assert(plr._pAnimFrame <= plr._pAnimLen);
+		unsigned animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
+		net_assert(animFrame <= plr._pAnimLen);
 	}
 
 	// ProcessLightList();
@@ -3754,12 +3753,10 @@ static unsigned On_REQUEST_PLRCHECK(const TCmd* pCmd, int pnum)
 		//plr._ppos.y = tplr->spdy;
 		*buf = plx(i)._pdir;
 		buf++;
-		//int _pAnimFrameLen; // Tick length of each frame in the current animation
-		//int _pAnimCnt;
-		//unsigned _pAnimLen;   // Number of frames in current animation
-		//int _pAnimFrame;
+		//unsigned _pAnimLen;      // Number of frames in current animation
+		//int _pAnimAdd;           // Added to _pAnimFrameNum each tick 
+		//unsigned _pAnimFrameNum; // Current frame of animation shifted.
 		//int _pAnimWidth;
-		//int _pAnimXOffset;
 		//unsigned _plid;
 		//unsigned _pvid;
 		// char _pName[PLR_NAME_LEN];
@@ -4048,12 +4045,9 @@ static unsigned On_DO_PLRCHECK(const TCmd* pCmd, int pnum)
 		if (plx(i)._pdir != *src)
 			PrintPlrMismatch("dir", plx(i)._pdir, *src, pnum, i);
 		src++;
-		//int _pAnimFrameLen; // Tick length of each frame in the current animation
-		//int _pAnimCnt;
-		//unsigned _pAnimLen;   // Number of frames in current animation
-		//int _pAnimFrame;
-		//int _pAnimWidth;
-		//int _pAnimXOffset;
+		//unsigned _pAnimLen;      // Number of frames in current animation
+		//int _pAnimAdd;           // Added to _pAnimFrameNum each tick 
+		//unsigned _pAnimFrameNum; // Current frame of animation shifted.
 		//unsigned _plid;
 		//unsigned _pvid;
 		// char _pName[PLR_NAME_LEN];
