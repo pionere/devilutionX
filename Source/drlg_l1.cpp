@@ -2938,7 +2938,7 @@ static void DRLG_L1FixMap()
 		lm[2 +  9 + 2 * 37] = SwapLE16(143);
 		lm[2 + 12 + 2 * 37] = SwapLE16(143);
 		lm[2 + 10 + 5 * 37] = SwapLE16(157);
-		lm[2 + 24, 18 * 37] = SwapLE16(140);
+		lm[2 + 24 + 18 * 37] = SwapLE16(140);
 		// eliminate obsolete braziers
 		lm[2 + 11 + 13 * 37] = 0;
 		lm[2 + 11 + 18 * 37] = 0;
