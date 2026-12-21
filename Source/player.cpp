@@ -1372,11 +1372,16 @@ void RemovePlrFromMap(int pnum)
 
 static void PlrStartGetHit(int pnum, int dir)
 {
+	int ss;
+
 	if (!(plr._pGFXLoad & PGF_GOTHIT)) {
 		LoadPlrGFX(pnum, PGF_GOTHIT);
 	}
 	NewPlrAnim(pnum, PM_GOTHIT, dir);
 
+	ss = plr._pIRecoverySpeed;
+
+	plr._pVar4 = (64 + ss * 11) * (1 << PLR_ANIM_SHIFT) / (PlrAnimFrameLens[PGX_GOTHIT] * 64); // GOTHIT_ANIM_ADD
 	plr._pVar8 = 0; // GOTHIT_TICK
 	RemovePlrFromMap(pnum);
 	dPlayer[plr._px][plr._py] = pnum + 1;
@@ -2301,33 +2306,8 @@ static void PlrDoSpell(int pnum)
 
 static void PlrDoGotHit(int pnum)
 {
-	bool stepAnim;
-
-	plr._pVar8++; // GOTHIT_TICK
-	switch (plr._pIRecoverySpeed) {
-	case 0:
-		stepAnim = false;
-		break;
-	case 1:
-		stepAnim = (plr._pVar8 & 3) == 2;
-		break;
-	case 2:
-		stepAnim = (plr._pVar8 & 1) == 1;
-		break;
-	case 3:
-		stepAnim = true;
-		break;
-	default:
-		ASSUME_UNREACHABLE
-		break;
-	}
-	if (stepAnim) {
-		PlrStepAnim(pnum);
-	}
-	// assert(plr._pAnimAdd == 1 << PLR_ANIM_SHIFT);
-	unsigned animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
-	// unsigned nextAnimFrame = (plr._pAnimFrameNum + plr._pAnimAdd) >> PLR_ANIM_SHIFT;
-	if (animFrame < plr._pAnimLen/*nextAnimFrame <= plr._pAnimLen*/)
+	unsigned animFrame = PlrAnimAdd(pnum, plr._pVar4).second; // GOTHIT_ANIM_ADD
+	if (animFrame <= plr._pAnimLen)
 		return;
 	//PlrStartStand(pnum);
 	StartStand(pnum);
