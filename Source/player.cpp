@@ -1265,7 +1265,7 @@ static void StartBlock(int pnum, int dir)
 
 static void StartSpell(int pnum)
 {
-	int i, dx, dy, gfx, animIdx;
+	int i, dx, dy, ss, gfx, animIdx;
 	const SpellData* sd;
 
 	i = plr._pDestParam1;
@@ -1290,12 +1290,14 @@ static void StartSpell(int pnum)
 		break;
 	}
 
+	ss = plr._pIBaseCastSpeed;
+
 	plr._pVar1 = dx;               // SPELL_TARGET_X
 	plr._pVar2 = dy;               // SPELL_TARGET_Y
+	plr._pVar4 = (32 + ss * 3) * (1 << PLR_ANIM_SHIFT) / (PlrAnimFrameLens[PGX_MAGIC] * 32); // SPELL_ANIM_ADD
 	plr._pVar5 = plr._pDestParam3; // SPELL_NUM : the spell to be cast
 	plr._pVar6 = plr._pDestParam4; // SPELL_LEVEL
 	plr._pVar7 = FALSE;            // SPELL_ACTION_PROGRESS : 'flag' of cast
-	plr._pVar8 = 0;                // SPELL_TICK : speed helper
 
 	sd = &spelldata[plr._pVar5]; // SPELL_NUM
 	if (sd->sSkillFlags & SDFLAG_TARGETED)
@@ -2267,30 +2269,7 @@ static void ArmorDur(int pnum)
 
 static void PlrDoSpell(int pnum)
 {
-	bool stepAnim;
-
-	plr._pVar8++; // SPELL_TICK
-	switch (plr._pIBaseCastSpeed) {
-	case 0:
-		stepAnim = false;
-		break;
-	case 1:
-		stepAnim = (plr._pVar8 & 3) == 2;
-		break;
-	case 2:
-		stepAnim = (plr._pVar8 & 1) == 1;
-		break;
-	case 3:
-		stepAnim = true;
-		break;
-	default:
-		ASSUME_UNREACHABLE
-		break;
-	}
-	if (stepAnim) {
-		PlrStepAnim(pnum);
-	}
-	unsigned animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
+	unsigned animFrame = PlrAnimAdd(pnum, plr._pVar4).second; // SPELL_ANIM_ADD
 	if (animFrame < plr._pSFNum)
 		return;
 
@@ -2304,9 +2283,7 @@ static void PlrDoSpell(int pnum)
 			return;
 		}
 	}
-	// assert(plr._pAnimAdd == 1 << PLR_ANIM_SHIFT);
-	// unsigned nextAnimFrame = (plr._pAnimFrameNum + plr._pAnimAdd) >> PLR_ANIM_SHIFT;
-	if (animFrame < plr._pAnimLen/*nextAnimFrame <= plr._pAnimLen*/) {
+	if (animFrame <= plr._pAnimLen) {
 		if (animFrame > plr._pSFNum
 		 && (plr._pDestAction == ACTION_SPELL
 		  || plr._pDestAction == ACTION_SPELLMON
