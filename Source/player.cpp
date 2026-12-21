@@ -1187,11 +1187,10 @@ static void StartAttack(int pnum)
 	}
 
 	// plr._pVar3 = 0; // HIT_COUNTER
-	plr._pVar4 = ss; // ATTACK_SPEED
+	plr._pVar4 = (32 + ss * 3) * (1 << PLR_ANIM_SHIFT) / (PlrAnimFrameLens[PGX_ATTACK] * 32); // ATTACK_ANIM_ADD
 	plr._pVar5 = sn; // ATTACK_SKILL
 	plr._pVar6 = sl; // ATTACK_SKILL_LEVEL
 	plr._pVar7 = 0;  // ATTACK_ACTION_PROGRESS : 'flags' of sfx and hit
-	plr._pVar8 = 0;  // ATTACK_TICK : speed helper
 
 	if (!(plr._pGFXLoad & PGF_ATTACK)) {
 		LoadPlrGFX(pnum, PGF_ATTACK);
@@ -2076,48 +2075,7 @@ static void PlrDoCharge(int pnum)
 
 static void PlrDoAttack(int pnum)
 {
-	bool stepAnim = false;
-
-	plr._pVar8++;         // ATTACK_TICK
-	switch (plr._pVar4) { // ATTACK_SPEED
-	/*case -4:
-		if ((plr._pVar8 & 1) == 1)
-			plr._pAnimFrameNum -= plr._pAnimAdd;
-		break;*/
-	case -3:
-		if ((plr._pVar8 % 3u) == 0)
-			plr._pAnimFrameNum -= plr._pAnimAdd;
-		break;
-	case -2:
-		if ((plr._pVar8 & 3) == 2)
-			plr._pAnimFrameNum -= plr._pAnimAdd;
-		break;
-	case -1:
-		if ((plr._pVar8 & 7) == 4)
-			plr._pAnimFrameNum -= plr._pAnimAdd;
-		break;
-	case 0:
-		break;
-	case 1:
-		stepAnim = (plr._pVar8 & 7) == 4;
-		break;
-	case 2:
-		stepAnim = (plr._pVar8 & 3) == 2;
-		break;
-	case 3:
-		stepAnim = (plr._pVar8 & 1) == 1;
-		break;
-	case 4:
-		stepAnim = true;
-		break;
-	default:
-		ASSUME_UNREACHABLE
-		break;
-	}
-	if (stepAnim) {
-		PlrStepAnim(pnum);
-	}
-	unsigned animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
+	unsigned animFrame = PlrAnimAdd(pnum, plr._pVar4).second; // ATTACK_ANIM_ADD
 	if (animFrame < plr._pAFNum - 1)
 		return;
 	if (plr._pVar7 == 0) { // ATTACK_ACTION_PROGRESS
@@ -2136,9 +2094,7 @@ static void PlrDoAttack(int pnum)
 			return;
 		}
 	}
-	// assert(plr._pAnimAdd == 1 << PLR_ANIM_SHIFT);
-	// unsigned nextAnimFrame = (plr._pAnimFrameNum + plr._pAnimAdd) >> PLR_ANIM_SHIFT;
-	if (animFrame < plr._pAnimLen/*nextAnimFrame <= plr._pAnimLen*/) {
+	if (animFrame <= plr._pAnimLen) {
 		if (animFrame > plr._pAFNum
 		 && (plr._pDestAction == ACTION_ATTACK
 		  || plr._pDestAction == ACTION_ATTACKMON
