@@ -1186,6 +1186,7 @@ static void StartAttack(int pnum)
 		ss -= 3;
 	}
 
+	// plr._pVar3 = 0; // HIT_COUNTER
 	plr._pVar4 = ss; // ATTACK_SPEED
 	plr._pVar5 = sn; // ATTACK_SKILL
 	plr._pVar6 = sl; // ATTACK_SKILL_LEVEL
