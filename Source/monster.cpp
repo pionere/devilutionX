@@ -140,11 +140,43 @@ static inline void InitMonsterTRN(MonAnimStruct (&anims)[NUM_MON_ANIM], BYTE tra
 	}
 }
 
+static void InitMonsterMis(int type, const MonsterAI ai)
+{
+	static_assert(sizeof(ai) <= sizeof(size_t), "Pass ai by reference to InitMonsterMis");
+#ifdef HELLFIRE
+	if ((type >= MT_NACID && type <= MT_XACID) || type == MT_SPIDLORD)
+#else
+	if (type >= MT_NACID && type <= MT_XACID)
+#endif
+		InitMissileGFX(MIS_ACIDPUD);
+	if (ai.aiType == AI_RANGED || ai.aiType == AI_ROUNDRANGED || ai.aiType == AI_ROUNDRANGED2 || ai.aiType == AI_COUNSLR || ai.aiType == AI_MAGE) {
+		if (ai.aiType == AI_MAGE) {
+			InitMissileGFX(MIS_MAGE);
+		}
+		// if (ai.aiType == AI_COUNSLR || ai.aiType == AI_MAGE) {
+		//	InitMissileGFX(MIS_FLASH);
+		// }
+		InitMissileGFX(ai.aiParam1);
+	// } else if (ai.aiType == AI_SKELBOW) {
+	//	InitMissileGFX(MIS_ARROW);
+	// } else if (ai.aiType == AI_FALLEN) {
+	//	InitMissileGFX(MIS_CTA);
+	// } else if (ai.aiType == AI_BAT) {
+	//	InitMissileGFX(MIS_LIGHTNING);
+	// } else if (ai.aiType == AI_FIREMAN) {
+	//	InitMissileGFX(MIS_KRULL);
+#ifdef HELLFIRE
+	} else if (ai.aiType == AI_HORKDMN) {
+		InitMissileGFX(MIS_HORKDMN);
+#endif
+	}
+}
+
 static void InitMonsterGFX(int midx)
 {
 	MapMonData* cmon;
 	const MonFileData* mfdata;
-	int mtype, anim, i;
+	int anim, i;
 	char strBuff[DATA_ARCHIVE_MAX_PATH];
 	BYTE* celBuf;
 
@@ -155,7 +187,6 @@ static void InitMonsterGFX(int midx)
 	cmon->cmAFLen = mfdata->moAFLen;
 	cmon->cmAFLen2 = mfdata->moAFLen2;
 
-	mtype = cmon->cmType;
 	auto& monAnims = cmon->cmAnims;
 	// static_assert(lengthof(animletter) == lengthof(monsterdata[0].maFrames), "");
 	for (anim = 0; anim < NUM_MON_ANIM; anim++) {
@@ -206,50 +237,20 @@ static void InitMonsterGFX(int midx)
 #endif
 		}
 	}
-	if (mtype >= MT_UNIQUE_FIRST) {
-		int minionType = uniqMonData[mtype - MT_UNIQUE_FIRST].muType;
+	if (cmon->cmType >= MT_UNIQUE_FIRST) {
+		int minionType = uniqMonData[cmon->cmType - MT_UNIQUE_FIRST].muType;
 		if (minionType != MT_INVALID)
 			InitMonsterTRN(monAnims, monsterdata[minionType].mTransFile);
 	}
-	InitMonsterTRN(monAnims, monsterdata[mtype].mTransFile);
+	InitMonsterTRN(monAnims, monsterdata[cmon->cmType].mTransFile);
 	// assert(monAnims[MA_WALK].maFrameLen == 1);
 	i = monAnims[MA_WALK].maFrames;
 	cmon->cmMaxVelo = i != 0 ? DUN_WIDTH / i : 0;
 	// assert(monAnims[0].maFrameLen != 0);
 	cmon->cmAnimWidth = Cl2Width(monAnims[0].maAnimData[0]);
 	// cmon->cmXOffset = (cmon->cmAnimWidth - TILE_WIDTH) >> 1;
-}
 
-static void InitMonsterMis(int type, const MonsterAI ai)
-{
-	static_assert(sizeof(ai) <= sizeof(size_t), "Pass ai by reference to InitMonsterMis");
-#ifdef HELLFIRE
-	if ((type >= MT_NACID && type <= MT_XACID) || type == MT_SPIDLORD)
-#else
-	if (type >= MT_NACID && type <= MT_XACID)
-#endif
-		InitMissileGFX(MIS_ACIDPUD);
-	if (ai.aiType == AI_RANGED || ai.aiType == AI_ROUNDRANGED || ai.aiType == AI_ROUNDRANGED2 || ai.aiType == AI_COUNSLR || ai.aiType == AI_MAGE) {
-		if (ai.aiType == AI_MAGE) {
-			InitMissileGFX(MIS_MAGE);
-		}
-		// if (ai.aiType == AI_COUNSLR || ai.aiType == AI_MAGE) {
-		//	InitMissileGFX(MIS_FLASH);
-		// }
-		InitMissileGFX(ai.aiParam1);
-	// } else if (ai.aiType == AI_SKELBOW) {
-	//	InitMissileGFX(MIS_ARROW);
-	// } else if (ai.aiType == AI_FALLEN) {
-	//	InitMissileGFX(MIS_CTA);
-	// } else if (ai.aiType == AI_BAT) {
-	//	InitMissileGFX(MIS_LIGHTNING);
-	// } else if (ai.aiType == AI_FIREMAN) {
-	//	InitMissileGFX(MIS_KRULL);
-#ifdef HELLFIRE
-	} else if (ai.aiType == AI_HORKDMN) {
-		InitMissileGFX(MIS_HORKDMN);
-#endif
-	}
+	InitMonsterMis(cmon->cmType, cmon->cmAI);
 }
 
 static void InitMonsterStats(int midx)
@@ -335,8 +336,6 @@ static void InitMonsterStats(int midx)
 	cmon->cmMinHP = (cmon->cmMinHP * mpl) >> 1;
 	cmon->cmMaxHP = (cmon->cmMaxHP * mpl) >> 1;
 	cmon->cmExp = (cmon->cmExp * mpl) >> 1;
-
-	InitMonsterMis(cmon->cmType, cmon->cmAI);
 }
 
 static bool IsSkel(int mt)
