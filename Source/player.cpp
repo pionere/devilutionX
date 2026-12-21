@@ -2015,7 +2015,7 @@ void PlrStartCharge(int pnum, POS32 dp, int spllvl)
 	NewPlrAnim(pnum, PM_CHARGE, dir);
 
 	chv = 2 * plr._pMaxVelo;
-	aa = (unsigned)plr._pMaxVelo / ((DUN_WIDTH / PLR_WALK_ANIMLEN / 2 / PlrAnimFrameLens[PGX_WALK]) >> PLR_ANIM_SHIFT);
+	aa = (unsigned)plr._pMaxVelo / ((DUN_WIDTH * PlrAnimFrameLens[PGX_WALK] / PLR_WALK_ANIMLEN / 2) >> PLR_ANIM_SHIFT);
 
 	POS32 v = GetVelo(plr._ppos, dp, chv);
 	plr._pVar7 = v.x; // CHARGE_VELO_X
@@ -2060,7 +2060,7 @@ static void PlrDoCharge(int pnum)
 		hit = false;
 	}
 
-	dist = ((unsigned)plr._pVar2 / PlrAnimFrameLens[PGX_WALK]) >> PLR_ANIM_SHIFT; // CHARGE_DIST
+	dist = ((unsigned)plr._pVar2 * PlrAnimFrameLens[PGX_WALK]) >> PLR_ANIM_SHIFT; // CHARGE_DIST
 	spllvl = plr._pVar3; // CHARGE_LEVEL
 	// assert(plr._pHitPoints != 0);
 	if (!hit) {
