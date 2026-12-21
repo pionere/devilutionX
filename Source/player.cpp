@@ -2231,7 +2231,7 @@ static void PlrDoBlock(int pnum)
 			plr._pdir = plr._pDestParam1;
 			plr._pAnimData = plr._pAnims[PGX_BLOCK].paAnimData[plr._pDestParam1];
 			// jump to the last frame
-			plr._pAnimFrameNum = ((plr._pAnimLen + 1) << PLR_ANIM_SHIFT) - 2 * plr._pAnimAdd;
+			plr._pAnimFrameNum = ((plr._pAnimLen + 1) << PLR_ANIM_SHIFT) - 3 * plr._pAnimAdd;
 			// extend the blocking duration with a fixed amount
 			blocklen = plr._pAnimLen * 4; // plr._pAnims[PGX_BLOCK].paFrames * 4;
 			// add the base extension
@@ -2240,7 +2240,7 @@ static void PlrDoBlock(int pnum)
 		} else if (plr._pDestAction == ACTION_NONE && plr._pVar1 > 0) { // BASE_BLOCK_EXTENSION
 			plr._pVar1--;
 			// jump to the last frame
-			plr._pAnimFrameNum = ((plr._pAnimLen + 1) << PLR_ANIM_SHIFT) - 2 * plr._pAnimAdd;
+			plr._pAnimFrameNum = ((plr._pAnimLen + 1) << PLR_ANIM_SHIFT) - 3 * plr._pAnimAdd;
 		} else {
 			//PlrStartStand(pnum);
 			StartStand(pnum);
