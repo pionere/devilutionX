@@ -1229,11 +1229,10 @@ static void StartRangeAttack(int pnum)
 
 	plr._pVar1 = dx;    // RATTACK_TARGET_X
 	plr._pVar2 = dy;    // RATTACK_TARGET_Y
-	plr._pVar4 = ss;    // RATTACK_SPEED
+	plr._pVar4 = (32 + ss * 3) * (1 << PLR_ANIM_SHIFT) / (PlrAnimFrameLens[PGX_ATTACK] * 32); // RATTACK_ANIM_ADD
 	plr._pVar5 = sn;    // RATTACK_SKILL
 	plr._pVar6 = sl;    // RATTACK_SKILL_LEVEL
 	plr._pVar7 = FALSE; // RATTACK_ACTION_PROGRESS : 'flag' of launch
-	plr._pVar8 = 0;     // RATTACK_TICK : speed helper
 
 	dir = GetDirection(plr._ppos, { dx, dy });
 
@@ -2113,49 +2112,8 @@ static void PlrDoAttack(int pnum)
 
 static void PlrDoRangeAttack(int pnum)
 {
-	bool stepAnim = false;
 	int numarrows, dx, dy;
-
-	plr._pVar8++;         // RATTACK_TICK
-	switch (plr._pVar4) { // RATTACK_SPEED
-	case -4:
-		if ((plr._pVar8 & 1) == 1)
-			plr._pAnimFrameNum -= plr._pAnimAdd;
-		break;
-	case -3:
-		if ((plr._pVar8 % 3u) == 0)
-			plr._pAnimFrameNum -= plr._pAnimAdd;
-		break;
-	case -2:
-		if ((plr._pVar8 & 3) == 2)
-			plr._pAnimFrameNum -= plr._pAnimAdd;
-		break;
-	case -1:
-		if ((plr._pVar8 & 7) == 4)
-			plr._pAnimFrameNum -= plr._pAnimAdd;
-		break;
-	case 0:
-		break;
-	case 1:
-		stepAnim = (plr._pVar8 & 7) == 4;
-		break;
-	case 2:
-		stepAnim = (plr._pVar8 & 3) == 2;
-		break;
-	case 3:
-		stepAnim = (plr._pVar8 & 1) == 1;
-		break;
-	case 4:
-		stepAnim = true;
-		break;
-	default:
-		ASSUME_UNREACHABLE
-		break;
-	}
-	if (stepAnim) {
-		PlrStepAnim(pnum);
-	}
-	unsigned animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
+	unsigned animFrame = PlrAnimAdd(pnum, plr._pVar4).second; // RATTACK_ANIM_ADD
 	if (animFrame < plr._pAFNum)
 		return;
 
@@ -2188,9 +2146,7 @@ static void PlrDoRangeAttack(int pnum)
 		WeaponDur(pnum, 40);
 		// assert(plr._pmode == PM_RATTACK);
 	}
-	// assert(plr._pAnimAdd == 1 << PLR_ANIM_SHIFT);
-	// unsigned nextAnimFrame = (plr._pAnimFrameNum + plr._pAnimAdd) >> PLR_ANIM_SHIFT;
-	if (animFrame < plr._pAnimLen/*nextAnimFrame <= plr._pAnimLen*/) {
+	if (animFrame <= plr._pAnimLen) {
 		if (animFrame > plr._pAFNum
 		 && (plr._pDestAction == ACTION_RATTACK
 		  || plr._pDestAction == ACTION_RATTACKMON
