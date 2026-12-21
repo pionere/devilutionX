@@ -2434,7 +2434,6 @@ void ValidateData()
 #endif
 	// -- requirements by InitMonsterGFX end
 	// players
-	assert(PlrAnimFrameLens[PGX_WALK] == 1); // required by PlrDoWalk
 	assert(PlrAnimFrameLens[PGX_ATTACK] == 1); // required by PlrDoAttack, PlrDoRangeAttack
 	assert(PlrAnimFrameLens[PGX_FIRE] == 1 && PlrAnimFrameLens[PGX_LIGHTNING] == 1 && PlrAnimFrameLens[PGX_MAGIC] == 1); // required by PlrDoSpell
 	assert(PlrAnimFrameLens[PGX_DEATH] > 1); // required by PlrDoDeath

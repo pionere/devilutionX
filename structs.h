@@ -472,7 +472,7 @@ typedef struct PlayerStruct {
 	BYTE _pICritChance; // 200 == 100%
 	uint16_t _pIBlockChance;
 	unsigned _pIFlags; // item_special_effect
-	BYTE _pIWalkSpeed;
+	BYTE _pIWalkSpeed; // unused
 	BYTE _pIRecoverySpeed;
 	BYTE _pIBaseCastSpeed;
 	BYTE _pAlign_B1;

@@ -469,7 +469,7 @@ static void NewPlrAnim(int pnum, int mode, int dir)
 
 	SyncPlrAnim(pnum);
 
-	int animFrame = (1 << PLR_ANIM_SHIFT);
+	int animFrame = (1 << PLR_ANIM_SHIFT) + (1 << PLR_ANIM_SHIFT) / 2; // start with 1.5 frame for better rounding
 	if (gbGameLogicProgress >= GLP_STARTED && gbGameLogicProgress < GLP_PLAYERS_DONE && gbGameLogicPnum <= pnum)
 		animFrame -= plr._pAnimAdd;
 	plr._pAnimFrameNum = animFrame;
@@ -1107,7 +1107,7 @@ static void PlrStartWalk(int pnum, int dir)
 
 	plr._pVar6 = plr._pVar4 = xvel; // WALK_XVEL_MAX, WALK_XVEL : velocity of the player in the X-direction
 	plr._pVar7 = plr._pVar5 = yvel; // WALK_YVEL_MAX, WALK_YVEL : velocity of the player in the Y-direction
-	plr._pVar8 = 0;                 // WALK_TICK : speed helper
+	plr._pVar8 = (unsigned)vel / ((DUN_WIDTH * PlrAnimFrameLens[PGX_WALK] / PLR_WALK_ANIMLEN) >> PLR_ANIM_SHIFT); // WALK_ANIM_ADD
 
 	px = plr._px;
 	py = plr._py;
@@ -1566,35 +1566,35 @@ static inline void PlrStepAnim(int pnum)
 	plr._pAnimFrameNum += plr._pAnimAdd;
 }
 
+static std::pair<int, int> PlrAnimAdd(int pnum, int step)
+{
+	unsigned animFrame = plr._pAnimFrameNum;
+	unsigned prevFrame = animFrame, lastFrame;
+	animFrame += step;
+	lastFrame = animFrame;
+	// 'lock' the animation
+	animFrame -= plr._pAnimAdd;
+	// check for overflow
+	if ((animFrame >> PLR_ANIM_SHIFT) > plr._pAnimLen) {
+		animFrame -= plr._pAnimLen << PLR_ANIM_SHIFT;
+	}
+	plr._pAnimFrameNum = animFrame;
+	prevFrame >>= PLR_ANIM_SHIFT;
+	lastFrame >>= PLR_ANIM_SHIFT;
+	// return the affected frame range (ignoring overflow)
+	return std::pair<int, int>(prevFrame, lastFrame);
+}
+
 static void PlrDoWalk(int pnum)
 {
 	int px, py;
-	bool stepAnim;
 
-	plr._pVar8++; // WALK_TICK
-	switch (plr._pIWalkSpeed) {
-	case 0:
-		stepAnim = false;
-		break;
-	case 1:
-		stepAnim = (plr._pVar8 & 3) == 2;
-		break;
-	case 2:
-		stepAnim = (plr._pVar8 & 1) == 1;
-		break;
-	case 3:
-		stepAnim = true;
-		break;
-	default:
-		ASSUME_UNREACHABLE
-		break;
-	}
-	if (stepAnim) {
-		PlrStepAnim(pnum);
-	}
-	// assert(plr._pAnimAdd == 1 << PLR_ANIM_SHIFT);
-	if (((plr._pAnimFrameNum >> PLR_ANIM_SHIFT) & 3) == 3/*&& (plr._pAnimFrameNum >> PLR_ANIM_SHIFT) != ((plr._pAnimFrameNum + plr._pAnimAdd) >> PLR_ANIM_SHIFT)*/) {
-		PlayWalkSfx(pnum);
+	std::pair<int, int> frameRange = PlrAnimAdd(pnum, plr._pVar8); // WALK_ANIM_ADD
+	for (int i = frameRange.first + 1; i <= frameRange.second; i++) {
+		if ((i & 3) == 3) {
+			PlayWalkSfx(pnum);
+			break;
+		}
 	}
 
 	PlrChangeOffset(pnum);
@@ -2044,11 +2044,7 @@ static void PlrDoCharge(int pnum)
 		dPlayer[mx][my] = pnum + 1;
 		plr._pVar1--; // CHARGE_MAX_DIST
 		if (plr._pVar1 > 0) {
-			// assert(plr._pAnimAdd == 1 << PLR_ANIM_SHIFT);
-			plr._pAnimFrameNum += plr._pVar4 - (1 << PLR_ANIM_SHIFT); // CHARGE_ANIM_ADD
-			assert(plr._pAnimLen == PLR_WALK_ANIMLEN);
-			if ((plr._pAnimFrameNum >> PLR_ANIM_SHIFT) > PLR_WALK_ANIMLEN)
-				plr._pAnimFrameNum -= (PLR_WALK_ANIMLEN << PLR_ANIM_SHIFT);
+			PlrAnimAdd(pnum, plr._pVar4); // CHARGE_ANIM_ADD
 			ChangeLightXY(plr._plid, plr._ppos);
 			ChangeVisionXY(plr._pvid, plr._ppos);
 
@@ -2827,7 +2823,6 @@ void PlrHinder(int pnum, int spllvl, unsigned tick)
 			// plr._pAnimNum -= plr._pAnimAdd;
 			plr._pVar4 = 0; // WALK_XVEL
 			plr._pVar5 = 0; // WALK_YVEL
-			plr._pVar8--; // WALK_TICK
 		} else {
 			PlrStartStand(pnum);
 		}
