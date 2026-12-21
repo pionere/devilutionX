@@ -1254,7 +1254,12 @@ static void StartTurn(int pnum, int dir)
 
 static void StartBlock(int pnum, int dir)
 {
+	int ss;
+
+	ss = (plr._pIFlags & ISPL_FASTBLOCK) ? 1 : 0;
+
 	plr._pVar1 = 8 - plr._pAnims[PGX_BLOCK].paFrames; // BASE_BLOCK_EXTENSION
+	plr._pVar4 = (1 + ss) * (((1 << PLR_ANIM_SHIFT) + PlrAnimFrameLens[PGX_BLOCK] - 1) / PlrAnimFrameLens[PGX_BLOCK]); // BLOCK_ANIM_ADD
 	if (!(plr._pGFXLoad & PGF_BLOCK)) {
 		LoadPlrGFX(pnum, PGF_BLOCK);
 	}
@@ -1565,11 +1570,6 @@ void UseTownPortal(int pnum, int pidx)
 		UseCurrentPortal(pidx);
 		PostMessage(DVL_DWM_PORTLVL);
 	}
-}
-
-static inline void PlrStepAnim(int pnum)
-{
-	plr._pAnimFrameNum += plr._pAnimAdd;
 }
 
 static std::pair<int, int> PlrAnimAdd(int pnum, int step)
@@ -2217,13 +2217,9 @@ bool PlrCheckBlock(int pnum, int bmod, int dir)
 static void PlrDoBlock(int pnum)
 {
 	int blocklen;
-
-	if (plr._pIFlags & ISPL_FASTBLOCK) {
-		PlrStepAnim(pnum);
-	}
 	// assert(plr._pAnims[PGX_BLOCK].paFrames == plr._pAnimLen);
-	unsigned nextAnimFrame = (plr._pAnimFrameNum + plr._pAnimAdd) >> PLR_ANIM_SHIFT;
-	if (nextAnimFrame > plr._pAnimLen) {
+	unsigned animFrame = PlrAnimAdd(pnum, plr._pVar4).second; // BLOCK_ANIM_ADD
+	if (animFrame > plr._pAnimLen) {
 		if (plr._pDestAction == ACTION_BLOCK) {
 			// extend the blocking animation
 			plr._pDestAction = ACTION_NONE;
