@@ -2453,7 +2453,7 @@ static void PlrDoGotHit(int pnum)
 
 static void PlrDoDeath(int pnum)
 {
-	int animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
+	unsigned animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
 	if (animFrame == plr._pAnimLen) {
 		// assert(plr._pAnimAdd == 0 || plr._pAnimAdd > (1 << PLR_ANIM_SHIFT));
 		plr._pAnimFrameNum &= ~((1 << PLR_ANIM_SHIFT) - 1);
