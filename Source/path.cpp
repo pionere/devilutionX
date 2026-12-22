@@ -79,69 +79,69 @@ static int PathRemainingCost(int x, int y)
 
 static void explore_node(bool (*PosOk)(int, int, int), int PosOkArg, PATHNODE* pPath)
 {
-	int sx, sy;
-	int dx, dy;
+	int cx, cy;
+	int nx, ny;
 	int wc, i;
 
-	sx = pPath->nx;
-	sy = pPath->ny;
+	cx = pPath->nx;
+	cy = pPath->ny;
 	wc = pPath->nWalkCost;
 	// release the node
-	dPathWay[sx][sy].pwNodeRef = 0;
+	dPathWay[cx][cy].pwNodeRef = 0;
 	pPath->nNext = pathFreedNodes;
 	pathFreedNodes = pPath;
 	// check the neighbours of the node
 	static_assert(lengthof(pathxdir) == lengthof(pathydir), "Mismatching pathdir tables.");
 	for (i = 0; i < lengthof(pathxdir); i++) {
-		dx = sx + pathxdir[i];
-		dy = sy + pathydir[i];
-		DunPathWay &dp = dPathWay[dx][dy];
+		nx = cx + pathxdir[i];
+		ny = cy + pathydir[i];
+		DunPathWay &np = dPathWay[nx][ny];
 		int nextWalkCost = wc + (i < 4 ? 3 : 2); // approximate cost (diagonal steps 3, straight steps 2)
 		{
 			int ps = MAXPATH_HEALTH - nextWalkCost;
-			if (ps <= 0 || dp.pwHealth >= ps) {
+			if (ps <= 0 || np.pwHealth >= ps) {
 				continue; // cost is too high (underflow or the previous path is better/blocked) -> skip
 			}
-			// if ((sx != gnDx || sy != gnDy) && !PathWalkable(sx, sy, i)) {
-			if (wc != 0 && !PathWalkable(sx, sy, i)) {
+			// if ((cx != gnDx || cy != gnDy) && !PathWalkable(cx, cy, i)) {
+			if (wc != 0 && !PathWalkable(cx, cy, i)) {
 				continue; // not coming from the destination and the path is not walkable -> skip
 			}
-			if (dp.pwHealth == 0 && /*(dx != gnSx || dy != gnSy) &&*/ !PosOk(PosOkArg, dx, dy)) {
-				// assert(dx != gnSx || dy != gnSy);
-				dp.pwHealth = 0xFFFF; // not tested(, not going to the source) and the subtile is not accessible -> keep this info and skip
+			if (np.pwHealth == 0 && /*(nx != gnSx || ny != gnSy) &&*/ !PosOk(PosOkArg, nx, ny)) {
+				// assert(nx != gnSx || ny != gnSy);
+				np.pwHealth = 0xFFFF; // not tested(, not going to the source) and the subtile is not accessible -> keep this info and skip
 				continue;
 			}
-			dp.pwHealth = ps;
+			np.pwHealth = ps;
 		}
-		dp.pwDir = i;
-		PATHNODE* dxdy;
-		if (dp.pwNodeRef != 0) {
+		np.pwDir = i;
+		PATHNODE* nNode;
+		if (np.pwNodeRef != 0) {
 			// node is on the frontier -> update if necessary
-			dxdy = &path_nodes[dp.pwNodeRef - 1];
-			// assert(nextWalkCost < dxdy->nWalkCost);
-			dxdy->nPathCost += nextWalkCost - dxdy->nWalkCost;
+			nNode = &path_nodes[np.pwNodeRef - 1];
+			// assert(nextWalkCost < nNode->nWalkCost);
+			nNode->nPathCost += nextWalkCost - nNode->nWalkCost;
 		} else {
 			// new (or revisited) node -> add new entry to the frontier
-			dxdy = pathFreedNodes;
-			if (dxdy == NULL) {
+			nNode = pathFreedNodes;
+			if (nNode == NULL) {
 				// no available node for reuse -> 'allocate' a new one
 				if (gnLastNodeIdx == lengthof(path_nodes) - 1) {
 					break;
 				}
-				dxdy = &path_nodes[++gnLastNodeIdx];
+				nNode = &path_nodes[++gnLastNodeIdx];
 			} else {
 				// reuse previous node
-				pathFreedNodes = dxdy->nNext;
+				pathFreedNodes = nNode->nNext;
 			}
-			dp.pwNodeRef = (((size_t)dxdy - (size_t)&path_nodes[0]) / sizeof(path_nodes[0])) + 1;
-			dxdy->nx = dx;
-			dxdy->ny = dy;
-			dxdy->nPathCost = nextWalkCost + PathRemainingCost(dx, dy);
+			np.pwNodeRef = (((size_t)nNode - (size_t)&path_nodes[0]) / sizeof(path_nodes[0])) + 1;
+			nNode->nx = nx;
+			nNode->ny = ny;
+			nNode->nPathCost = nextWalkCost + PathRemainingCost(nx, ny);
 			// insert pPath into the frontier
-			dxdy->nNext = pathFrontNodes;
-			pathFrontNodes = dxdy;
+			nNode->nNext = pathFrontNodes;
+			pathFrontNodes = nNode;
 		}
-		dxdy->nWalkCost = nextWalkCost;
+		nNode->nWalkCost = nextWalkCost;
 	}
 }
 
