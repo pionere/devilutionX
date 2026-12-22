@@ -396,7 +396,7 @@ typedef struct PlayerStruct {
 	int _pdir;    // Direction faced by player (direction enum)
 	const BYTE* _pAnimData;
 	unsigned _pAnimLen;      // Number of frames in current animation
-	int _pAnimAdd;           // Added to _pAnimFrameNum each tick
+	int _pAnimAdd;           // unused
 	unsigned _pAnimFrameNum; // Current (shifted) frame of the animation
 	int _pAnimWidth;
 	unsigned _plid; // light id of the player

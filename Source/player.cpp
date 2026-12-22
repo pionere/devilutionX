@@ -469,10 +469,7 @@ static void NewPlrAnim(int pnum, int mode, int dir)
 
 	SyncPlrAnim(pnum);
 
-	int animFrame = (1 << PLR_ANIM_SHIFT) + (1 << PLR_ANIM_SHIFT) / 2; // start with 1.5 frame for better rounding
-	if (gbGameLogicProgress >= GLP_STARTED && gbGameLogicProgress < GLP_PLAYERS_DONE && gbGameLogicPnum <= pnum)
-		animFrame -= plr._pAnimAdd;
-	plr._pAnimFrameNum = animFrame;
+	plr._pAnimFrameNum = (1 << PLR_ANIM_SHIFT) + (1 << PLR_ANIM_SHIFT) / 2; // start with 1.5 frame for better rounding
 }
 
 /*static void ClearPlrPVars(int pnum)
@@ -1579,8 +1576,6 @@ static std::pair<int, int> PlrAnimAdd(int pnum, int step)
 	unsigned prevFrame = animFrame, lastFrame;
 	animFrame += step;
 	lastFrame = animFrame;
-	// 'lock' the animation
-	animFrame -= plr._pAnimAdd;
 	// check for overflow
 	if ((animFrame >> PLR_ANIM_SHIFT) > plr._pAnimLen) {
 		animFrame -= plr._pAnimLen << PLR_ANIM_SHIFT;
@@ -2222,7 +2217,7 @@ static void PlrDoBlock(int pnum)
 	unsigned animFrame = PlrAnimAdd(pnum, plr._pVar4).second; // BLOCK_ANIM_ADD
 	if (animFrame > plr._pAnimLen) {
 		// calculate the frameNum of 2 steps before the last frame
-		const unsigned lastFrameNum = ((plr._pAnimLen + 1) << PLR_ANIM_SHIFT) - 3 * (((1 << PLR_ANIM_SHIFT) + PlrAnimFrameLens[PGX_BLOCK] - 1) / PlrAnimFrameLens[PGX_BLOCK]);
+		const unsigned lastFrameNum = ((plr._pAnimLen + 1) << PLR_ANIM_SHIFT) - 2 * (((1 << PLR_ANIM_SHIFT) + PlrAnimFrameLens[PGX_BLOCK] - 1) / PlrAnimFrameLens[PGX_BLOCK]);
 		if (plr._pDestAction == ACTION_BLOCK) {
 			// extend the blocking animation
 			plr._pDestAction = ACTION_NONE;
@@ -2318,12 +2313,9 @@ static void PlrDoGotHit(int pnum)
 
 static void PlrDoDeath(int pnum)
 {
-	unsigned animFrame = plr._pAnimFrameNum >> PLR_ANIM_SHIFT;
+	unsigned animFrame = PlrAnimAdd(pnum, (1 << PLR_ANIM_SHIFT) / PlrAnimFrameLens[PGX_DEATH]).second;
 	if (animFrame == plr._pAnimLen) {
-		// assert(plr._pAnimAdd == 0 || plr._pAnimAdd > (1 << PLR_ANIM_SHIFT));
 		plr._pAnimFrameNum &= ~((1 << PLR_ANIM_SHIFT) - 1);
-		// 'lock' the animation
-		plr._pAnimAdd = 0;
 		if (plr._pVar7 > 0 && --plr._pVar7 == 0) { // DEATH_DELAY
 			if (pnum == mypnum) {
 				gbDeathflag = MDM_DEAD;
@@ -2336,6 +2328,11 @@ static void PlrDoDeath(int pnum)
 			}
 		}
 	}
+}
+
+static void PlrDoStand(int pnum)
+{
+	PlrAnimAdd(pnum, (1 << PLR_ANIM_SHIFT) / PlrAnimFrameLens[PGX_STAND]).second;
 }
 
 static int MakePlrPath(int pnum, POS32 pos, bool endspace)
@@ -2635,6 +2632,7 @@ void ProcessPlayers()
 
 			switch (plr._pmode) {
 			case PM_STAND:
+				PlrDoStand(pnum);
 				break;
 			case PM_WALK:
 				PlrDoWalk(pnum);
@@ -2667,11 +2665,6 @@ void ProcessPlayers()
 				ASSUME_UNREACHABLE
 			}
 			CheckNewPath(pnum);
-
-			plr._pAnimFrameNum += plr._pAnimAdd;
-			if ((plr._pAnimFrameNum >> PLR_ANIM_SHIFT) > plr._pAnimLen) {
-				plr._pAnimFrameNum -= plr._pAnimLen << PLR_ANIM_SHIFT;
-			}
 		}
 	}
 	gbGameLogicPnum = 0;
@@ -2689,7 +2682,7 @@ void PlrHinder(int pnum, int spllvl, unsigned tick)
 	effect = effect > 10 ? 2 : (effect > 0 ? 3 : (effect > -10 ? 4 : 0));
 	if (effect != 0 && ((unsigned)tick % (unsigned)effect) == 0) {
 		if (plr._pmode != PM_CHARGE) {
-			// plr._pAnimNum -= plr._pAnimAdd;
+			// plr._pAnimNum -= plr._pVar8; // WALK_ANIM_ADD
 			plr._pVar4 = 0; // WALK_XVEL
 			plr._pVar5 = 0; // WALK_YVEL
 		} else {
@@ -2795,7 +2788,6 @@ void SyncPlrAnim(int pnum)
 		break;
 	}
 	anim = &p->_pAnims[animIdx];
-	p->_pAnimAdd = ((1 << PLR_ANIM_SHIFT) + PlrAnimFrameLens[animIdx] - 1) / PlrAnimFrameLens[animIdx];
 	p->_pAnimLen = anim->paFrames;
 	p->_pAnimWidth = anim->paAnimWidth;
 	p->_pAnimData = anim->paAnimData[p->_pdir];
