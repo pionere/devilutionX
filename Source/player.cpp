@@ -1186,6 +1186,7 @@ static void StartAttack(int pnum)
 		ss -= 3;
 	}
 
+	// plr._pVar1 = 0; // STAND_PREV_MODE
 	// plr._pVar3 = 0; // HIT_COUNTER
 	plr._pVar4 = (32 + ss * 3) * (1 << PLR_ANIM_SHIFT) / (PlrAnimFrameLens[PGX_ATTACK] * 32); // ATTACK_ANIM_ADD
 	plr._pVar5 = sn; // ATTACK_SKILL
@@ -1227,7 +1228,7 @@ static void StartRangeAttack(int pnum)
 	sl = plr._pDestParam4;
 	ss = plr._pIBaseAttackSpeed;
 
-	plr._pVar1 = dx;    // RATTACK_TARGET_X
+	plr._pVar1 = dx;    // RATTACK_TARGET_X, STAND_PREV_MODE
 	plr._pVar2 = dy;    // RATTACK_TARGET_Y
 	plr._pVar4 = (32 + ss * 3) * (1 << PLR_ANIM_SHIFT) / (PlrAnimFrameLens[PGX_ATTACK] * 32); // RATTACK_ANIM_ADD
 	plr._pVar5 = sn;    // RATTACK_SKILL
@@ -1297,7 +1298,7 @@ static void StartSpell(int pnum)
 
 	ss = plr._pIBaseCastSpeed;
 
-	plr._pVar1 = dx;               // SPELL_TARGET_X
+	plr._pVar1 = dx;               // SPELL_TARGET_X, STAND_PREV_MODE
 	plr._pVar2 = dy;               // SPELL_TARGET_Y
 	plr._pVar4 = (32 + ss * 3) * (1 << PLR_ANIM_SHIFT) / (PlrAnimFrameLens[PGX_MAGIC] * 32); // SPELL_ANIM_ADD
 	plr._pVar5 = plr._pDestParam3; // SPELL_NUM : the spell to be cast
