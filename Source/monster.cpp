@@ -2767,7 +2767,7 @@ static bool monster_posok(int mnum, int x, int y)
 static bool MonDoCharge(int mnum)
 {
 	MonsterStruct* mon;
-	int mx, my;
+	int mx, my, nx, ny;
 	POS32 np;
 
 	mon = &monsters[mnum];
@@ -2779,11 +2779,11 @@ static bool MonDoCharge(int mnum)
 	np = mon->_mpos;
 	np.x += mon->_mVar7; // CHARGE_VELO_X
 	np.y += mon->_mVar8; // CHARGE_VELO_Y
-	mx = (unsigned)np.x / DUN_WIDTH;
-	my = (unsigned)np.y / DUN_WIDTH;
+	nx = (unsigned)np.x / DUN_WIDTH;
+	ny = (unsigned)np.y / DUN_WIDTH;
 	// assert(monsters[mnum]._mFileNum != MOFILE_SNAKE || (monsters[mnum]._mAnims[MA_ATTACK].maFrames == 13 && monsters[mnum]._mAnims[MA_ATTACK].maFrameLen == 1));
 	// assert(monfiledata[MOFILE_SNAKE].moAnimFrameLen[MA_ATTACK] == 1);
-	if (!PosOkMonst(mnum, mx, my) || (mon->_mAnimFrame == 13 && mon->_mFileNum == MOFILE_SNAKE)) {
+	if (!PosOkMonst(mnum, nx, ny) || (mon->_mAnimFrame == 13 && mon->_mFileNum == MOFILE_SNAKE)) {
 		// assert(!(mon->_mFlags & MFLAG_HIDDEN));
 		MonStartStand(mnum);
 		/*if (mon->_mType >= MT_INCIN && mon->_mType <= MT_HELLBURN) {
@@ -2795,7 +2795,7 @@ static bool MonDoCharge(int mnum)
 			// assert(mon->_mHit != 0);
 			// assert(mon->_mMaxDamage2 != 0);
 
-			RECT32 rect = { mx * DUN_WIDTH, my * DUN_WIDTH, DUN_WIDTH, DUN_WIDTH };
+			RECT32 rect = { nx * DUN_WIDTH, ny * DUN_WIDTH, DUN_WIDTH, DUN_WIDTH };
 			CheckHRectAreaHit(rect, MonHitCallback, (MOH_CHARGE << 16) | mnum);
 		}
 	} else {
@@ -2805,9 +2805,9 @@ static bool MonDoCharge(int mnum)
 		// ChangeLightXY(mon->_mlid, mon->_mpos);
 		// ChangeVisionXY(mon->_mvid, mon->_mpos);
 
-		//assert(dMonster[mx][my] == 0);
-		//assert(dPlayer[mx][my] == 0);
-		dMonster[mx][my] = mnum + 1;
+		//assert(dMonster[nx][ny] == 0);
+		//assert(dPlayer[nx][ny] == 0);
+		dMonster[nx][ny] = mnum + 1;
 		mon->_msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
 		// assert(mon->_mAnimFrameLen == 1);
 		mon->_mAnimFrame += mon->_mVar6; // CHARGE_ANIM_ADD

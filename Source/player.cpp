@@ -2031,24 +2031,24 @@ void PlrStartCharge(int pnum, POS32 dp, int spllvl)
 
 static void PlrDoCharge(int pnum)
 {
-	int mx, my, dist, spllvl;
+	int px, py, nx, ny, dist, spllvl;
 	POS32 np;
 	bool hit = true;
 
 	plr._pVar2 += plr._pVar4; // CHARGE_DIST += CHARGE_ANIM_ADD
-	mx = (unsigned)plr._ppos.x / DUN_WIDTH;
-	my = (unsigned)plr._ppos.y / DUN_WIDTH;
-	dPlayer[mx][my] = 0;
+	px = (unsigned)plr._ppos.x / DUN_WIDTH;
+	py = (unsigned)plr._ppos.y / DUN_WIDTH;
+	dPlayer[px][py] = 0;
 	np = plr._ppos;
 	np.x += plr._pVar7; // CHARGE_VELO_X
 	np.y += plr._pVar8; // CHARGE_VELO_Y
-	mx = (unsigned)np.x / DUN_WIDTH;
-	my = (unsigned)np.y / DUN_WIDTH;
-	if (PosOkActor(mx, my)) {
+	nx = (unsigned)np.x / DUN_WIDTH;
+	ny = (unsigned)np.y / DUN_WIDTH;
+	if (PosOkActor(nx, ny)) {
 		SetPlayerPos(pnum, np);
-		//assert(dMonster[mx][my] == 0);
-		//assert(dPlayer[mx][my] == 0);
-		dPlayer[mx][my] = pnum + 1;
+		//assert(dMonster[nx][ny] == 0);
+		//assert(dPlayer[nx][ny] == 0);
+		dPlayer[nx][ny] = pnum + 1;
 		plr._pVar1--; // CHARGE_MAX_DIST
 		if (plr._pVar1 > 0) {
 			PlrAnimAdd(pnum, plr._pVar4); // CHARGE_ANIM_ADD
@@ -2076,7 +2076,7 @@ static void PlrDoCharge(int pnum)
 	if (dist > 96)
 		dist = 96;
 
-	RECT32 rect = { mx * DUN_WIDTH, my * DUN_WIDTH, DUN_WIDTH, DUN_WIDTH };
+	RECT32 rect = { nx * DUN_WIDTH, ny * DUN_WIDTH, DUN_WIDTH, DUN_WIDTH };
 	CheckHRectAreaHit(rect, PlrChargeCallback, (dist << 24) | (spllvl << 16) | pnum);
 }
 
