@@ -74,7 +74,7 @@ static int PathRemainingCost(int x, int y, int sx, int sy)
 #endif
 }
 
-static void explore_node(bool (*PosOk)(int, int, int), int PosOkArg, PATHNODE* pPath, int sx, int sy/*, int dx, int dy*/)
+static void explore_node(bool (*PosOk)(int, int, int), int PosOkArg, PATHNODE* pPath, int sx, int sy, bool endspace/*, int dx, int dy*/)
 {
 	int cx, cy;
 	int nx, ny;
@@ -99,8 +99,8 @@ static void explore_node(bool (*PosOk)(int, int, int), int PosOkArg, PATHNODE* p
 			if (ps <= 0 || np.pwHealth >= ps) {
 				continue; // cost is too high (underflow or the previous path is better/blocked) -> skip
 			}
-			// if ((cx != dx || cy != dy) && !PathWalkable(cx, cy, i)) {
-			if (wc != 0 && !PathWalkable(cx, cy, i)) {
+			// if (((cx != dx || cy != dy) || endspace) && !PathWalkable(cx, cy, i)) {
+			if ((wc != 0 || endspace) && !PathWalkable(cx, cy, i)) {
 				continue; // not coming from the destination and the path is not walkable -> skip
 			}
 			if (np.pwHealth == 0 && /*(nx != sx || ny != sy) &&*/ !PosOk(PosOkArg, nx, ny)) {
@@ -193,7 +193,7 @@ PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, POS32 sp, POS32 
 	if (i == 0 || (!endspace && i <= 3)) {
 		return { 0, DIR_NONE }; // target and the destination is the same
 	}
-	if (endspace && !(PosOk(PosOkArg, dx, dy ))) {
+	if (endspace && !(PosOk(PosOkArg, dx, dy))) {
 		return { -1, 0 }; // target is not reachable
 	}
 	currNode = &path_nodes[0];
@@ -205,7 +205,7 @@ PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, POS32 sp, POS32 
 	dPathWay[dx][dy] = { MAXPATH_HEALTH, 1, 0 };
 	// A* search until we find (sx,sy) or fail
 	while (true) {
-		explore_node(PosOk, PosOkArg, currNode, sx, sy/*, dx, dy*/);
+		explore_node(PosOk, PosOkArg, currNode, sx, sy, endspace/*, dx, dy*/);
 		currNode = PathPopNode();
 		if (currNode == NULL) {
 			i = -1; // frontier is empty, no path!
