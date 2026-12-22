@@ -2044,7 +2044,7 @@ static void PlrDoCharge(int pnum)
 	np.y += plr._pVar8; // CHARGE_VELO_Y
 	nx = (unsigned)np.x / DUN_WIDTH;
 	ny = (unsigned)np.y / DUN_WIDTH;
-	if (PosOkActor(nx, ny)) {
+	if (PosOkActor(nx, ny)/* && PathWalkable(px, py, dir2pdir[GetDirection(px, py, nx, ny)])*/) { // -- check commented out because it does not solve the issue completely
 		SetPlayerPos(pnum, np);
 		//assert(dMonster[nx][ny] == 0);
 		//assert(dPlayer[nx][ny] == 0);

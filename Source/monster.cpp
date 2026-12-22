@@ -2783,7 +2783,7 @@ static bool MonDoCharge(int mnum)
 	ny = (unsigned)np.y / DUN_WIDTH;
 	// assert(monsters[mnum]._mFileNum != MOFILE_SNAKE || (monsters[mnum]._mAnims[MA_ATTACK].maFrames == 13 && monsters[mnum]._mAnims[MA_ATTACK].maFrameLen == 1));
 	// assert(monfiledata[MOFILE_SNAKE].moAnimFrameLen[MA_ATTACK] == 1);
-	if (!PosOkMonst(mnum, nx, ny) || (mon->_mAnimFrame == 13 && mon->_mFileNum == MOFILE_SNAKE)) {
+	if (!PosOkMonst(mnum, nx, ny)/* || !PathWalkable(mx, my, dir2pdir[GetDirection(mx, my, nx, ny)])*/ || (mon->_mAnimFrame == 13 && mon->_mFileNum == MOFILE_SNAKE)) { // -- check commented out because it does not solve the issue completely
 		// assert(!(mon->_mFlags & MFLAG_HIDDEN));
 		MonStartStand(mnum);
 		/*if (mon->_mType >= MT_INCIN && mon->_mType <= MT_HELLBURN) {
