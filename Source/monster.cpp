@@ -652,13 +652,18 @@ static void InitMonster(int mnum, int dir, int mtidx, POS32 pos)
 
 /**
  * Check the location if a monster can be placed there in the init phase.
- * Must not consider the player's position, since it is already initialized
- * and messes up the pseudo-random generated dungeon.
+ * No need to consider the players' position: it could just mess up the pseudo-random generated dungeon.
+ * No need to consider the objects' position: not placed yet
+ * @param xp the x subtile coordinate of the location
+ * @param yp the y subtile coordinate of the location
+ * @return 0: if the location is not blocked, 1: if it is blocked by obstackles, -1: if it is blocked by a monster
  */
-static bool MonstPlace(int xp, int yp)
+static int MonPlaceBlock(int xp, int yp)
 {
-	return (dMonster[xp][yp]/* | dPlayer[xp][yp] | dObject[xp][yp]*/
-		 | nSolidTable[dPiece[xp][yp]] | (dFlags[xp][yp] & (BFLAG_ALERT | BFLAG_MON_PROTECT))) == 0;
+	if ((/*dPlayer[xp][yp] | dObject[xp][yp] | */
+		nSolidTable[dPiece[xp][yp]] | (dFlags[xp][yp] & (BFLAG_ALERT | BFLAG_MON_PROTECT))) != 0)
+		return 1;
+	return dMonster[xp][yp] != 0 ? -1 : 0;
 }
 
 #ifdef HELLFIRE
@@ -755,7 +760,7 @@ static void PlaceGroup(int mtidx, int num, int leaderf, int leader)
 			do {
 				x1 = random_(93, DSIZEX) + DBORDERX;
 				y1 = random_(93, DSIZEY) + DBORDERY;
-			} while (!MonstPlace(x1, y1));
+			} while (MonPlaceBlock(x1, y1));
 		}
 
 		static_assert(DBORDERX >= 1, "PlaceGroup expects a large enough border I.");
@@ -770,8 +775,9 @@ static void PlaceGroup(int mtidx, int num, int leaderf, int leader)
 			if ((leaderf & UMF_LEADER) && ((abs(x2 - x1) > MON_PACK_DISTANCE) || (abs(y2 - y1) > MON_PACK_DISTANCE))) {
 				continue;
 			}
-			if (!MonstPlace(x2, y2)) {
-				if (dMonster[x2][y2] != 0) {
+			int mp = MonPlaceBlock(x2, y2);
+			if (mp != 0) {
+				if (mp < 0) {
 					xp = x2;
 					yp = y2;
 				}
@@ -821,7 +827,7 @@ static int MonPackSpace(int dx, int dy, int px, int py, bool (&visited)[MON_PACK
 
 	if (!visited[px][py]) {
 		visited[px][py] = true;
-		if (MonstPlace(dx, dy)) {
+		if (!MonPlaceBlock(dx, dy)) {
 			result = 1;
 			if (px != 0)
 				result += MonPackSpace(dx - 1, dy, px - 1, py, visited);
@@ -3327,7 +3333,7 @@ void MAI_Sneak(int mnum)
 	// commented out because dLight is not in-sync in multiplayer games and with the added
 	// BFLAG_ALERT check there is not much point to this any more.
 	// + dynamic light is now localized
-	// TODO: change MonstPlace to prefer non-lit tiles in case of AI_SNEAK?
+	// TODO: change MonPlaceBlock to prefer non-lit tiles in case of AI_SNEAK?
 	//if (dLight[mx][my] == MAXDARKNESS && (dFlags[mx][my] & BFLAG_ALERT) == 0)) {
 	//	return;
 	//}
