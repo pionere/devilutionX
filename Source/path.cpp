@@ -26,9 +26,6 @@ static DunPathWay dPathWay[MAXDUNX][MAXDUNY] = { };
 const int8_t pathxdir[8] = { -1, -1,  1,  1, -1,  0,  1,  0 };
 const int8_t pathydir[8] = { -1,  1, -1,  1,  0, -1,  0,  1 };
 
-/** The source and destination subtiles. */
-static int gnSx, gnSy;
-static int gnDx, gnDy;
 /** Maps from facing direction to path-direction. */
 const uint8_t dir2pdir[NUM_DIRS] = { PDIR_S, PDIR_SW, PDIR_W, PDIR_NW, PDIR_N, PDIR_NE, PDIR_E, PDIR_SE };
 
@@ -58,12 +55,12 @@ static void ClearPathWay(int x, int y)
 }
 
 /**
- * @brief lower bound of the cost to travel from (x,y) to (gnSx,gnSy)
+ * @brief lower bound of the cost to travel from (x,y) to (sx, sy)
  */
-static int PathRemainingCost(int x, int y)
+static int PathRemainingCost(int x, int y, int sx, int sy)
 {
-	int delta_x = abs(x - gnSx);
-	int delta_y = abs(y - gnSy);
+	int delta_x = abs(x - sx);
+	int delta_y = abs(y - sy);
 #if 0
 	if (delta_x < delta_y) {
 		std::swap(delta_x, delta_y);
@@ -77,7 +74,7 @@ static int PathRemainingCost(int x, int y)
 #endif
 }
 
-static void explore_node(bool (*PosOk)(int, int, int), int PosOkArg, PATHNODE* pPath)
+static void explore_node(bool (*PosOk)(int, int, int), int PosOkArg, PATHNODE* pPath, int sx, int sy/*, int dx, int dy*/)
 {
 	int cx, cy;
 	int nx, ny;
@@ -102,12 +99,12 @@ static void explore_node(bool (*PosOk)(int, int, int), int PosOkArg, PATHNODE* p
 			if (ps <= 0 || np.pwHealth >= ps) {
 				continue; // cost is too high (underflow or the previous path is better/blocked) -> skip
 			}
-			// if ((cx != gnDx || cy != gnDy) && !PathWalkable(cx, cy, i)) {
+			// if ((cx != dx || cy != dy) && !PathWalkable(cx, cy, i)) {
 			if (wc != 0 && !PathWalkable(cx, cy, i)) {
 				continue; // not coming from the destination and the path is not walkable -> skip
 			}
-			if (np.pwHealth == 0 && /*(nx != gnSx || ny != gnSy) &&*/ !PosOk(PosOkArg, nx, ny)) {
-				// assert(nx != gnSx || ny != gnSy);
+			if (np.pwHealth == 0 && /*(nx != sx || ny != sy) &&*/ !PosOk(PosOkArg, nx, ny)) {
+				// assert(nx != sx || ny != sy);
 				np.pwHealth = 0xFFFF; // not tested(, not going to the source) and the subtile is not accessible -> keep this info and skip
 				continue;
 			}
@@ -136,7 +133,7 @@ static void explore_node(bool (*PosOk)(int, int, int), int PosOkArg, PATHNODE* p
 			np.pwNodeRef = (((size_t)nNode - (size_t)&path_nodes[0]) / sizeof(path_nodes[0])) + 1;
 			nNode->nx = nx;
 			nNode->ny = ny;
-			nNode->nPathCost = nextWalkCost + PathRemainingCost(nx, ny);
+			nNode->nPathCost = nextWalkCost + PathRemainingCost(nx, ny, sx, sy);
 			// insert pPath into the frontier
 			nNode->nNext = pathFrontNodes;
 			pathFrontNodes = nNode;
@@ -191,11 +188,7 @@ PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, POS32 sp, POS32 
 	dx = (unsigned)dp.x / DUN_WIDTH;
 	dy = (unsigned)dp.y / DUN_WIDTH;
 
-	gnSx = sx;
-	gnSy = sy;
-	gnDx = dx;
-	gnDy = dy;
-	i = PathRemainingCost(dx, dy);
+	i = PathRemainingCost(dx, dy, sx, sy);
 	// handle simple case
 	if (i == 0 || (!endspace && i <= 3)) {
 		return { 0, DIR_NONE }; // target and the destination is the same
@@ -212,13 +205,13 @@ PathResult FindPath(bool (*PosOk)(int, int, int), int PosOkArg, POS32 sp, POS32 
 	dPathWay[dx][dy] = { MAXPATH_HEALTH, 1, 0 };
 	// A* search until we find (sx,sy) or fail
 	while (true) {
-		explore_node(PosOk, PosOkArg, currNode);
+		explore_node(PosOk, PosOkArg, currNode, sx, sy/*, dx, dy*/);
 		currNode = PathPopNode();
 		if (currNode == NULL) {
 			i = -1; // frontier is empty, no path!
 			break;
 		}
-		//if (currNode->nx == gnSx && currNode->ny == gnSy) {
+		//if (currNode->nx == sx && currNode->ny == sy) {
 		if (currNode->nPathCost == currNode->nWalkCost) {
 			// reached the end, success!
 			// assert(currNode->nx == sx && currNode->ny == sy);
