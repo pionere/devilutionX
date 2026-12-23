@@ -88,21 +88,21 @@ static const PlrAnimType PlrAnimTypes[NUM_PGTS] = {
 /** Specifies the frame of attack and spell animation for which the action is triggered, for each player class. */
 static const BYTE PlrActFrames[NUM_CLASSES][NUM_WANIM_IDS] = {
 	// clang-format off
-	{  9,  9,  9,  9, 11, 10,  9,  9, 11 },
-	{ 10, 10, 10, 10,  7, 13, 10, 10, 11 },
-	{ 12,  9, 12, 12, 16, 16, 12, 12, 12 },
+	{ 10, 10, 10, 10, 12, 11, 10, 10, 12 },
+	{ 11, 11, 11, 11,  8, 14, 11, 11, 12 },
+	{ 13, 10, 13, 13, 17, 17, 13, 13, 13 },
 #ifdef HELLFIRE
-	{  7,  7, 12, 12, 14, 14, 12, 12,  8 },
+	{  8,  8, 13, 13, 15, 15, 13, 13,  9 },
 #endif
 	// clang-format on
 };
 static const BYTE PlrSplFrames[NUM_CLASSES] = {
 	// clang-format off
-	14,
-	12,
-	 8,
-#ifdef HELLFIRE
+	15,
 	13,
+	 9,
+#ifdef HELLFIRE
+	14,
 #endif
 	// clang-format on
 };
