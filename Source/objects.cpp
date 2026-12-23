@@ -2102,41 +2102,42 @@ static void SyncDoors(const ObjectStruct* os);
 static void OperateDoor(int pnum, int oi, bool sendmsg, bool TeleFlag)
 {
 	ObjectStruct* os;
-
+	int action, sfx;
+	assert(!deltaload);
 	os = &objects[oi];
 	if (pnum >= 0 && !PlrCheckDoor(os, pnum) && !TeleFlag) {
 		return;
 	}
-	// open a closed door
+	sfx = os->_oSFX;
 	if (os->_oVar4 == DOOR_CLOSED) {
+		// open a closed door
+		action = 0;
+	} else {
+		// try to close the door
+		// if (!deltaload) {
+			UpdateDoorBlocks(os);
+		// }		
+#ifdef HELLFIRE
+		if (sfx == IS_CROPEN /*currLvl._dType == DTYPE_CRYPT */&& os->_oVar4 != DOOR_BLOCKED)
+			sfx = IS_CRCLOS;
+		else
+#endif
+			sfx = IS_DOORCLOS;
+		action = (os->_oVar4 == DOOR_BLOCKED || os->_oVar4 == DOOR_LOCKED) ? -1 : 1;
+	}
+	// if (!deltaload) {
+		PlaySfxLoc(sfx, os->_opos);
+	// }
+	if (action >= 0) {
 		if (sendmsg)
-			NetSendCmdParam1(CMD_DOOROPEN, oi);
-		if (!deltaload) {
-			PlaySfxLoc(os->_oSFX, os->_opos);
-		}
-		OpenDoor(os);
+			NetSendCmdParam1(action ? CMD_DOORCLOSE : CMD_DOOROPEN, oi);
+		if (action)
+			CloseDoor(os);
+		else
+			OpenDoor(os);
 		SyncDoors(os);
 		RedoLightAndVision();
-		return;
 	}
-	// try to close the door
-	if (!deltaload) {
-		UpdateDoorBlocks(os);
-		int sfx = IS_DOORCLOS;
-#ifdef HELLFIRE
-		if (currLvl._dType == DTYPE_CRYPT) {
-			sfx = os->_oVar4 == DOOR_BLOCKED ? IS_DOORCLOS : IS_CRCLOS;
-		}
-#endif
-		PlaySfxLoc(sfx, os->_opos);
-		if (os->_oVar4 == DOOR_BLOCKED || os->_oVar4 == DOOR_LOCKED)
-			return;
-	}
-	if (sendmsg)
-		NetSendCmdParam1(CMD_DOORCLOSE, oi);
-	CloseDoor(os);
-	SyncDoors(os);
-	RedoLightAndVision();
 }
 
 void ObjHitByAny(int oi)
@@ -3721,13 +3722,26 @@ void OperateObject(int pnum, int oi, bool TeleFlag)
 
 void SyncDoorOpen(int oi)
 {
-	if (objects[oi]._oVar4 == DOOR_CLOSED || objects[oi]._oVar4 == DOOR_LOCKED)
-		SyncOpObject(oi);
+	ObjectStruct* os;
+	os = &objects[oi];
+	assert(os->_oVar4 == DOOR_CLOSED || os->_oVar4 == DOOR_LOCKED);
+	// if (os->_oVar4 != DOOR_OPEN) {
+		OpenDoor(os);
+		SyncDoors(os);
+		// RedoLightAndVision();
+	// }
 }
 void SyncDoorClose(int oi)
 {
-	if (objects[oi]._oVar4 == DOOR_OPEN || objects[oi]._oVar4 == DOOR_LOCKED)
-		SyncOpObject(oi);
+	ObjectStruct* os;
+	os = &objects[oi];
+	assert(os->_oVar4 == DOOR_CLOSED || os->_oVar4 == DOOR_LOCKED);
+	os->_oVar4 = DOOR_CLOSED;
+	// if (os->_oVar4 != DOOR_CLOSED) {
+	//	CloseDoor(os);
+	//	SyncDoors(os);
+	//	RedoLightAndVision();
+	// }
 }
 
 void SyncTrapDisable(int oi)
