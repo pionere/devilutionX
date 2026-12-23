@@ -1122,10 +1122,7 @@ static void PlrWalkDir(int pnum, int dir)
 		LoadPlrGFX(pnum, PGF_WALK);
 	}
 
-	unsigned walkFrame = 0;
-	if (plr._pVar1 == PM_WALK) { // STAND_PREV_MODE
-		walkFrame = plr._pAnimFrameNum;
-	}
+	unsigned walkFrame = plr._pVar1 == PM_WALK ? plr._pAnimFrameNum : 0; // STAND_PREV_MODE
 
 	NewPlrAnim(pnum, PM_WALK, dir);
 
@@ -1140,7 +1137,7 @@ static void PlrWalkDir(int pnum, int dir)
 
 static void StartAttack(int pnum)
 {
-	int i, dx, dy, sn, sl, dir, ss;
+	int i, dx, dy, sn, sl, dir, ss, prevAttackFrame, prevAnimAdd;
 
 	i = plr._pDestParam1;
 	switch (plr._pDestAction) {
@@ -1183,6 +1180,9 @@ static void StartAttack(int pnum)
 		ss -= 3;
 	}
 
+	prevAttackFrame = plr._pVar1 == PM_ATTACK ? plr._pAnimFrameNum : 0; // STAND_PREV_MODE
+	prevAnimAdd = plr._pVar4; // ATTACK_ANIM_ADD
+
 	// plr._pVar1 = 0; // STAND_PREV_MODE
 	// plr._pVar3 = 0; // HIT_COUNTER
 	plr._pVar4 = (32 + ss * 3) * (1 << PLR_ANIM_SHIFT) / (PlrAnimFrameLens[PGX_ATTACK] * 32); // ATTACK_ANIM_ADD
@@ -1195,13 +1195,23 @@ static void StartAttack(int pnum)
 	}
 	NewPlrAnim(pnum, PM_ATTACK, dir);
 
+	prevAttackFrame -= (plr._pAFNum + 1) << PLR_ANIM_SHIFT;
+	if (prevAttackFrame > 0) {
+		// revert rounding shift of NewPlrAnim
+		prevAttackFrame -= (1 << PLR_ANIM_SHIFT) / 2;
+		// ensure a late repeat-attack request does not skip too many frames
+		if (prevAttackFrame > prevAnimAdd)
+			prevAttackFrame = prevAnimAdd;
+		plr._pAnimFrameNum += prevAttackFrame;
+	}
+
 	AssertFixPlayerLocation(pnum);
 	// return true;
 }
 
 static void StartRangeAttack(int pnum)
 {
-	int i, dx, dy, sn, sl, dir, ss;
+	int i, dx, dy, sn, sl, dir, ss, prevAttackFrame, prevAnimAdd;
 
 	i = plr._pDestParam1;
 	switch (plr._pDestAction) {
@@ -1225,6 +1235,9 @@ static void StartRangeAttack(int pnum)
 	sl = plr._pDestParam4;
 	ss = plr._pIBaseAttackSpeed;
 
+	prevAttackFrame = plr._pVar1 == PM_RATTACK ? plr._pAnimFrameNum : 0; // STAND_PREV_MODE
+	prevAnimAdd = plr._pVar4; // RATTACK_ANIM_ADD
+
 	plr._pVar1 = dx;    // RATTACK_TARGET_X, STAND_PREV_MODE
 	plr._pVar2 = dy;    // RATTACK_TARGET_Y
 	plr._pVar4 = (32 + ss * 3) * (1 << PLR_ANIM_SHIFT) / (PlrAnimFrameLens[PGX_ATTACK] * 32); // RATTACK_ANIM_ADD
@@ -1238,6 +1251,16 @@ static void StartRangeAttack(int pnum)
 		LoadPlrGFX(pnum, PGF_ATTACK);
 	}
 	NewPlrAnim(pnum, PM_RATTACK, dir);
+
+	prevAttackFrame -= (plr._pAFNum + 1) << PLR_ANIM_SHIFT;
+	if (prevAttackFrame > 0) {
+		// revert rounding shift of NewPlrAnim
+		prevAttackFrame -= (1 << PLR_ANIM_SHIFT) / 2;
+		// ensure a late repeat-attack request does not skip too many frames
+		if (prevAttackFrame > prevAnimAdd)
+			prevAttackFrame = prevAnimAdd;
+		plr._pAnimFrameNum += prevAttackFrame;
+	}
 
 	AssertFixPlayerLocation(pnum);
 }
@@ -1268,7 +1291,7 @@ static void StartBlock(int pnum, int dir)
 
 static void StartSpell(int pnum)
 {
-	int i, dx, dy, ss, gfx, animIdx;
+	int i, dx, dy, ss, prevSpellFrame, prevAnimAdd, gfx, animIdx;
 	const SpellData* sd;
 
 	i = plr._pDestParam1;
@@ -1295,6 +1318,9 @@ static void StartSpell(int pnum)
 
 	ss = plr._pIBaseCastSpeed;
 
+	prevSpellFrame = plr._pVar1 == PM_SPELL ? plr._pAnimFrameNum : 0; // STAND_PREV_MODE
+	prevAnimAdd = plr._pVar4; // SPELL_ANIM_ADD
+
 	plr._pVar1 = dx;               // SPELL_TARGET_X, STAND_PREV_MODE
 	plr._pVar2 = dy;               // SPELL_TARGET_Y
 	plr._pVar4 = (32 + ss * 3) * (1 << PLR_ANIM_SHIFT) / (PlrAnimFrameLens[PGX_MAGIC] * 32); // SPELL_ANIM_ADD
@@ -1319,6 +1345,16 @@ static void StartSpell(int pnum)
 		LoadPlrGFX(pnum, gfx);
 	}
 	NewPlrAnim(pnum, PM_SPELL, plr._pdir);
+
+	prevSpellFrame -= (plr._pSFNum + 1) << PLR_ANIM_SHIFT;
+	if (prevSpellFrame > 0) {
+		// revert rounding shift of NewPlrAnim
+		prevSpellFrame -= (1 << PLR_ANIM_SHIFT) / 2;
+		// ensure a late repeat-attack request does not skip too many frames
+		if (prevSpellFrame > prevAnimAdd)
+			prevSpellFrame = prevAnimAdd;
+		plr._pAnimFrameNum += prevSpellFrame;
+	}
 
 	PlaySfxLoc(sd->sSFX, plr._ppos);
 
