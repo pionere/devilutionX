@@ -1071,10 +1071,9 @@ static bool CheckVisible(int x, int y)
 	return !nMissileTable[dPiece[x][y]];
 }
 
-static int _gnCheckMnum;
-static bool CheckMonMissile(int x, int y)
+static bool PosOkMonHazard(int x, int y)
 {
-	return PosOkMonst(_gnCheckMnum, x, y);
+	return PosOkActor(x, y) && (dFlags[x][y] & BFLAG_HAZARD) == 0;
 }
 
 static bool LineClearF(bool (*Clear)(int, int), POS32 p1, POS32 p2)
@@ -1213,9 +1212,9 @@ static bool EnemyInLine(int mnum, const MonEnemyStruct &nmInfo)
 static bool EnemyInLineMon(int mnum, const MonEnemyStruct &nmInfo)
 {
 	MonsterStruct* mon = &monsters[mnum];
-
-	_gnCheckMnum = mnum;
-	return LineClearF(CheckMonMissile, mon->_mpos, nmInfo._mePos);
+	bool (*Check)(int, int);
+	Check = ((mon->_mMagicRes & MORS_FIRE_IMMUNE) == MORS_FIRE_IMMUNE) ? PosOkActor : PosOkMonHazard;
+	return LineClearF(Check, mon->_mpos, nmInfo._mePos);
 }
 
 static void SyncMonAnim(int mnum)
