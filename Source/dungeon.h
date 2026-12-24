@@ -25,6 +25,16 @@ POS32 GetPosBetween(POS32 p1, POS32 p2);
 /* calculate a dungeon-position shifted with half of a subtile. */
 POS32 GetPosShifted(POS32 p1, int dir);
 
+/*
+ * find a place in r-radius from dp with DUN_SHIFT resolution using the func-function to test whether a given position fits
+ * @param sp: argument to pass to the func-function
+ * @param r: radius to check (DUN_WIDTH)
+ * @param func: the test function-callback
+ * @param dp: the starting position and the found position in case of a success
+ * @return whether a position could be found 
+ */
+bool FindPlace(const POS32 sp, int r, bool(*func)(POS32, POS32), POS32& dp);
+
 DEVILUTION_END_NAMESPACE
 
 #endif /* __DUNGEON_H__ */

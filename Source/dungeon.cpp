@@ -190,4 +190,34 @@ POS32 GetPosShifted(POS32 p1, int dir)
 	return { p1.x + offset_x[dir] * (DUN_WIDTH / 2), p1.y + offset_y[dir] * (DUN_WIDTH / 2) };
 }
 
+/*
+ * find a place in r-radius from dp with DUN_SHIFT resolution using the func-function to test whether a given position fits
+ * @param sp: argument to pass to the func-function
+ * @param r: radius to check (DUN_WIDTH)
+ * @param func: the test function-callback
+ * @param dp: the starting position and the found position in case of a success
+ * @return whether a position could be found 
+ */
+bool FindPlace(const POS32 sp, int r, bool (*func)(POS32, POS32), POS32& dp)
+{
+	int i, dx, dy, sx, sy, tx, ty;
+	dx = dp.x;
+	dy = dp.y;
+	for (i = 0; i < r * ((DUN_WIDTH >> DUN_SHIFT) / 2); i++) {
+		for (sx = 0; sx <= 2 * i; sx++) {
+			for (sy = 0; sy <= 2 * i; sy++) {
+				// if (sx != 0 && sx != 2 * i && sy != 0 && sy != 2 * i) continue;
+				if (sx > 0 && sx < 2 * i && sy > 0 && sy < 2 * i) continue; // already tested
+				tx = dx + ((sx - i) << DUN_SHIFT);
+				ty = dy + ((sy - i) << DUN_SHIFT);
+				if (func({ tx, ty }, sp)) {
+					dp = { tx, ty };
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+}
+
 DEVILUTION_END_NAMESPACE

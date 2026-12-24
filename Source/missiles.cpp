@@ -417,28 +417,6 @@ static bool PosOkRune(POS32 dp, POS32 sp)
 	return true;
 }
 #endif
-bool FindPlace(const POS32 sp, int r, bool (*func)(POS32, POS32), POS32& dp)
-{
-	int i, dx, dy, sx, sy, tx, ty;
-	dx = dp.x;
-	dy = dp.y;
-	for (i = 0; i < r * ((DUN_WIDTH >> DUN_SHIFT) / 2); i++) {
-		for (sx = 0; sx <= 2 * i; sx++) {
-			for (sy = 0; sy <= 2 * i; sy++) {
-				// if (sx != 0 && sx != 2 * i && sy != 0 && sy != 2 * i) continue;
-				if (sx > 0 && sx < 2 * i && sy > 0 && sy < 2 * i) continue;
-				tx = dx + ((sx - i) << DUN_SHIFT);
-				ty = dy + ((sy - i) << DUN_SHIFT);
-				if (func({ tx, ty }, sp)) {
-					dp = { tx, ty };
-					return true;
-				}
-			}
-		}
-	}
-	return false;
-}
-
 static bool FindClosest(const POS32 sp, POS32& dp)
 {
 	constexpr int MAX_DIST = (DUN_WIDTH >> DUN_SHIFT) * (DUN_WIDTH >> DUN_SHIFT) * 15 * 15;
