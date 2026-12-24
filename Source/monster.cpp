@@ -5197,7 +5197,7 @@ void PreSpawnMinion(int mnum, int type, int level)
 	// mon->_mMaxDamage2 = monLvl * monData.mMaxDamage2 / baseLvl;
 }
 
-bool SpawnMinion(int mnum, int dx, int dy, int type, int level, int hitpoints)
+bool SpawnMinion(int mnum, POS32 dp, int type, int level, int hitpoints)
 {
 	MonsterStruct* mon;
 	if ((unsigned)mnum >= MAXMONSTERS) {
@@ -5206,7 +5206,8 @@ bool SpawnMinion(int mnum, int dx, int dy, int type, int level, int hitpoints)
 	static_assert(MAX_MINIONS == MAX_PLRS, "SpawnMinion requires that owner of a monster has the same id as the monster itself.");
 	const int pnum = mnum;
 	// respawning a minion -> place it next to the player
-	POS32 dp = hitpoints > 0 ? plr._ppos : DungeonToDunPos(dx, dy);
+	if (hitpoints > 0)
+		dp = plr._ppos;
 	if (FindActorPlace(plr._ppos, dp)) {
 		PreSpawnMinion(mnum, type, level);
 		ActivateSpawn(mnum, dp, DIR_S);

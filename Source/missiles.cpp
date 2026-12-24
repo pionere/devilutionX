@@ -3207,9 +3207,7 @@ int AddGolem(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl
 		static_assert((int)MMT_SKELAX == (int)MIS_SKELAX - (int)MIS_GOLEM, "AddGolem expects ordered MIS/MMT enums III.");
 		static_assert((int)MMT_SKELBW == (int)MIS_SKELBW - (int)MIS_GOLEM, "AddGolem expects ordered MIS/MMT enums IV.");
 		// assert(missile[mi]._miType == MIS_GOLEM || missile[mi]._miType == MIS_BLDGOLEM || missile[mi]._miType == MIS_SKELAX || missile[mi]._miType == MIS_SKELBW);
-		dx = (unsigned)dp.x / DUN_WIDTH;
-		dy = (unsigned)dp.y / DUN_WIDTH;
-		return SpawnMinion(misource, dx, dy, missile[mi]._miType - MIS_GOLEM, level) ? MIRES_DELETE : MIRES_FAIL_DELETE;
+		return SpawnMinion(misource, dp, missile[mi]._miType - MIS_GOLEM, level) ? MIRES_DELETE : MIRES_FAIL_DELETE;
 	}
 	// 'move' the missile to the monster
 	// missile[mi]._misrcpos = mon->_mpos; -- unused
