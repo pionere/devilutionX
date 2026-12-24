@@ -59,8 +59,6 @@ bool PlrDecHp(int pnum, int hp, int dmgtype);
 void PlrDecMana(int pnum, int mana);
 void ProcessPlayers();
 void PlrHinder(int pnum, int spllvl, unsigned tick);
-bool PosOkActor(int x, int y);
-bool PosOkPlayer(int pnum, int x, int y);
 void SyncPlrAnim(int pnum);
 void IncreasePlrStr(int pnum);
 void IncreasePlrMag(int pnum);

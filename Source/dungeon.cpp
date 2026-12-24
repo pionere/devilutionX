@@ -190,6 +190,62 @@ POS32 GetPosShifted(POS32 p1, int dir)
 	return { p1.x + offset_x[dir] * (DUN_WIDTH / 2), p1.y + offset_y[dir] * (DUN_WIDTH / 2) };
 }
 
+bool PosOkActor(int x, int y)
+{
+	int oi;
+
+	if ((nSolidTable[dPiece[x][y]] | dPlayer[x][y] | dMonster[x][y]) != 0)
+		return false;
+
+	oi = dObject[x][y];
+	if (oi != 0) {
+		oi = oi >= 0 ? oi - 1 : -(oi + 1);
+		// assert(objects[oi]._oSolidFlag);
+		if (objects[oi]._oSolidFlag)
+			return false;
+	}
+
+	return true;
+}
+
+bool PosOkPlayer(int pnum, int x, int y)
+{
+	int mpo;
+
+	if (IN_DUNGEON_AREA(x, y) && /*dPiece[x][y] != 0 &&*/ !nSolidTable[dPiece[x][y]]) {
+		mpo = dMonster[x][y];
+		if (mpo != 0) {
+			// additional checks commented out because a player (or a charging monster)
+			// should not walk over a dying monster
+			// (AddDead does not check dMonster before reseting its value)
+			//if (monsters[mpo - 1]._mhitpoints != 0) {
+				return false;
+			//}
+			//if (currLvl._dLevelIdx == DLV_TOWN) {
+			//	return false;
+			//}
+		}
+		mpo = dObject[x][y];
+		if (mpo != 0) {
+			mpo = mpo >= 0 ? mpo - 1 : -(mpo + 1);
+			// assert(objects[mpo]._oSolidFlag);
+			if (objects[mpo]._oSolidFlag) {
+				return false;
+			}
+		}
+		mpo = dPlayer[x][y];
+		if (mpo != 0) {
+			mpo = mpo - 1;
+			// check commented out because a player should not walk over a dying player (looks bad)
+			return mpo == pnum /*|| plx(mpo)._pHitPoints == 0*/;
+		}
+
+		return true;
+	}
+
+	return false;
+}
+
 /*
  * find a place in r-radius from dp with DUN_SHIFT resolution using the func-function to test whether a given position fits
  * @param sp: argument to pass to the func-function

@@ -25,6 +25,9 @@ POS32 GetPosBetween(POS32 p1, POS32 p2);
 /* calculate a dungeon-position shifted with half of a subtile. */
 POS32 GetPosShifted(POS32 p1, int dir);
 
+bool PosOkActor(int x, int y);
+bool PosOkPlayer(int pnum, int x, int y);
+
 /*
  * find a place in r-radius from dp with DUN_SHIFT resolution using the func-function to test whether a given position fits
  * @param sp: argument to pass to the func-function
