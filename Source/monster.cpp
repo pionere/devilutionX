@@ -733,7 +733,7 @@ static int AddMonsterAt(int mtype, int x, int y)
 	return PlaceMonster(mtidx, x, y);
 }
 
-void AddMonster(int mtidx, int x, int y)
+void PlaceMonsterAt(int mtidx, int x, int y)
 {
 	if (nummonsters < MAXMONSTERS) {
 		PlaceMonster(mtidx, x, y);

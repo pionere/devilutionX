@@ -426,7 +426,7 @@ static void PlaceThemeMonsts(const ThemeStruct &theme)
 			// assert(dTransVal[xx][yy] == theme._tsTransVal);
 			if (/*dTransVal[xx][yy] == tv &&*/ (nSolidTable[dPiece[xx][yy]] | dObject[xx][yy]) == 0) {
 				if (random_low(0, rndfrq) == 0) {
-					AddMonster(mtidx, xx, yy);
+					PlaceMonsterAt(mtidx, xx, yy);
 				}
 			}
 		}
@@ -519,7 +519,7 @@ static void AddSkelMonOrBanner(BYTE rnd, int x, int y)
 {
 	assert(PosOkActor(x, y));
 	if (rnd == 0 || random_low(0, rnd) == 0) {
-		AddMonster(mapSkelTypes[random_low(136, numSkelTypes)], x, y);
+		PlaceMonsterAt(mapSkelTypes[random_low(136, numSkelTypes)], x, y);
 	} else {
 		AddObject(OBJ_BANNER, x, y);
 	}
@@ -805,7 +805,7 @@ static void Theme_GoatShrine(int themeId)
 		y = yy + offset_y[i];
 		// assert(dTransVal[x][y] == theme._tsTransVal && !nSolidTable[dPiece[x][y]]);
 		if (random_low(0, monstrnd) == 0)
-			AddMonster(mtidx, x, y); // OPPOSITE(i)
+			PlaceMonsterAt(mtidx, x, y); // OPPOSITE(i)
 	}
 }
 
