@@ -4401,7 +4401,7 @@ void MI_Lightning(int mi)
 void MI_BloodBoilC(int mi)
 {
 	MissileStruct* mis;
-	int mx, my;
+	POS32 dp;
 
 	mis = &missile[mi];
 	// assert(mis->_miType == MIS_BLOODBOILC || mis->_miType == MIS_SWAMPC);
@@ -4409,11 +4409,11 @@ void MI_BloodBoilC(int mi)
 		mis->_miVar2++;
 		if (mis->_miVar2 >= lengthof(BloodBoilLocs))
 			mis->_miVar2 = 0;
-		mx = mis->_mipos.x / DUN_WIDTH + BloodBoilLocs[mis->_miVar2][0] - 2;
-		my = mis->_mipos.y / DUN_WIDTH + BloodBoilLocs[mis->_miVar2][1] - 2;
-		if ((nMissileTable[dPiece[mx][my]] | dObject[mx][my]) == 0) {
-			const POS32 mp = DungeonToDunPos(mx, my);
-			AddMissile(mp, { 0, 0 }, 0, mis->_miType == MIS_BLOODBOILC ? MIS_BLOODBOIL : MIS_SWAMP, mis->_miCaster, mis->_miSource, mis->_miSpllvl);
+		dp = mis->_mipos;
+		dp.x += (BloodBoilLocs[mis->_miVar2][0] - 2) * DUN_WIDTH;
+		dp.y += (BloodBoilLocs[mis->_miVar2][1] - 2) * DUN_WIDTH;
+		if (PosOkMis1(dp, dp)) {
+			AddMissile(dp, { 0, 0 }, 0, mis->_miType == MIS_BLOODBOILC ? MIS_BLOODBOIL : MIS_SWAMP, mis->_miCaster, mis->_miSource, mis->_miSpllvl);
 		}
 	}
 	mis->_miRange--;
