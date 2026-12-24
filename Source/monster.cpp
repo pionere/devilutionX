@@ -4467,7 +4467,7 @@ void MAI_Zhar(int mnum)
 	if (mon->_mgoal == MGOAL_TALKING) {
 		if (quests[Q_ZHAR]._qvar1 < QV_ZHAR_ATTACK) {
 			// assert(zharlib != -1);
-			int oi = dObject[themes[zharlib]._tsObjX][themes[zharlib]._tsObjY];
+			int oi = themes[zharlib]._tsObjVar1; // ZHAR_SHELF_OI
 			// assert(oi != 0);
 			if (oi != 0) {
 				ObjectStruct* os = &objects[oi - 1];

@@ -644,7 +644,7 @@ static void Theme_Library(int themeId)
 	int xx, yy, dx, dy, type, t0, t1, t2;
 	const BYTE librnds[4] = { 1, 2, 2, 5 };
 	BYTE librnd;
-	const ThemeStruct &theme = themes[themeId];
+	ThemeStruct &theme = themes[themeId];
 	const bool placemonsters = /*QuestStatus(Q_ZHAR) &&*/ themeId != zharlib;
 	const int8_t* ptrn;
 
@@ -675,8 +675,12 @@ static void Theme_Library(int themeId)
 		AddObject(t0, xx - dx, yy - dy);
 	t1 = NextLibraryObj(ptrn[1], placemonsters, ver, dx);
 	ver >>= 3;
-	if (t1 >= 0)
-		AddObject(t1, xx, yy);
+	if (t1 >= 0) {
+		int oi = AddObject(t1, xx, yy);
+		static_assert(MAXOBJECTS < UINT8_MAX, "Theme_Library can not store the object-id of zharlib in the theme-var1");
+		if (!placemonsters) // themeId == zharlib
+			theme._tsObjVar1 = oi + 1; // ZHAR_SHELF_OI
+	}
 	t2 = NextLibraryObj(ptrn[2], placemonsters, ver, dx);
 	// ver >>= 3;
 	if (t2 >= 0)
