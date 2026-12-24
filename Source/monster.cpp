@@ -727,6 +727,12 @@ static int PlaceMonster(int mtidx, int x, int y)
 	return mnum;
 }
 
+static int AddMonsterAt(int mtype, int x, int y)
+{
+	int mtidx = AddMonsterType(mtype, FALSE);
+	return PlaceMonster(mtidx, x, y);
+}
+
 void AddMonster(int mtidx, int x, int y)
 {
 	if (nummonsters < MAXMONSTERS) {
@@ -873,11 +879,10 @@ static void PlaceUniqueMonst(int uniqindex)
 		}
 	}
 	// assert(nummonsters < MAXMONSTERS);
-	int mtidx = AddMonsterType(MT_UNIQUE_FIRST + uniqindex, FALSE);
-	mnum = PlaceMonster(mtidx, xp, yp);
+	mnum = AddMonsterAt(MT_UNIQUE_FIRST + uniqindex, xp, yp);
 	unsigned flags = uniqMonData[uniqindex].mUnqFlags;
 	if (flags & UMF_GROUP) {
-		mtidx = AddMonsterType(uniqMonData[uniqindex].muType, FALSE);
+		int mtidx = AddMonsterType(uniqMonData[uniqindex].muType, FALSE);
 		PlaceGroup(mtidx, MON_PACK_SIZE - 1, flags, mnum);
 	}
 }
@@ -913,9 +918,9 @@ static void SetMapMonsters(int idx)
 	int startx = DBORDERX + pSetPieces[idx]._spx * 2;
 	int starty = DBORDERY + pSetPieces[idx]._spy * 2;
 	const BYTE* pMap = pSetPieces[idx]._spData;
-	uint16_t rw, rh, *lm, mtype;
+	uint16_t rw, rh, *lm, mid;
 	int i, j;
-	int mtidx, mnum;
+	int mtype, mnum;
 	bool posOk;
 
 	lm = (uint16_t*)pMap;
@@ -933,12 +938,11 @@ static void SetMapMonsters(int idx)
 	for (j = starty; j < rh; j++) {
 		for (i = startx; i < rw; i++) {
 			if (*lm != 0) {
-				mtype = SwapLE16(*lm);
+				mid = SwapLE16(*lm);
 				// assert(nummonsters < MAXMONSTERS);
 				posOk = PosOkActor(i, j);
-				mtidx = MonstConvTbl[mtype];
-				mtidx = AddMonsterType(mtidx, FALSE);
-				mnum = PlaceMonster(mtidx, i, j);
+				mtype = MonstConvTbl[mid];
+				mnum = AddMonsterAt(mtype, i, j);
 				if (!posOk) {
 					dMonster[i][j] = 0;
 					monsters[mnum]._mmode = MM_RESERVED;
