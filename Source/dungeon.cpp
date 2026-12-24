@@ -222,10 +222,8 @@ bool FindPlace(const POS32 sp, int r, bool (*func)(POS32, POS32), POS32& dp)
 
 bool FindActorPlace(const POS32 sp, POS32& dp)
 {
-	int sx, sy, dx, dy, i, j, tx, ty;
+	int dx, dy, i, j, tx, ty;
 	const int8_t* cr;
-	sx = (unsigned)sp.x / DUN_WIDTH;
-	sy = (unsigned)sp.y / DUN_WIDTH;
 	dx = (unsigned)dp.x / DUN_WIDTH;
 	dy = (unsigned)dp.y / DUN_WIDTH;
 	static_assert(DBORDERX >= 5 && DBORDERY >= 5, "FindActorPlace expects a large enough border.");
@@ -236,10 +234,13 @@ bool FindActorPlace(const POS32 sp, POS32& dp)
 			tx = dx + *++cr;
 			ty = dy + *++cr;
 			assert(IN_DUNGEON_AREA(tx, ty));
-			if (PosOkActor(tx, ty) && PosOkPortal(tx, ty) && PosOkTrig(tx, ty) && LineClear(sx, sy, tx, ty)) {
-				dp = DungeonToDunPos(tx, ty);
-				return true;
-			}
+			if (!PosOkActor(tx, ty) || !PosOkPortal(tx, ty) || !PosOkTrig(tx, ty))
+				continue;
+			POS32 tp = DungeonToDunPos(tx, ty);
+			if (!LineClearPos(sp, tp))
+				continue;
+			dp = tp;
+			return true;
 		}
 	}
 	return false;
