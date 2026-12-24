@@ -1464,7 +1464,7 @@ int AddObject(int type, int ox, int oy)
 			os->_oAnimFlag = OAM_NONE;
 		}
 	}
-	os->_oSolidFlag = ofd->oSolidFlags; // & 1; -- does not matter at the moment
+	os->_oSolidFlag = ofd->oSolidFlags;
 	os->_oBreak = ofd->oBreak;
 	// os->_oDelFlag = FALSE; - unused
 	os->_oTrapChance = 0;
@@ -1480,7 +1480,7 @@ int AddObject(int type, int ox, int oy)
 			os->_oVar4 = DOOR_CLOSED;
 			//os->_oPreFlag = OPR_NORMAL;
 			//os->_oSelFlag = 3;
-			//os->_oSolidFlag = FALSE; // TODO: should be TRUE;
+			//os->_oSolidFlag = 1;
 			//os->_oMissFlag = FALSE;
 			//os->_oDoorFlag = ldoor ? ODT_LEFT : ODT_RIGHT;
 			os->_oVar1 = dPiece[ox][oy]; // DOOR_PIECE_CLOSED
@@ -2072,7 +2072,7 @@ static void OpenDoor(ObjectStruct* os)
 	os->_oVar4 = DOOR_OPEN;
 	os->_oPreFlag = OPR_FLOOR;
 	os->_oSelFlag = (objectdata[OBJ_L1LDOOR].oSelFlag & ~1) | 4;
-	// TODO: set os->_oSolidFlag = FALSE;
+	os->_oSolidFlag = 0;
 	os->_oMissFlag = TRUE;
 	os->_oGfxFrame++;
 }
@@ -2082,7 +2082,7 @@ static void CloseDoor(ObjectStruct* os)
 	os->_oVar4 = DOOR_CLOSED;
 	os->_oPreFlag = OPR_NORMAL;
 	os->_oSelFlag = objectdata[OBJ_L1LDOOR].oSelFlag;
-	// TODO: set os->_oSolidFlag = TRUE;
+	os->_oSolidFlag = 1;
 	os->_oMissFlag = FALSE;
 	os->_oGfxFrame--;
 }
@@ -3322,7 +3322,7 @@ static void OperateArmorStand(int oi, bool sendmsg)
 	os->_oModeFlags &= ~OMF_ACTIVE;
 	os->_oSelFlag = 0;
 	os->_oAnimFrame = 0;
-	// os->_oSolidFlag = TRUE;
+	// os->_oSolidFlag = 1;
 	os->_oMissFlag = TRUE;
 
 	if (deltaload)
@@ -3392,7 +3392,7 @@ static void OperateWeaponRack(int oi, bool sendmsg)
 	os->_oModeFlags &= ~OMF_ACTIVE;
 	os->_oSelFlag = 0;
 	os->_oAnimFrame = 0;
-	// os->_oSolidFlag = TRUE;
+	// os->_oSolidFlag = 1;
 	os->_oMissFlag = TRUE;
 
 	if (deltaload)
@@ -3518,7 +3518,7 @@ static void OperateCrux(int oi, bool sendmsg)
 	os->_oAnimFlag = OAM_ONCE;
 	// os->_oAnimFrame = 1;
 	// os->_oAnimFrameLen = 1;
-	// os->_oSolidFlag = TRUE;
+	// os->_oSolidFlag = 1;
 	os->_oMissFlag = TRUE;
 	os->_oBreak = OBM_BROKEN;
 
@@ -3554,7 +3554,7 @@ static void OperateBarrel(int oi, bool sendmsg)
 	// os->_oAnimFlag = OAM_ONCE;
 	// os->_oAnimFrame = 1;
 	// os->_oAnimFrameLen = 1;
-	os->_oSolidFlag = FALSE;
+	os->_oSolidFlag = 0;
 	// os->_oMissFlag = TRUE;
 	xotype = os->_oBreak;
 	os->_oBreak = OBM_BROKEN;

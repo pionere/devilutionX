@@ -899,7 +899,7 @@ typedef struct ObjectStruct {
 	int _oAnimFrame; // Current frame of animation.
 	int _oAnimWidth;
 	//BOOL _oDelFlag;
-	BOOLEAN _oSolidFlag;
+	BYTE _oSolidFlag;
 	BYTE _oBreak; // object_break_mode
 	BYTE _oTrapChance;
 	BYTE _oUniqAnim;
@@ -1417,7 +1417,7 @@ typedef struct LSaveObjectStruct {
 	LE_INT32 voAnimLen;   // Number of frames in current animation
 	LE_INT32 voAnimFrame; // Current frame of animation.
 	int32_t voAnimWidthAlign;
-	BOOLEAN voSolidFlag;
+	BYTE voSolidFlag;
 	BYTE voBreak; // object_break_mode
 	BYTE voTrapChance;
 	BYTE voUniqAnim;
