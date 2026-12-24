@@ -5200,41 +5200,22 @@ void PreSpawnMinion(int mnum, int type, int level)
 bool SpawnMinion(int mnum, int dx, int dy, int type, int level, int hitpoints)
 {
 	MonsterStruct* mon;
-
-	static_assert(MAX_MINIONS == MAX_PLRS, "SpawnMinion requires that owner of a monster has the same id as the monster itself.");
 	if ((unsigned)mnum >= MAXMONSTERS) {
 		dev_fatal("SpawnMinion: Invalid monster %d", mnum);
 	}
-
+	static_assert(MAX_MINIONS == MAX_PLRS, "SpawnMinion requires that owner of a monster has the same id as the monster itself.");
 	const int pnum = mnum;
-	int sx, sy, i, j, tx, ty;
-	const int8_t* cr;
-	sx = plr._px;
-	sy = plr._py;
-	if (hitpoints > 0) {
-		// respawning a minion -> place it next to the player
-		dx = sx;
-		dy = sy;
-	}
-	static_assert(DBORDERX >= 5 && DBORDERY >= 5, "SpawnMinion expects a large enough border.");
-	static_assert(lengthof(CrawlNum) > 5, "SpawnMinion uses CrawlTable/CrawlNum up to radius 5.");
-	for (i = 0; i <= 5; i++) {
-		cr = &CrawlTable[CrawlNum[i]];
-		for (j = (BYTE)*cr; j > 0; j--) {
-			tx = dx + *++cr;
-			ty = dy + *++cr;
-			assert(IN_DUNGEON_AREA(tx, ty));
-			if (PosOkActor(tx, ty) && PosOkPortal(tx, ty) && PosOkTrig(tx, ty) && LineClear(sx, sy, tx, ty)) {
-				PreSpawnMinion(mnum, type, level);
-				ActivateSpawn(mnum, DungeonToDunPos(tx, ty), DIR_S);
-				mon = &monsters[mnum];
-				if (hitpoints > 0)
-					mon->_mhitpoints = std::min(hitpoints, mon->_mmaxhp);
-				mon->_mvid = currLvl._dLevelIdx != DLV_TOWN ? AddVision(mon->_mpos, PLR_MIN_VISRAD, false) : NO_VISION;
-				PlaySfxLoc(LS_GOLUM, mon->_mpos);
-				return true;
-			}
-		}
+	// respawning a minion -> place it next to the player
+	POS32 dp = hitpoints > 0 ? plr._ppos : DungeonToDunPos(dx, dy);
+	if (FindActorPlace(plr._ppos, dp)) {
+		PreSpawnMinion(mnum, type, level);
+		ActivateSpawn(mnum, dp, DIR_S);
+		mon = &monsters[mnum];
+		if (hitpoints > 0)
+			mon->_mhitpoints = std::min(hitpoints, mon->_mmaxhp);
+		mon->_mvid = currLvl._dLevelIdx != DLV_TOWN ? AddVision(mon->_mpos, PLR_MIN_VISRAD, false) : NO_VISION;
+		PlaySfxLoc(LS_GOLUM, mon->_mpos);
+		return true;
 	}
 	return false;
 }

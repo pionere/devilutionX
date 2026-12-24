@@ -2924,42 +2924,19 @@ int AddShroud(int mi, POS32 dp, int midir, int micaster, int misource, int spllv
  */
 int AddTown(int mi, POS32 dp, int midir, int micaster, int misource, int spllvl)
 {
-	int sx, sy, dx, dy, i, j, tx, ty;
-	POS32 tp;
-	const int8_t* cr;
 	// assert((micaster & MST_PLAYER) || micaster == MST_NA);
 	// assert((unsigned)misource < MAX_PLRS);
 	// the position of portals in town and recreated portals are fixed
 	if (currLvl._dType != DTYPE_TOWN && spllvl >= 0) {
-		static_assert(DBORDERX >= 5 && DBORDERY >= 5, "AddTown expects a large enough border.");
-		static_assert(lengthof(CrawlNum) > 5, "AddShroud uses CrawlTable/CrawlNum up to radius 5.");
-		sx = (unsigned)missile[mi]._misrcpos.x / DUN_WIDTH;
-		sy = (unsigned)missile[mi]._misrcpos.y / DUN_WIDTH;
-		dx = (unsigned)dp.x / DUN_WIDTH;
-		dy = (unsigned)dp.y / DUN_WIDTH;
-		for (i = 0; i <= 5; i++) {
-			cr = &CrawlTable[CrawlNum[i]];
-			for (j = (BYTE)*cr; j > 0; j--) {
-				tx = dx + *++cr;
-				ty = dy + *++cr;
-				assert(IN_DUNGEON_AREA(tx, ty));
-				if (PosOkActor(tx, ty) && PosOkPortal(tx, ty) && PosOkTrig(tx, ty) && LineClear(sx, sy, tx, ty)) {
-					goto done;
-				}
-			}
-		}
-		return MIRES_FAIL_DELETE;
-done:
-		tp = DungeonToDunPos(tx, ty);
-	} else {
-		tp = dp;
+		if (!FindActorPlace(missile[mi]._misrcpos, dp))
+			return MIRES_FAIL_DELETE;
 	}
 	// 'delete' previous portal of the misource
 	// assert(!missile[mi]._miDelFlag);
 	RemovePortalMissile(misource);
 	missile[mi]._miDelFlag = FALSE; // revert delete flag of the current missile
 	// setup the new portal
-	return AddPortal(mi, tp, 0, 0, misource, spllvl);
+	return AddPortal(mi, dp, 0, 0, misource, spllvl);
 }
 
 /**

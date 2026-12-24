@@ -35,6 +35,8 @@ POS32 GetPosShifted(POS32 p1, int dir);
  */
 bool FindPlace(const POS32 sp, int r, bool(*func)(POS32, POS32), POS32& dp);
 
+bool FindActorPlace(const POS32 sp, POS32& dp);
+
 DEVILUTION_END_NAMESPACE
 
 #endif /* __DUNGEON_H__ */

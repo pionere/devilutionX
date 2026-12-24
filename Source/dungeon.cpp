@@ -220,4 +220,29 @@ bool FindPlace(const POS32 sp, int r, bool (*func)(POS32, POS32), POS32& dp)
 	return false;
 }
 
+bool FindActorPlace(const POS32 sp, POS32& dp)
+{
+	int sx, sy, dx, dy, i, j, tx, ty;
+	const int8_t* cr;
+	sx = (unsigned)sp.x / DUN_WIDTH;
+	sy = (unsigned)sp.y / DUN_WIDTH;
+	dx = (unsigned)dp.x / DUN_WIDTH;
+	dy = (unsigned)dp.y / DUN_WIDTH;
+	static_assert(DBORDERX >= 5 && DBORDERY >= 5, "FindActorPlace expects a large enough border.");
+	static_assert(lengthof(CrawlNum) > 5, "FindActorPlace uses CrawlTable/CrawlNum up to radius 5.");
+	for (i = 0; i <= 5; i++) {
+		cr = &CrawlTable[CrawlNum[i]];
+		for (j = (BYTE)*cr; j > 0; j--) {
+			tx = dx + *++cr;
+			ty = dy + *++cr;
+			assert(IN_DUNGEON_AREA(tx, ty));
+			if (PosOkActor(tx, ty) && PosOkPortal(tx, ty) && PosOkTrig(tx, ty) && LineClear(sx, sy, tx, ty)) {
+				dp = DungeonToDunPos(tx, ty);
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 DEVILUTION_END_NAMESPACE
