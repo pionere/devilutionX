@@ -641,12 +641,19 @@ static int NextLibraryObj(int8_t type, bool notzhar, unsigned ver, int dx)
 }
 static void Theme_Library(int themeId)
 {
-	int xx, yy, dx, dy, type, t0, t1, t2;
+	int mx, my, xx, yy, dx, dy, type, t0, t1, t2;
 	const BYTE librnds[4] = { 1, 2, 2, 5 };
 	BYTE librnd;
 	ThemeStruct &theme = themes[themeId];
 	const bool placemonsters = /*QuestStatus(Q_ZHAR) &&*/ themeId != zharlib;
 	const int8_t* ptrn;
+
+	mx = 0;
+	if (!placemonsters && nummonsters < MAXMONSTERS) {
+		mx = theme._tsx1 + 3;
+		my = theme._tsy1 + 3;
+		AddMonsterAt(MT_ZHAR, mx, my);
+	}
 
 	xx = theme._tsObjX;
 	yy = theme._tsObjY;
@@ -695,7 +702,8 @@ static void Theme_Library(int themeId)
 	static_assert(OBJ_BOOK2R - 1 == OBJ_BOOK2RN, "Theme_Library depends on the order of OBJ_BOOK2R(N)");
 	for (xx = theme._tsx1 + 1; xx < theme._tsx2 - 1; xx++) {
 		for (yy = theme._tsy1 + 1; yy < theme._tsy2 - 1; yy++) {
-			if (CheckThemeObj3(xx, yy) && dMonster[xx][yy] == 0 && random_low(0, librnd) == 0) {
+			if (xx == mx && yy == my) continue;
+			if (CheckThemeObj3(xx, yy) && random_low(0, librnd) == 0) {
 				AddObject(type - (random_low(0, 2 * librnd) != 0 ? 1 : 0), xx, yy);
 			}
 		}

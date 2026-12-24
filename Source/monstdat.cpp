@@ -518,7 +518,7 @@ const UniqMonData uniqMonData[NUM_UMTYPES] = {
 //                  muType,      muLevelIdx,     mUnqFlags, mQuestId,  mtalkmsg
 /*UMT_GARBUD*/    { MT_NGOATMC,  DLV_CATHEDRAL4, 0,         Q_GARBUD,  TEXT_GARBUD1  },
 /*UMT_SKELKING*/  { MT_INVALID,  0,              0,         Q_INVALID, TEXT_NONE     },
-/*UMT_ZHAR*/      { MT_NMAGE,    DLV_CATACOMBS4, 0,         Q_ZHAR,    TEXT_ZHAR1    },
+/*UMT_ZHAR*/      { MT_NMAGE,    0,              0,         Q_INVALID, TEXT_ZHAR1    },
 /*UMT_SNOTSPIL*/  { MT_BFALLSP,  0,              0,         Q_INVALID, TEXT_BANNER10 },
 /*UMT_LAZARUS*/   { MT_BMAGE,    0,              0,         Q_INVALID, TEXT_VILE13   },
 /*UMT_RED_VEX*/   { MT_RSUCC,    0,              0,         Q_INVALID, TEXT_VILE13   },

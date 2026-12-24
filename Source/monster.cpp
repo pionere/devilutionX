@@ -727,7 +727,7 @@ static int PlaceMonster(int mtidx, int x, int y)
 	return mnum;
 }
 
-static int AddMonsterAt(int mtype, int x, int y)
+int AddMonsterAt(int mtype, int x, int y)
 {
 	int mtidx = AddMonsterType(mtype, FALSE);
 	return PlaceMonster(mtidx, x, y);
@@ -854,29 +854,20 @@ static void PlaceUniqueMonst(int uniqindex)
 	int count2;
 	int mnum, count;
 
-	switch (uniqindex) {
-	case UMT_ZHAR:
-		if (zharlib == -1)
-			return;
-		xp = themes[zharlib]._tsx1 + 3;
-		yp = themes[zharlib]._tsy1 + 3;
-		break;
-	default:
-		count = 1000;
-		while (true) {
-			xp = random_(91, DSIZEX) + DBORDERX;
-			yp = random_(91, DSIZEY) + DBORDERY;
-			static_assert(DBORDERX >= MON_PACK_DISTANCE, "PlaceUniqueMonst does not check IN_DUNGEON_AREA but expects a large enough border I.");
-			static_assert(DBORDERY >= MON_PACK_DISTANCE, "PlaceUniqueMonst does not check IN_DUNGEON_AREA but expects a large enough border II.");
-			bool visited[MON_PACK_SPACE][MON_PACK_SPACE] = { 0 };
-			count2 = MonPackSpace(xp, yp, MON_PACK_DISTANCE, MON_PACK_DISTANCE, visited);
-			if (count2 < 2 * MON_PACK_SIZE) {
-				if (count2 == 0 || --count != 0) {
-					continue;
-				}
+	count = 1000;
+	while (true) {
+		xp = random_(91, DSIZEX) + DBORDERX;
+		yp = random_(91, DSIZEY) + DBORDERY;
+		static_assert(DBORDERX >= MON_PACK_DISTANCE, "PlaceUniqueMonst does not check IN_DUNGEON_AREA but expects a large enough border I.");
+		static_assert(DBORDERY >= MON_PACK_DISTANCE, "PlaceUniqueMonst does not check IN_DUNGEON_AREA but expects a large enough border II.");
+		bool visited[MON_PACK_SPACE][MON_PACK_SPACE] = { 0 };
+		count2 = MonPackSpace(xp, yp, MON_PACK_DISTANCE, MON_PACK_DISTANCE, visited);
+		if (count2 < 2 * MON_PACK_SIZE) {
+			if (count2 == 0 || --count != 0) {
+				continue;
 			}
-			break;
 		}
+		break;
 	}
 	// assert(nummonsters < MAXMONSTERS);
 	mnum = AddMonsterAt(MT_UNIQUE_FIRST + uniqindex, xp, yp);
