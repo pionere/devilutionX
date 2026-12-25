@@ -672,7 +672,7 @@ void WakeNakrul()
 	if (!deltaload)
 		PlayMonSfx(MAX_MINIONS, MS_DEATH);
 	mon = &monsters[MAX_MINIONS];
-	// assert(mon->_mType == MT_UNIQUE_FIRST + MT_NAKRUL);
+	// assert(mon->_mType == MT_NAKRUL);
 	constexpr int targetRes = MORS_SLASH_PROTECTED | MORS_BLUNT_PROTECTED | MORS_PUNCTURE_PROTECTED | MORS_MAGIC_RESIST | MORS_FIRE_RESIST | MORS_LIGHTNING_RESIST | MORS_ACID_RESIST;
 	if (mon->_mMagicRes == targetRes) {
 		return;

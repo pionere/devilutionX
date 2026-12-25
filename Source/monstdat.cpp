@@ -474,7 +474,7 @@ const BYTE MonstConvTbl[128] = {
         MT_SNOTSPIL, // Snotspill from banner2.dun
         MT_WARLORD,
 #ifdef HELLFIRE
-        MT_UNIQUE_FIRST + UMT_NAKRUL,
+        MT_NAKRUL,
 #else
         0,
 #endif
