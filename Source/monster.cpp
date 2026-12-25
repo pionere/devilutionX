@@ -257,7 +257,7 @@ static void InitMonsterStats(int midx)
 {
 	MapMonData* cmon;
 	const MonsterData* mdata;
-	unsigned baseLvl, lvlBonus, monLvl;
+	unsigned baseLvl, monLvl;
 
 	cmon = &mapMonTypes[midx];
 
@@ -265,7 +265,6 @@ static void InitMonsterStats(int midx)
 
 	cmon->cmName = mdata->mName;
 	cmon->cmFileNum = mdata->moFileNum;
-	cmon->cmLevel = mdata->mLevel;
 	cmon->cmSelFlag = mdata->mSelFlag;
 	cmon->cmAI = mdata->mAI;
 	cmon->cmFlags = mdata->mFlags;
@@ -283,17 +282,16 @@ static void InitMonsterStats(int midx)
 	cmon->cmMinHP = mdata->mMinHP;
 	cmon->cmMaxHP = mdata->mMaxHP;
 
-	lvlBonus = currLvl._dLevelBonus;
-	cmon->cmAI.aiInt += lvlBonus / 16;
+	monLvl = currLvl._dLevel;
+	cmon->cmAI.aiInt += monLvl / 16;
 
-	cmon->cmHit += lvlBonus * 5 / 2;
-	cmon->cmHit2 += lvlBonus * 5 / 2;
-	cmon->cmMagic += lvlBonus * 5 / 2;
-	cmon->cmEvasion += lvlBonus * 5 / 2;
-	cmon->cmArmorClass += lvlBonus * 5 / 2;
+	cmon->cmHit += monLvl * 5 / 2;
+	cmon->cmHit2 += monLvl * 5 / 2;
+	cmon->cmMagic += monLvl * 5 / 2;
+	cmon->cmEvasion += monLvl * 5 / 2;
+	cmon->cmArmorClass += monLvl * 5 / 2;
 
-	baseLvl = cmon->cmLevel;
-	monLvl = baseLvl + lvlBonus;
+	baseLvl = MON_BASE_LEVEL;
 	cmon->cmLevel = monLvl;
 	cmon->cmMinHP = monLvl * cmon->cmMinHP / baseLvl;
 	cmon->cmMaxHP = monLvl * cmon->cmMaxHP / baseLvl;
@@ -3940,7 +3938,7 @@ void MAI_BldGolem(int mnum)
 	const unsigned MAX_HEAL_DIST2 = 8 * 8 * DUN_DIST2;
 	if ((gdwGameLogicTurn % (MAX_HEAL_DIST2 / DUN_DIST2)) < GetDunDistance2(mon->_mpos, plx(mnum)._ppos) / DUN_DIST2)
 		return; // player is too far away -> skip
-	for (int i = (mon->_mLevel - monsterdata[MT_BLDGOLEM].mLevel) >> 4; i >= 0; i--) {
+	for (int i = (mon->_mLevel - MINION_BASE_LEVEL) >> 4; i >= 0; i--) {
 		mhp = mon->_mhitpoints * plx(mnum)._pMaxHP;
 		php = mon->_mmaxhp * plx(mnum)._pHitPoints;
 		if (mhp == php) break;
@@ -5059,7 +5057,7 @@ void PreSpawnMinion(int mnum, int type, int level)
 	InitMonster(mnum, DIR_S, mtidx, { 0, 0 }); // reset goal, enemy (+last)
 
 	assert((unsigned)level <= UINT8_MAX);
-	unsigned lvlBonus = level;
+	unsigned monLvl = MINION_BASE_LEVEL + level;
 
 	mon = &monsters[mnum];
 	mon->_mMType = type;
@@ -5067,15 +5065,14 @@ void PreSpawnMinion(int mnum, int type, int level)
 	mon->_mmode = MM_RESERVED;
 	mon->_mFlags |= MFLAG_NOCORPSE | MFLAG_NODROP;
 	mon->_mAI = currLvl._dLevelIdx != DLV_TOWN ? mmData.mAI : follow;
-	mon->_mAI.aiInt = monData.mAI.aiInt + lvlBonus / 16;
-	mon->_mHit = monData.mHit + lvlBonus * 5 / 2;
-	// mon->_mHit2 = monData.mHit2 + lvlBonus * 5 / 2;
-	// mon->_mMagic = monData.mMagic + lvlBonus * 5 / 2;
-	mon->_mEvasion = monData.mEvasion + lvlBonus * 5 / 2;
-	mon->_mArmorClass = monData.mArmorClass + lvlBonus * 5 / 2;
+	mon->_mAI.aiInt = monData.mAI.aiInt + monLvl / 16;
+	mon->_mHit = monData.mHit + monLvl * 5 / 2;
+	// mon->_mHit2 = monData.mHit2 + monLvl * 5 / 2;
+	// mon->_mMagic = monData.mMagic + monLvl * 5 / 2;
+	mon->_mEvasion = monData.mEvasion + monLvl * 5 / 2;
+	mon->_mArmorClass = monData.mArmorClass + monLvl * 5 / 2;
 
-	int baseLvl = monData.mLevel;
-	int monLvl = baseLvl + lvlBonus;
+	unsigned baseLvl = MON_BASE_LEVEL;
 	mon->_mLevel = monLvl;
 	mon->_mhitpoints = mon->_mmaxhp = (monLvl * monData.mMaxHP / baseLvl) << 6;
 	mon->_mExp = 0; // monLvl * mon->_mExp / baseLvl;

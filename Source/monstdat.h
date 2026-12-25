@@ -12,6 +12,12 @@ DEVILUTION_BEGIN_NAMESPACE
 extern "C" {
 #endif
 
+/** Base monster level to calculate hp, xp and damage of the monster. */
+#define MON_BASE_LEVEL 32
+
+/** Base minion level. */
+#define MINION_BASE_LEVEL 12
+
 extern const MonsterData monsterdata[NUM_MTYPES];
 extern const MonFileData monfiledata[NUM_MOFILE];
 extern const BYTE MonstConvTbl[128];

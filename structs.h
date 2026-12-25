@@ -642,14 +642,13 @@ static_warning((sizeof(MonAnimStruct) & (sizeof(MonAnimStruct) - 1)) == 64, "Ali
 
 typedef struct MonsterAI {
 	BYTE aiType; // _monster_ai
-	BYTE aiInt;
+	int8_t aiInt;
 	BYTE aiParam1;
 	BYTE aiParam2;
 } MonsterAI;
 
 typedef struct MonsterData {
 	uint16_t moFileNum; // _monster_gfx_id
-	BYTE mLevel;
 	BYTE mSelFlag;
 	BYTE mTransFile;
 	const char* mName;
@@ -657,20 +656,20 @@ typedef struct MonsterData {
 	uint16_t mMinHP;
 	uint16_t mMaxHP;
 	unsigned mFlags;  // _monster_flag
-	uint16_t mHit;    // hit chance (melee+projectile)
+	int16_t mHit;    // hit chance (melee+projectile)
 	BYTE mMinDamage;
 	BYTE mMaxDamage;
-	uint16_t mHit2;   // hit chance of special melee attacks
+	int16_t mHit2;   // hit chance of special melee attacks
 	BYTE mMinDamage2;
 	BYTE mMaxDamage2;
-	BYTE mMagic;      // hit chance of magic-projectile
-	BYTE mMagic2;     // unused
-	BYTE mArmorClass; // AC+evasion: used against physical-hit (melee+projectile)
-	BYTE mEvasion;    // evasion: used against magic-projectile
+	int8_t mMagic;      // hit chance of magic-projectile
+	int8_t mMagic2;     // unused
+	int8_t mArmorClass; // AC+evasion: used against physical-hit (melee+projectile)
+	int8_t mEvasion;    // evasion: used against magic-projectile
 	uint16_t mMagicRes;  // resistances in normal and nightmare difficulties (_monster_resistance)
 	uint16_t mMagicRes2; // resistances in hell difficulty (_monster_resistance)
 	uint16_t mExp;
-	ALIGNMENT(5, 3)
+	ALIGNMENT(6, 3)
 } MonsterData;
 #if defined(X86_32bit_COMP) || defined(X86_64bit_COMP)
 static_warning((sizeof(MonsterData) & (sizeof(MonsterData) - 1)) == 0, "Align MonsterData to power of 2 for better performance.");
@@ -2023,7 +2022,6 @@ typedef struct LevelStruct {
 	int _dType;       // cached type of the level (dungeon_type)
 	int _dDunType;    // cached type of the dungeon (dungeon_gen_type)
 	int _dLevelPlyrs; // cached number of players when the level was 'initialized'
-	int _dLevelBonus; // cached level bonus
 } LevelStruct;
 
 typedef struct LevelFileData {
