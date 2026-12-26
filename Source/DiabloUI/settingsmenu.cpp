@@ -37,16 +37,16 @@ void UiSettingsDialog()
 		while (UiPeekAndHandleEvents(&event)) {
 			switch (event.type) {
 			case DVL_WM_MOUSEMOVE:
-				gmenu_on_mouse_move();
+				gamemenu_on_mouse_move();
 				break;
 			case DVL_WM_LBUTTONDOWN:
-				gmenu_presskey(DVL_VK_LBUTTON);
+				gamemenu_presskey(DVL_VK_LBUTTON);
 				break;
 			case DVL_WM_LBUTTONUP:
-				gmenu_left_mouse(false);
+				gamemenu_left_mouse(false);
 				break;
 			case DVL_WM_KEYDOWN:
-				gmenu_presskey(event.vkcode);
+				gamemenu_presskey(event.vkcode);
 				break;
 			}
 		}
