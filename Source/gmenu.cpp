@@ -79,7 +79,6 @@ static void gmenu_enter()
 static void gmenu_left_right(bool isRight)
 {
 	TMenuItem* pItem = &gpCurrentMenu[guCurrItemIdx];
-	int step, steps;
 
 	if (!(pItem->dwFlags & GMF_SLIDER)) {
 		if (isRight) {
@@ -234,7 +233,6 @@ void gmenu_presskey(int vkey)
 
 static void gmenu_mouse_slider()
 {
-	TMenuItem* pItem;
 	int offset;
 
 	offset = MousePos.x - (SCREEN_MIDX(SLIDER_ROW_WIDTH) + SLIDER_OFFSET + SLIDER_BORDER + SLIDER_BUTTON_WIDTH / 2);
