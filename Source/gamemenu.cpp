@@ -98,18 +98,29 @@ static void gamemenu_update_settings()
 {
 }
 
+void gamemenu_init()
+{
+	InitGMenu();
+}
+
+void gamemenu_free()
+{
+	FreeGMenu();
+}
+
 /* Initalize the settings-menu in the main menu */
 void gamemenu_main_on()
 {
-	InitGMenu();
+	gamemenu_init();
 	gnNumSubmenus = 0;
 	gamemenu_settings(true);
 }
 
+/* close the (settings-)menu in the main menu */
 void gamemenu_main_off()
 {
 	gmenu_set_items(NULL, 0, NULL);
-	FreeGMenu();
+	gamemenu_free();
 }
 
 bool gamemenu_is_active()

@@ -12,6 +12,8 @@ DEVILUTION_BEGIN_NAMESPACE
 extern "C" {
 #endif
 
+void gamemenu_init();
+void gamemenu_free();
 /* Initalize the settings-menu in the main menu */
 void gamemenu_main_on();
 /* close the (settings-)menu in the main menu */

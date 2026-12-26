@@ -1440,7 +1440,7 @@ static WNDPROC InitGameFX()
 	// InitHelp(); // values -- unnecessary since the player can not leave the game with active help
 	InitControlPan(); // gfx + values
 	InitInv();        // gfx + values
-	InitGMenu();      // gfx
+	gamemenu_init();  // gfx
 	InitQuestGFX();   // gfx + values
 	InitStoresOnce(); // values (some stored in savefiles)
 	for (i = 0; i < (IsLocalGame ? 1 : MAX_PLRS); i++)
@@ -1470,7 +1470,7 @@ static void FreeGameFX()
 
 	FreeControlPan();
 	FreeInvGFX();
-	FreeGMenu();
+	gamemenu_free();
 	FreeQuestGFX();
 
 	for (i = 0; i < MAX_PLRS; i++)
