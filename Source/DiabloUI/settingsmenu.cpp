@@ -28,7 +28,7 @@ void UiSettingsDialog()
 	gUiItems.push_back(new UiCustom(gmenu_draw, rect0));
 	UiInitScreen(0, NULL, NULL, NULL);
 	// initialize gamemenu
-	gamemenu_main();
+	gamemenu_main_on();
 	settingsMenu = gpCurrentMenu;
 
 	Dvl_Event event;
@@ -57,8 +57,7 @@ void UiSettingsDialog()
 	PlaySfx(IS_TITLSLCT); // TODO: UiFocusNavigationSelect/UiPlaySelectSound ? (needs UiInitScreen)
 	//PaletteFadeOut();
 	// free gamemenu
-	gmenu_set_items(NULL, 0, NULL);
-	FreeGMenu();
+	gamemenu_main_off();
 	// free the UI
 	// FreeBackgroundArt();
 	UiClearItems();

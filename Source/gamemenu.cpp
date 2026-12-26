@@ -99,11 +99,17 @@ static void gamemenu_update_settings()
 }
 
 /* Initalize the settings-menu in the main menu */
-void gamemenu_main()
+void gamemenu_main_on()
 {
 	InitGMenu();
 	gnNumSubmenus = 0;
 	gamemenu_settings(true);
+}
+
+void gamemenu_main_off()
+{
+	gmenu_set_items(NULL, 0, NULL);
+	FreeGMenu();
 }
 
 static void gamemenu_large()
