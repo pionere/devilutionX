@@ -15,20 +15,6 @@
 
 DEVILUTION_BEGIN_NAMESPACE
 
-// Forward-declare menu handlers, used by the global menu structs below.
-static void gamemenu_previous();
-static void gamemenu_new_game();
-static void gamemenu_exit_game();
-//static void gamemenu_load_game();
-static void gamemenu_save_game();
-static void gamemenu_open_chat();
-static void gamemenu_restart_town();
-static void gamemenu_settings();
-static void gamemenu_music_volume(int volume);
-static void gamemenu_sound_volume(int volume);
-static void gamemenu_gamma(int gamma);
-static void gamemenu_speed(int speed);
-
 /** Contains the game menu items of the single player menu. */
 static TMenuItem sgSingleMenu[] = {
 	// clang-format off
@@ -99,32 +85,48 @@ static void gamemenu_update_settings()
 {
 }
 
-static void event_handler_multi(int eventType, int itemIdx, int param)
+#ifndef NOSOUND
+static void gamemenu_sound_music_update_slider(/*const char *const *names,*/ TMenuItem* menu_item, int volume)
 {
-	// assert(eventType == GME_SELECT);
-	switch (itemIdx) {
-/*settings*/ case 0: gamemenu_settings();     break;
-/*new game*/ case 1: gamemenu_new_game();     break;
-/*openchat*/ case 2: gamemenu_open_chat();    break;
-/*restart*/  case 3: gamemenu_restart_town(); break;
-/*exitgame*/ case 4: gamemenu_exit_game();    break;
-             default: ASSUME_UNREACHABLE; break;
-	}
+	assert(gbSndInited);
+	//if (!gbSndInited)
+	//	return;
+	//menu_item->dwFlags |= GMF_ENABLED | GMF_SLIDER;
+	//menu_item->pszStr = *names;
+	static_assert(((VOLUME_MAX - VOLUME_MIN) % 16) == 0, "sfx slider expects a volume range divisible by 16.");
+	gmenu_slider_steps(menu_item, 16 /*(VOLUME_MAX - VOLUME_MIN) / 100*/);
+	gmenu_slider_set(menu_item, VOLUME_MIN, VOLUME_MAX, volume);
 }
 
-static void event_handler_single(int eventType, int itemIdx, int param)
+static void gamemenu_get_music()
 {
-	// assert(eventType == GME_SELECT);
-	switch (itemIdx) {
-/*settings*/ case 0: gamemenu_settings();  break;
-/*new game*/ case 1: gamemenu_new_game();  break;
-/*loadgame*///case 2: gamemenu_load_game(); break;
-/*savegame*/ case 2: gamemenu_save_game(); break;
-/*exitgame*/ case 3: gamemenu_exit_game(); break;
-             default: ASSUME_UNREACHABLE;  break;
-	}
+	gamemenu_sound_music_update_slider(/*music_toggle_names,*/ &sgSettingsMenu[0], gnMusicVolume);
 }
-#ifndef NOSOUND
+
+static void gamemenu_get_sound()
+{
+	gamemenu_sound_music_update_slider(/*sound_toggle_names,*/ &sgSettingsMenu[1], gnSoundVolume);
+}
+
+static void gamemenu_music_volume(int volume)
+{
+	bool musicOn;
+
+	sound_set_music_volume(volume);
+	musicOn = gbMusicOn;
+	if (volume == VOLUME_MIN) {
+		// assert(!gbMusicOn);
+		if (musicOn)
+			music_stop();
+	} else {
+		// assert(gbMusicOn);
+		if (!musicOn)
+			music_start(AllLevels[currLvl._dLevelNum].dMusic);
+	}
+	gamemenu_get_music();
+	PlaySfx(IS_TITLEMOV);
+}
+
 static void gamemenu_music_toggle()
 {
 	gamemenu_music_volume(gbMusicOn ? VOLUME_MIN : VOLUME_MAX);
@@ -145,6 +147,23 @@ static void gamemenu_music_set(int param)
 {
 	static_assert((VOLUME_MAX / SLIDER_PRECISION) * SLIDER_PRECISION == VOLUME_MAX, "gamemenu_music_set lose volume");
 	gamemenu_music_volume(param * (VOLUME_MAX / SLIDER_PRECISION));
+}
+
+static void gamemenu_sound_volume(int volume)
+{
+	bool soundOn;
+
+	sound_set_sound_volume(volume);
+	soundOn = gbSoundOn;
+	if (volume == VOLUME_MIN) {
+		// assert(!gbSoundOn);
+		if (soundOn)
+			StopSFX();
+	} else {
+		; // assert(gbSoundOn);
+	}
+	gamemenu_get_sound();
+	PlaySfx(IS_TITLEMOV);
 }
 
 static void gamemenu_sound_toggle()
@@ -169,6 +188,19 @@ static void gamemenu_sound_set(int param)
 	gamemenu_sound_volume(VOLUME_MIN + param * ((VOLUME_MAX - VOLUME_MIN) / SLIDER_PRECISION));
 }
 #endif
+static void gamemenu_get_gamma()
+{
+	gmenu_slider_steps(&sgSettingsMenu[2], 14 /*(100 - 30) / 5*/);
+	gmenu_slider_set(&sgSettingsMenu[2], 30, 100, 130 - GetGamma());
+}
+
+static void gamemenu_gamma(int gamma)
+{
+	SetGamma(gamma);
+	gamemenu_get_gamma();
+	PlaySfx(IS_TITLEMOV);
+}
+
 static void gamemenu_gamma_toggle()
 {
 	int gamma;
@@ -196,6 +228,40 @@ static void gamemenu_gamma_set(int param)
 	gamemenu_gamma(100 + param * (30 - 100) / SLIDER_PRECISION);
 }
 
+static void gamemenu_get_speed()
+{
+	TMenuItem* pItem = &sgSettingsMenu[3];
+
+	// speed can not be changed in multi-player mode if not in the main menu
+	if (IsMultiGame && gbRunGame) {
+		pItem->dwFlags = 0; // &= ~(GMF_ENABLED | GMF_SLIDER);
+		const char* speed = "Speed: Normal";
+		if (gnTicksRate >= SPEED_FAST)
+			speed = "Speed: Fast";
+		if (gnTicksRate >= SPEED_FASTER)
+			speed = "Speed: Faster";
+		if (gnTicksRate >= SPEED_FASTEST)
+			speed = "Speed: Fastest";
+		pItem->pszStr = speed;
+		return;
+	}
+
+	pItem->dwFlags = GMF_ENABLED | GMF_SLIDER; // |= GMF_ENABLED | GMF_SLIDER;
+
+	pItem->pszStr = "Speed";
+	gmenu_slider_steps(pItem, SPEED_FASTEST - SPEED_NORMAL);
+	gmenu_slider_set(pItem, SPEED_NORMAL, SPEED_FASTEST, gnTicksRate);
+}
+
+static void gamemenu_speed(int speed)
+{
+	gnTicksRate = speed;
+	gnTickDelay = 1000 / speed;
+	setIniInt("Diablo", "Game Speed", speed);
+	gamemenu_get_speed();
+	PlaySfx(IS_TITLEMOV);
+}
+
 static void gamemenu_speed_toggle()
 {
 	gamemenu_speed(gnTicksRate == SPEED_NORMAL ? SPEED_FASTEST : SPEED_NORMAL);
@@ -214,6 +280,75 @@ static void gamemenu_speed_change(int param)
 static void gamemenu_speed_set(int param)
 {
 	gamemenu_speed(SPEED_NORMAL + param * (SPEED_FASTEST - SPEED_NORMAL) / SLIDER_PRECISION);
+}
+
+/*static void gamemenu_load_game()
+{
+	WNDPROC saveProc = SetWindowProc(DisableInputWndProc);
+	gamemenu_off();
+	NewCursor(CURSOR_NONE);
+	InitDiabloMsg(EMSG_LOADING);
+	// gbRedrawFlags |= REDRAW_DRAW_ALL;
+	scrollrt_render_game();
+	gbDeathflag = MDM_ALIVE;
+	// gbZoomInFlag = false;
+	FreeLevelMem();
+	LoadGame();
+	ClrDiabloMsg();
+	PaletteFadeOut();
+	InitLevelCursor();
+	gbRedrawFlags = REDRAW_RECALC_FLASKS; // | REDRAW_DRAW_ALL;
+	scrollrt_render_game();
+	LoadPWaterPalette();
+	PaletteFadeIn(false);
+	interface_msg_pump();
+	SetWindowProc(saveProc);
+}*/
+
+static void gamemenu_save_game()
+{
+	WNDPROC saveProc = SetWindowProc(DisableInputWndProc);
+	assert(saveProc == GameWndProc);
+	gamemenu_off();
+	// NewCursor(CURSOR_NONE);
+	// InitDiabloMsg(EMSG_SAVING);
+	// gbRedrawFlags |= REDRAW_DRAW_ALL;
+	scrollrt_render_game();
+	SaveGame();
+	// ClrDiabloMsg();
+	EventPlrMsg("Game saved.");
+	// InitLevelCursor();
+	// gbRedrawFlags |= REDRAW_DRAW_ALL;
+	interface_msg_pump();
+	SetWindowProc(GameWndProc); // saveProc);
+}
+
+static void gamemenu_open_chat()
+{
+	gamemenu_off();
+	StartPlrMsg();
+}
+
+static void gamemenu_restart_town()
+{
+	NetSendCmd(CMD_RETOWN);
+}
+
+static void gamemenu_previous()
+{
+	gamemenu_on();
+}
+
+static void gamemenu_new_game()
+{
+	gamemenu_off();
+	NetSendCmd(CMD_DISCONNECT);
+}
+
+static void gamemenu_exit_game()
+{
+	gamemenu_new_game();
+	gbRunGameResult = false;
 }
 
 static void event_handler_settings(int eventType, int itemIdx, int param)
@@ -254,6 +389,43 @@ static void event_handler_settings(int eventType, int itemIdx, int param)
 		}
 		break;
 	default: ASSUME_UNREACHABLE; break;
+	}
+}
+
+static void gamemenu_settings()
+{
+#ifndef NOSOUND
+	gamemenu_get_music();
+	gamemenu_get_sound();
+#endif
+	gamemenu_get_gamma();
+	gamemenu_get_speed();
+	gmenu_init_items(sgSettingsMenu, lengthof(sgSettingsMenu), event_handler_settings, gamemenu_update_settings);
+}
+
+static void event_handler_multi(int eventType, int itemIdx, int param)
+{
+	// assert(eventType == GME_SELECT);
+	switch (itemIdx) {
+/*settings*/ case 0: gamemenu_settings();     break;
+/*new game*/ case 1: gamemenu_new_game();     break;
+/*openchat*/ case 2: gamemenu_open_chat();    break;
+/*restart*/  case 3: gamemenu_restart_town(); break;
+/*exitgame*/ case 4: gamemenu_exit_game();    break;
+             default: ASSUME_UNREACHABLE; break;
+	}
+}
+
+static void event_handler_single(int eventType, int itemIdx, int param)
+{
+	// assert(eventType == GME_SELECT);
+	switch (itemIdx) {
+/*settings*/ case 0: gamemenu_settings();  break;
+/*new game*/ case 1: gamemenu_new_game();  break;
+/*loadgame*///case 2: gamemenu_load_game(); break;
+/*savegame*/ case 2: gamemenu_save_game(); break;
+/*exitgame*/ case 3: gamemenu_exit_game(); break;
+             default: ASSUME_UNREACHABLE;  break;
 	}
 }
 
@@ -325,198 +497,6 @@ void gamemenu_off()
 	gmenu_init_items(NULL, 0, NULL, NULL);
 	// resume game
 	diablo_pause_game(false);
-}
-
-static void gamemenu_previous()
-{
-	gamemenu_on();
-}
-
-static void gamemenu_new_game()
-{
-	gamemenu_off();
-	NetSendCmd(CMD_DISCONNECT);
-}
-
-static void gamemenu_exit_game()
-{
-	gamemenu_new_game();
-	gbRunGameResult = false;
-}
-
-/*static void gamemenu_load_game()
-{
-	WNDPROC saveProc = SetWindowProc(DisableInputWndProc);
-	gamemenu_off();
-	NewCursor(CURSOR_NONE);
-	InitDiabloMsg(EMSG_LOADING);
-	// gbRedrawFlags |= REDRAW_DRAW_ALL;
-	scrollrt_render_game();
-	gbDeathflag = MDM_ALIVE;
-	// gbZoomInFlag = false;
-	FreeLevelMem();
-	LoadGame();
-	ClrDiabloMsg();
-	PaletteFadeOut();
-	InitLevelCursor();
-	gbRedrawFlags = REDRAW_RECALC_FLASKS; // | REDRAW_DRAW_ALL;
-	scrollrt_render_game();
-	LoadPWaterPalette();
-	PaletteFadeIn(false);
-	interface_msg_pump();
-	SetWindowProc(saveProc);
-}*/
-
-static void gamemenu_save_game()
-{
-	WNDPROC saveProc = SetWindowProc(DisableInputWndProc);
-	assert(saveProc == GameWndProc);
-	gamemenu_off();
-	// NewCursor(CURSOR_NONE);
-	// InitDiabloMsg(EMSG_SAVING);
-	// gbRedrawFlags |= REDRAW_DRAW_ALL;
-	scrollrt_render_game();
-	SaveGame();
-	// ClrDiabloMsg();
-	EventPlrMsg("Game saved.");
-	// InitLevelCursor();
-	// gbRedrawFlags |= REDRAW_DRAW_ALL;
-	interface_msg_pump();
-	SetWindowProc(GameWndProc); // saveProc);
-}
-
-static void gamemenu_open_chat()
-{
-	gamemenu_off();
-	StartPlrMsg();
-}
-
-static void gamemenu_restart_town()
-{
-	NetSendCmd(CMD_RETOWN);
-}
-
-static void gamemenu_sound_music_update_slider(/*const char *const *names,*/ TMenuItem* menu_item, int volume)
-{
-#ifndef NOSOUND
-	assert(gbSndInited);
-	//if (!gbSndInited)
-	//	return;
-	//menu_item->dwFlags |= GMF_ENABLED | GMF_SLIDER;
-	//menu_item->pszStr = *names;
-	static_assert(((VOLUME_MAX - VOLUME_MIN) % 16) == 0, "sfx slider expects a volume range divisible by 16.");
-	gmenu_slider_steps(menu_item, 16 /*(VOLUME_MAX - VOLUME_MIN) / 100*/);
-	gmenu_slider_set(menu_item, VOLUME_MIN, VOLUME_MAX, volume);
-#else
-	//menu_item->dwFlags &= ~(GMF_ENABLED | GMF_SLIDER);
-	//menu_item->pszStr = names[1];
-#endif
-}
-
-static void gamemenu_get_music()
-{
-	gamemenu_sound_music_update_slider(/*music_toggle_names,*/ &sgSettingsMenu[0], gnMusicVolume);
-}
-
-static void gamemenu_get_sound()
-{
-	gamemenu_sound_music_update_slider(/*sound_toggle_names,*/ &sgSettingsMenu[1], gnSoundVolume);
-}
-
-static void gamemenu_get_gamma()
-{
-	gmenu_slider_steps(&sgSettingsMenu[2], 14 /*(100 - 30) / 5*/);
-	gmenu_slider_set(&sgSettingsMenu[2], 30, 100, 130 - GetGamma());
-}
-
-static void gamemenu_get_speed()
-{
-	TMenuItem* pItem = &sgSettingsMenu[3];
-
-	// speed can not be changed in multi-player mode if not in the main menu
-	if (IsMultiGame && gbRunGame) {
-		pItem->dwFlags = 0; // &= ~(GMF_ENABLED | GMF_SLIDER);
-		const char* speed = "Speed: Normal";
-		if (gnTicksRate >= SPEED_FAST)
-			speed = "Speed: Fast";
-		if (gnTicksRate >= SPEED_FASTER)
-			speed = "Speed: Faster";
-		if (gnTicksRate >= SPEED_FASTEST)
-			speed = "Speed: Fastest";
-		pItem->pszStr = speed;
-		return;
-	}
-
-	pItem->dwFlags = GMF_ENABLED | GMF_SLIDER; // |= GMF_ENABLED | GMF_SLIDER;
-
-	pItem->pszStr = "Speed";
-	gmenu_slider_steps(pItem, SPEED_FASTEST - SPEED_NORMAL);
-	gmenu_slider_set(pItem, SPEED_NORMAL, SPEED_FASTEST, gnTicksRate);
-}
-
-static void gamemenu_settings()
-{
-	gamemenu_get_music();
-	gamemenu_get_sound();
-	gamemenu_get_gamma();
-	gamemenu_get_speed();
-	gmenu_init_items(sgSettingsMenu, lengthof(sgSettingsMenu), event_handler_settings, gamemenu_update_settings);
-}
-
-static void gamemenu_music_volume(int volume)
-{
-#ifndef NOSOUND
-	bool musicOn;
-
-	sound_set_music_volume(volume);
-	musicOn = gbMusicOn;
-	if (volume == VOLUME_MIN) {
-		// assert(!gbMusicOn);
-		if (musicOn)
-			music_stop();
-	} else {
-		// assert(gbMusicOn);
-		if (!musicOn)
-			music_start(AllLevels[currLvl._dLevelNum].dMusic);
-	}
-	gamemenu_get_music();
-	PlaySfx(IS_TITLEMOV);
-#endif
-}
-
-static void gamemenu_sound_volume(int volume)
-{
-#ifndef NOSOUND
-	bool soundOn;
-
-	sound_set_sound_volume(volume);
-	soundOn = gbSoundOn;
-	if (volume == VOLUME_MIN) {
-		// assert(!gbSoundOn);
-		if (soundOn)
-			StopSFX();
-	} else {
-		; // assert(gbSoundOn);
-	}
-	gamemenu_get_sound();
-	PlaySfx(IS_TITLEMOV);
-#endif
-}
-
-static void gamemenu_gamma(int gamma)
-{
-	SetGamma(gamma);
-	gamemenu_get_gamma();
-	PlaySfx(IS_TITLEMOV);
-}
-
-static void gamemenu_speed(int speed)
-{
-	gnTicksRate = speed;
-	gnTickDelay = 1000 / speed;
-	setIniInt("Diablo", "Game Speed", speed);
-	gamemenu_get_speed();
-	PlaySfx(IS_TITLEMOV);
 }
 
 #define SMALLMENU_OFFSETX (FOCUS_MINI + 10)
