@@ -23,7 +23,7 @@ void UiSettingsDialog()
 	LoadBackgroundArt(NULL, "ui_art\\menu.pal");
 	// UiAddBackground();
 	SDL_Rect rect0 = { 0, 0, 0, 0 };
-	gUiItems.push_back(new UiCustom(gmenu_draw, rect0));
+	gUiItems.push_back(new UiCustom(gamemenu_draw, rect0));
 	UiInitScreen(0, NULL, NULL, NULL);
 	// initialize gamemenu
 	gamemenu_main_on();
