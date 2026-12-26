@@ -276,7 +276,7 @@ static void gamemenu_restart_town()
 	NetSendCmd(CMD_RETOWN);
 }
 
-static void gamemenu_sound_music_toggle(/*const char *const *names,*/ TMenuItem* menu_item, int volume)
+static void gamemenu_sound_music_update_slider(/*const char *const *names,*/ TMenuItem* menu_item, int volume)
 {
 #ifndef NOSOUND
 	assert(gbSndInited);
@@ -295,12 +295,12 @@ static void gamemenu_sound_music_toggle(/*const char *const *names,*/ TMenuItem*
 
 static void gamemenu_get_music()
 {
-	gamemenu_sound_music_toggle(/*music_toggle_names,*/ &sgSettingsMenu[0], gnMusicVolume);
+	gamemenu_sound_music_update_slider(/*music_toggle_names,*/ &sgSettingsMenu[0], gnMusicVolume);
 }
 
 static void gamemenu_get_sound()
 {
-	gamemenu_sound_music_toggle(/*sound_toggle_names,*/ &sgSettingsMenu[1], gnSoundVolume);
+	gamemenu_sound_music_update_slider(/*sound_toggle_names,*/ &sgSettingsMenu[1], gnSoundVolume);
 }
 
 static void gamemenu_get_gamma()
