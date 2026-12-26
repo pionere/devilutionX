@@ -26,16 +26,6 @@ void gmenu_left_mouse(bool isDown);
 void gmenu_enable(TMenuItem* pMenuItem, bool enable);
 void gmenu_update();
 
-/**
- * @brief Set the TMenuItem slider position based on the given value
- */
-void gmenu_slider_setup(TMenuItem* pItem, int min, int max, int steps, int value);
-
-/**
- * @brief Get the current value for the slider
- */
-int gmenu_slider_get(TMenuItem* pItem, int min, int max);
-
 #ifdef __cplusplus
 }
 #endif

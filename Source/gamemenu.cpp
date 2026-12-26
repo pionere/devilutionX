@@ -86,27 +86,6 @@ static void gamemenu_update_settings()
 }
 
 #ifndef NOSOUND
-static void gamemenu_sound_music_update_slider(/*const char *const *names,*/ TMenuItem* menu_item, int volume)
-{
-	assert(gbSndInited);
-	//if (!gbSndInited)
-	//	return;
-	//menu_item->dwFlags |= GMF_ENABLED | GMF_SLIDER;
-	//menu_item->pszStr = *names;
-	static_assert(((VOLUME_MAX - VOLUME_MIN) % 16) == 0, "sfx slider expects a volume range divisible by 16.");
-	gmenu_slider_setup(menu_item, VOLUME_MIN, VOLUME_MAX, 16 /*(VOLUME_MAX - VOLUME_MIN) / 100*/, volume);
-}
-
-static void gamemenu_get_music()
-{
-	gamemenu_sound_music_update_slider(/*music_toggle_names,*/ &sgSettingsMenu[0], gnMusicVolume);
-}
-
-static void gamemenu_get_sound()
-{
-	gamemenu_sound_music_update_slider(/*sound_toggle_names,*/ &sgSettingsMenu[1], gnSoundVolume);
-}
-
 static void gamemenu_music_volume(int volume)
 {
 	bool musicOn;
@@ -122,7 +101,6 @@ static void gamemenu_music_volume(int volume)
 		if (!musicOn)
 			music_start(AllLevels[currLvl._dLevelNum].dMusic);
 	}
-	gamemenu_get_music();
 	PlaySfx(IS_TITLEMOV);
 }
 
@@ -166,7 +144,6 @@ static void gamemenu_sound_volume(int volume)
 	} else {
 		; // assert(gbSoundOn);
 	}
-	gamemenu_get_sound();
 	PlaySfx(IS_TITLEMOV);
 }
 
@@ -197,15 +174,9 @@ static void gamemenu_sound_get(int* param)
 	*param = (gnSoundVolume - VOLUME_MIN) * SLIDER_PRECISION / (VOLUME_MAX - VOLUME_MIN);
 }
 #endif
-static void gamemenu_get_gamma()
-{
-	gmenu_slider_setup(&sgSettingsMenu[2], 30, 100, 14 /*(100 - 30) / 5*/, 130 - GetGamma());
-}
-
 static void gamemenu_gamma(int gamma)
 {
 	SetGamma(gamma);
-	gamemenu_get_gamma();
 	PlaySfx(IS_TITLEMOV);
 }
 
@@ -262,7 +233,6 @@ static void gamemenu_get_speed()
 	pItem->dwFlags = GMF_ENABLED | GMF_SLIDER; // |= GMF_ENABLED | GMF_SLIDER;
 
 	pItem->pszStr = "Speed";
-	gmenu_slider_setup(pItem, SPEED_NORMAL, SPEED_FASTEST, SPEED_FASTEST - SPEED_NORMAL, gnTicksRate);
 }
 
 static void gamemenu_speed(int speed)
@@ -422,12 +392,6 @@ static void event_handler_settings(int eventType, int itemIdx, void* param)
 
 static void gamemenu_settings()
 {
-#ifndef NOSOUND
-	gamemenu_get_music();
-	gamemenu_get_sound();
-#endif
-	gamemenu_get_gamma();
-	gamemenu_get_speed();
 	gmenu_init_items(sgSettingsMenu, lengthof(sgSettingsMenu), event_handler_settings, gamemenu_update_settings);
 }
 

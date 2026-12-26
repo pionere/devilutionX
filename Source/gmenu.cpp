@@ -295,23 +295,4 @@ void gmenu_enable(TMenuItem* pMenuItem, bool enable)
 		pMenuItem->dwFlags &= ~GMF_ENABLED;
 }
 
-void gmenu_slider_setup(TMenuItem* pItem, int min, int max, int steps, int value)
-{
-	//assert(pItem != NULL);
-	//assert(max > min);
-	pItem->wMenuParam1 = steps;
-	pItem->wMenuParam2 = ((max - min) / 2u + (value - min) * steps) / (max - min);
-}
-
-int gmenu_slider_get(TMenuItem* pItem, int min, int max)
-{
-	int nSteps, step;
-
-	//assert(pItem != NULL);
-	step = pItem->wMenuParam2;
-	nSteps = pItem->wMenuParam1;
-
-	return min + step * (max - min) / nSteps;
-}
-
 DEVILUTION_END_NAMESPACE
