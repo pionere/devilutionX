@@ -29,17 +29,12 @@ void gmenu_update();
 /**
  * @brief Set the TMenuItem slider position based on the given value
  */
-void gmenu_slider_set(TMenuItem* pItem, int min, int max, int value);
+void gmenu_slider_setup(TMenuItem* pItem, int min, int max, int steps, int value);
 
 /**
  * @brief Get the current value for the slider
  */
 int gmenu_slider_get(TMenuItem* pItem, int min, int max);
-
-/**
- * @brief Set the number of steps for the slider
- */
-void gmenu_slider_steps(TMenuItem* pItem, int steps);
 
 #ifdef __cplusplus
 }

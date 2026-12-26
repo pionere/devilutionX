@@ -296,14 +296,12 @@ void gmenu_enable(TMenuItem* pMenuItem, bool enable)
 		pMenuItem->dwFlags &= ~GMF_ENABLED;
 }
 
-void gmenu_slider_set(TMenuItem* pItem, int min, int max, int value)
+void gmenu_slider_setup(TMenuItem* pItem, int min, int max, int steps, int value)
 {
-	int nSteps;
-
 	//assert(pItem != NULL);
 	//assert(max > min);
-	nSteps = pItem->wMenuParam1;
-	pItem->wMenuParam2 = ((max - min) / 2u + (value - min) * nSteps) / (max - min);
+	pItem->wMenuParam1 = steps;
+	pItem->wMenuParam2 = ((max - min) / 2u + (value - min) * steps) / (max - min);
 }
 
 int gmenu_slider_get(TMenuItem* pItem, int min, int max)
@@ -315,13 +313,6 @@ int gmenu_slider_get(TMenuItem* pItem, int min, int max)
 	nSteps = pItem->wMenuParam1;
 
 	return min + step * (max - min) / nSteps;
-}
-
-void gmenu_slider_steps(TMenuItem* pItem, int steps)
-{
-	//assert(pItem != NULL);
-	// assert(steps >= 1);
-	pItem->wMenuParam1 = steps;
 }
 
 DEVILUTION_END_NAMESPACE

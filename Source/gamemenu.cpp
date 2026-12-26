@@ -94,8 +94,7 @@ static void gamemenu_sound_music_update_slider(/*const char *const *names,*/ TMe
 	//menu_item->dwFlags |= GMF_ENABLED | GMF_SLIDER;
 	//menu_item->pszStr = *names;
 	static_assert(((VOLUME_MAX - VOLUME_MIN) % 16) == 0, "sfx slider expects a volume range divisible by 16.");
-	gmenu_slider_steps(menu_item, 16 /*(VOLUME_MAX - VOLUME_MIN) / 100*/);
-	gmenu_slider_set(menu_item, VOLUME_MIN, VOLUME_MAX, volume);
+	gmenu_slider_setup(menu_item, VOLUME_MIN, VOLUME_MAX, 16 /*(VOLUME_MAX - VOLUME_MIN) / 100*/, volume);
 }
 
 static void gamemenu_get_music()
@@ -190,8 +189,7 @@ static void gamemenu_sound_set(int param)
 #endif
 static void gamemenu_get_gamma()
 {
-	gmenu_slider_steps(&sgSettingsMenu[2], 14 /*(100 - 30) / 5*/);
-	gmenu_slider_set(&sgSettingsMenu[2], 30, 100, 130 - GetGamma());
+	gmenu_slider_setup(&sgSettingsMenu[2], 30, 100, 14 /*(100 - 30) / 5*/, 130 - GetGamma());
 }
 
 static void gamemenu_gamma(int gamma)
@@ -249,8 +247,7 @@ static void gamemenu_get_speed()
 	pItem->dwFlags = GMF_ENABLED | GMF_SLIDER; // |= GMF_ENABLED | GMF_SLIDER;
 
 	pItem->pszStr = "Speed";
-	gmenu_slider_steps(pItem, SPEED_FASTEST - SPEED_NORMAL);
-	gmenu_slider_set(pItem, SPEED_NORMAL, SPEED_FASTEST, gnTicksRate);
+	gmenu_slider_setup(pItem, SPEED_NORMAL, SPEED_FASTEST, SPEED_FASTEST - SPEED_NORMAL, gnTicksRate);
 }
 
 static void gamemenu_speed(int speed)
