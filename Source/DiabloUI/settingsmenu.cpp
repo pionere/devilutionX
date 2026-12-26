@@ -10,8 +10,6 @@ DISABLE_SPEED_OPTIMIZATION
 
 void UiSettingsDialog()
 {
-	TMenuItem* settingsMenu;
-
 	// enable speed setting
 	// assert(!gbRunGame);
 	// load speed setting - TODO: copy-paste from mainmenu_single_player
@@ -29,10 +27,9 @@ void UiSettingsDialog()
 	UiInitScreen(0, NULL, NULL, NULL);
 	// initialize gamemenu
 	gamemenu_main_on();
-	settingsMenu = gpCurrentMenu;
 
 	Dvl_Event event;
-	while (settingsMenu == gpCurrentMenu) {
+	while (gamemenu_in_settings()) {
 		UiRender();
 		while (UiPeekAndHandleEvents(&event)) {
 			switch (event.type) {

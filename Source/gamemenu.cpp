@@ -112,6 +112,11 @@ void gamemenu_main_off()
 	FreeGMenu();
 }
 
+bool gamemenu_in_settings()
+{
+	return gpCurrentMenu == sgSettingsMenu;
+}
+
 static void gamemenu_large()
 {
 	gnNumSubmenus = 0;
