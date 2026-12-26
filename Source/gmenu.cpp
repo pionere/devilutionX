@@ -23,6 +23,8 @@ static bool _gbMouseNavigation;
 TMenuItem* gpCurrentMenu;
 /** The size of the menu item array. */
 static int guCurrentMenuSize;
+/** The event handler function to callback for the menu items. */
+static void (*gmEventHandler)(int, int);
 /** The update function to enable/disable the menu items. */
 static void (*gmUpdateFunc)();
 /** The index of currently selected menu item. */
@@ -37,6 +39,7 @@ void FreeGMenu()
 void InitGMenu()
 {
 	gpCurrentMenu = NULL;
+	gmEventHandler = NULL;
 	gmUpdateFunc = NULL;
 	guCurrItemIdx = 0;
 	guCurrentMenuSize = 0;
@@ -69,7 +72,7 @@ static void gmenu_up_down(bool isDown)
 static void gmenu_enter()
 {
 	if (gpCurrentMenu[guCurrItemIdx].dwFlags & GMF_ENABLED) {
-		gpCurrentMenu[guCurrItemIdx].fnMenu(true);
+		gmEventHandler(GME_SELECT, guCurrItemIdx);
 	}
 }
 
@@ -101,12 +104,13 @@ static void gmenu_left_right(bool isRight)
 	pItem->fnMenu(false);
 }
 
-void gmenu_init_items(TMenuItem* pItem, int nItems, void (*gmUpdFunc)())
+void gmenu_init_items(TMenuItem* pItem, int nItems, void (*gmEvtHandler)(int, int), void (*gmUpdFunc)())
 {
 	_gbMouseNavigation = false;
 	gpCurrentMenu = pItem;
 	guCurrentMenuSize = nItems;
 	guCurrItemIdx = 0;
+	gmEventHandler = gmEvtHandler;
 	gmUpdateFunc = gmUpdFunc;
 	if (gmUpdateFunc != NULL)
 		gmUpdateFunc();
@@ -289,7 +293,7 @@ void gmenu_left_mouse(bool isDown)
 		if (pItem->dwFlags & GMF_SLIDER) {
 			gmenu_mouse_slider();
 		} else {
-			pItem->fnMenu(true);
+			gmEventHandler(GME_SELECT, guCurrItemIdx);
 		}
 	}
 }

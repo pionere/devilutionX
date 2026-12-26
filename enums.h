@@ -5029,6 +5029,10 @@ typedef enum _artfonts {
 	AF_HUGEGRAY,
 } _artfonts;
 
+typedef enum _gmenu_event_types {
+	GME_SELECT,
+} _gmenu_event_types;
+
 typedef enum _gmenu_flags {
 	GMF_SLIDER  = 1 << 0,
 	GMF_ENABLED = 1 << 1,

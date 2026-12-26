@@ -16,14 +16,14 @@
 DEVILUTION_BEGIN_NAMESPACE
 
 // Forward-declare menu handlers, used by the global menu structs below.
-static void gamemenu_previous(bool bActivate);
-static void gamemenu_new_game(bool bActivate);
-static void gamemenu_exit_game(bool bActivate);
-//static void gamemenu_load_game(bool bActivate);
-static void gamemenu_save_game(bool bActivate);
-static void gamemenu_open_chat(bool bActivate);
-static void gamemenu_restart_town(bool bActivate);
-static void gamemenu_settings(bool bActivate);
+static void gamemenu_previous();
+static void gamemenu_new_game();
+static void gamemenu_exit_game();
+//static void gamemenu_load_game();
+static void gamemenu_save_game();
+static void gamemenu_open_chat();
+static void gamemenu_restart_town();
+static void gamemenu_settings();
 static void gamemenu_music_volume(bool bActivate);
 static void gamemenu_sound_volume(bool bActivate);
 static void gamemenu_gamma(bool bActivate);
@@ -32,23 +32,23 @@ static void gamemenu_speed(bool bActivate);
 /** Contains the game menu items of the single player menu. */
 static TMenuItem sgSingleMenu[] = {
 	// clang-format off
-	// pszStr,     fnMenu,              dwFlags, wMenuParam*
-	{ "Settings",  &gamemenu_settings,  GMF_ENABLED, 0, 0 },
-	{ "New Game",  &gamemenu_new_game,  GMF_ENABLED, 0, 0 },
-	// { "Load Game", &gamemenu_load_game, GMF_ENABLED, 0, 0 },
-	{ "Save Game", &gamemenu_save_game, GMF_ENABLED, 0, 0 },
-	{ "Exit Game", &gamemenu_exit_game, GMF_ENABLED, 0, 0 },
+	// pszStr,     fnMenu, dwFlags, wMenuParam*
+	{ "Settings",  NULL,   GMF_ENABLED, 0, 0 },
+	{ "New Game",  NULL,   GMF_ENABLED, 0, 0 },
+	// { "Load Game", NULL, GMF_ENABLED, 0, 0 },
+	{ "Save Game", NULL,   GMF_ENABLED, 0, 0 },
+	{ "Exit Game", NULL,   GMF_ENABLED, 0, 0 },
 	// clang-format on
 };
 /** Contains the game menu items of the multi player menu. */
 static TMenuItem sgMultiMenu[] = {
 	// clang-format off
-	// pszStr,           fnMenu,                 dwFlags, wMenuParam*
-	{ "Settings",        &gamemenu_settings,     GMF_ENABLED, 0, 0 },
-	{ "New Game",        &gamemenu_new_game,     GMF_ENABLED, 0, 0 },
-	{ "Open Chat",       &gamemenu_open_chat,    GMF_ENABLED, 0, 0 },
-	{ "Restart In Town", &gamemenu_restart_town, GMF_ENABLED, 0, 0 },
-	{ "Exit Game",       &gamemenu_exit_game,    GMF_ENABLED, 0, 0 },
+	// pszStr,           fnMenu, dwFlags, wMenuParam*
+	{ "Settings",        NULL,   GMF_ENABLED, 0, 0 },
+	{ "New Game",        NULL,   GMF_ENABLED, 0, 0 },
+	{ "Open Chat",       NULL,   GMF_ENABLED, 0, 0 },
+	{ "Restart In Town", NULL,   GMF_ENABLED, 0, 0 },
+	{ "Exit Game",       NULL,   GMF_ENABLED, 0, 0 },
 	// clang-format on
 };
 /** Contains the menu items of the settings menu. */
@@ -64,7 +64,7 @@ static TMenuItem sgSettingsMenu[] = {
 #endif
 	{ "Gamma",          &gamemenu_gamma,        GMF_ENABLED | GMF_SLIDER, 0, 0 },
 	{ "Speed",          &gamemenu_speed,        GMF_ENABLED | GMF_SLIDER, 0, 0 },
-	{ "Previous Menu",  &gamemenu_previous,     GMF_ENABLED, 0, 0 },
+	{ "Previous Menu",  NULL,                   GMF_ENABLED, 0, 0 },
 	// clang-format on
 };
 
@@ -99,6 +99,44 @@ static void gamemenu_update_settings()
 {
 }
 
+static void event_handler_multi(int eventType, int itemIdx)
+{
+	switch (itemIdx) {
+/*settings*/ case 0: gamemenu_settings();     break;
+/*new game*/ case 1: gamemenu_new_game();     break;
+/*openchat*/ case 2: gamemenu_open_chat();    break;
+/*restart*/  case 3: gamemenu_restart_town(); break;
+/*exitgame*/ case 4: gamemenu_exit_game();    break;
+             default: ASSUME_UNREACHABLE; break;
+	}
+}
+
+static void event_handler_single(int eventType, int itemIdx)
+{
+	switch (itemIdx) {
+/*settings*/ case 0: gamemenu_settings();  break;
+/*new game*/ case 1: gamemenu_new_game();  break;
+/*loadgame*///case 2: gamemenu_load_game(); break;
+/*savegame*/ case 2: gamemenu_save_game(); break;
+/*exitgame*/ case 3: gamemenu_exit_game(); break;
+             default: ASSUME_UNREACHABLE;  break;
+	}
+}
+
+static void event_handler_settings(int eventType, int itemIdx)
+{
+	switch (itemIdx) {
+#ifndef NOSOUND
+/*music*/    case 0: gamemenu_music_volume(true); break;
+/*sound*/    case 1: gamemenu_sound_volume(true); break;
+#endif
+/*gamma*/    case 2: gamemenu_gamma(true);        break;
+/*speed*/    case 3: gamemenu_speed(true);        break;
+/*previous*/ case 4: gamemenu_previous();         break;
+             default: ASSUME_UNREACHABLE;         break;
+	}
+}
+
 void gamemenu_init()
 {
 	InitGMenu();
@@ -114,13 +152,13 @@ void gamemenu_main_on()
 {
 	gamemenu_init();
 	gnNumSubmenus = 0;
-	gamemenu_settings(true);
+	gamemenu_settings();
 }
 
 /* close the (settings-)menu in the main menu */
 void gamemenu_main_off()
 {
-	gmenu_init_items(NULL, 0, NULL);
+	gmenu_init_items(NULL, 0, NULL, NULL);
 	gamemenu_free();
 }
 
@@ -138,9 +176,9 @@ static void gamemenu_large()
 {
 	gnNumSubmenus = 0;
 	if (IsMultiGame) {
-		gmenu_init_items(sgMultiMenu, lengthof(sgMultiMenu), gamemenu_update_multi);
+		gmenu_init_items(sgMultiMenu, lengthof(sgMultiMenu), event_handler_multi, gamemenu_update_multi);
 	} else {
-		gmenu_init_items(sgSingleMenu, lengthof(sgSingleMenu), gamemenu_update_single);
+		gmenu_init_items(sgSingleMenu, lengthof(sgSingleMenu), event_handler_single, gamemenu_update_single);
 	}
 }
 
@@ -164,29 +202,29 @@ void gamemenu_on()
 
 void gamemenu_off()
 {
-	gmenu_init_items(NULL, 0, NULL);
+	gmenu_init_items(NULL, 0, NULL, NULL);
 	// resume game
 	diablo_pause_game(false);
 }
 
-static void gamemenu_previous(bool bActivate)
+static void gamemenu_previous()
 {
 	gamemenu_on();
 }
 
-static void gamemenu_new_game(bool bActivate)
+static void gamemenu_new_game()
 {
 	gamemenu_off();
 	NetSendCmd(CMD_DISCONNECT);
 }
 
-static void gamemenu_exit_game(bool bActivate)
+static void gamemenu_exit_game()
 {
-	gamemenu_new_game(bActivate);
+	gamemenu_new_game();
 	gbRunGameResult = false;
 }
 
-/*static void gamemenu_load_game(bool bActivate)
+/*static void gamemenu_load_game()
 {
 	WNDPROC saveProc = SetWindowProc(DisableInputWndProc);
 	gamemenu_off();
@@ -209,7 +247,7 @@ static void gamemenu_exit_game(bool bActivate)
 	SetWindowProc(saveProc);
 }*/
 
-static void gamemenu_save_game(bool bActivate)
+static void gamemenu_save_game()
 {
 	WNDPROC saveProc = SetWindowProc(DisableInputWndProc);
 	assert(saveProc == GameWndProc);
@@ -227,13 +265,13 @@ static void gamemenu_save_game(bool bActivate)
 	SetWindowProc(GameWndProc); // saveProc);
 }
 
-static void gamemenu_open_chat(bool bActivate)
+static void gamemenu_open_chat()
 {
 	gamemenu_off();
 	StartPlrMsg();
 }
 
-static void gamemenu_restart_town(bool bActivate)
+static void gamemenu_restart_town()
 {
 	NetSendCmd(CMD_RETOWN);
 }
@@ -296,13 +334,13 @@ static void gamemenu_get_speed()
 	gmenu_slider_set(pItem, SPEED_NORMAL, SPEED_FASTEST, gnTicksRate);
 }
 
-static void gamemenu_settings(bool bActivate)
+static void gamemenu_settings()
 {
 	gamemenu_get_music();
 	gamemenu_get_sound();
 	gamemenu_get_gamma();
 	gamemenu_get_speed();
-	gmenu_init_items(sgSettingsMenu, lengthof(sgSettingsMenu), gamemenu_update_settings);
+	gmenu_init_items(sgSettingsMenu, lengthof(sgSettingsMenu), event_handler_settings, gamemenu_update_settings);
 }
 
 static void gamemenu_music_volume(bool bActivate)
@@ -474,7 +512,7 @@ void gamemenu_enter(int submenu)
 
 	switch (submenu) {
 	case GMM_EXITGAME:
-		gamemenu_exit_game(false);
+		gamemenu_exit_game();
 		return;
 	case GMM_MAINMENU:
 		gamemenu_large();
