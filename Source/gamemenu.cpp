@@ -120,7 +120,7 @@ void gamemenu_main_on()
 /* close the (settings-)menu in the main menu */
 void gamemenu_main_off()
 {
-	gmenu_set_items(NULL, 0, NULL);
+	gmenu_init_items(NULL, 0, NULL);
 	gamemenu_free();
 }
 
@@ -138,9 +138,9 @@ static void gamemenu_large()
 {
 	gnNumSubmenus = 0;
 	if (IsMultiGame) {
-		gmenu_set_items(sgMultiMenu, lengthof(sgMultiMenu), gamemenu_update_multi);
+		gmenu_init_items(sgMultiMenu, lengthof(sgMultiMenu), gamemenu_update_multi);
 	} else {
-		gmenu_set_items(sgSingleMenu, lengthof(sgSingleMenu), gamemenu_update_single);
+		gmenu_init_items(sgSingleMenu, lengthof(sgSingleMenu), gamemenu_update_single);
 	}
 }
 
@@ -164,7 +164,7 @@ void gamemenu_on()
 
 void gamemenu_off()
 {
-	gmenu_set_items(NULL, 0, NULL);
+	gmenu_init_items(NULL, 0, NULL);
 	// resume game
 	diablo_pause_game(false);
 }
@@ -302,7 +302,7 @@ static void gamemenu_settings(bool bActivate)
 	gamemenu_get_sound();
 	gamemenu_get_gamma();
 	gamemenu_get_speed();
-	gmenu_set_items(sgSettingsMenu, lengthof(sgSettingsMenu), gamemenu_update_settings);
+	gmenu_init_items(sgSettingsMenu, lengthof(sgSettingsMenu), gamemenu_update_settings);
 }
 
 static void gamemenu_music_volume(bool bActivate)

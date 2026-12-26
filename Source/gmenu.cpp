@@ -101,7 +101,7 @@ static void gmenu_left_right(bool isRight)
 	pItem->fnMenu(false);
 }
 
-void gmenu_set_items(TMenuItem* pItem, int nItems, void (*gmUpdFunc)())
+void gmenu_init_items(TMenuItem* pItem, int nItems, void (*gmUpdFunc)())
 {
 	_gbMouseNavigation = false;
 	gpCurrentMenu = pItem;
