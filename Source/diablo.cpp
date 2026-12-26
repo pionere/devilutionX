@@ -568,7 +568,7 @@ static bool TryIconCurs()
 static void ActionBtnDown(bool altAction)
 {
 	// assert(!INVIDX_VALID(gbDropGoldIndex) || repeat-action);
-	assert(!gmenu_is_active());
+	assert(!gamemenu_is_active());
 	assert(gnTimeoutCurs == CURSOR_NONE);
 	// assert(!gbTalkflag || !plrmsg_presskey());
 	assert(gbDeathflag == MDM_ALIVE);
@@ -681,7 +681,7 @@ static void diablo_hotkey_msg(int actKey)
 
 /*static bool PressSysKey(int wParam)
 {
-	if (gmenu_is_active() || wParam != DVL_VK_F10)
+	if (gamemenu_is_active() || wParam != DVL_VK_F10)
 		return false;
 	diablo_hotkey_msg(ACT_MSG1);
 	return true;
@@ -690,7 +690,7 @@ static void diablo_hotkey_msg(int actKey)
 static void ReleaseKey(int vkey)
 {
 	if (vkey == DVL_VK_LBUTTON) {
-		if (gmenu_is_active())
+		if (gamemenu_is_active())
 			gamemenu_left_mouse(false);
 		if (gbChrbtnactive)
 			ReleaseChrBtn();
@@ -715,8 +715,8 @@ bool PressEscKey()
 {
 	bool rv = false;
 
-	/*assert(!gmenu_is_active());
-	if (gmenu_is_active()) {
+	/*assert(!gamemenu_is_active());
+	if (gamemenu_is_active()) {
 		gamemenu_off();
 		rv = true;
 	}
@@ -1046,7 +1046,7 @@ static void PressKey(int vkey)
 		return;
 	}
 #endif
-	if (gmenu_is_active()) {
+	if (gamemenu_is_active()) {
 #if HAS_TOUCHPAD
 		int transKey = WMButtonInputTransTbl[vkey];
 		if ((transKey == ACT_ACT || transKey == ACT_ALTACT) && TryActionMenuDirCmd(transKey == ACT_ALTACT, GmenuClick, GmenuMove)) {
@@ -1211,14 +1211,14 @@ void GameWndProc(const Dvl_Event* e)
 	//		break;
 	//	/* fall-through */
 	case DVL_WM_QUIT:
-		if (gmenu_is_active())
+		if (gamemenu_is_active())
 			gamemenu_off();
 		NetSendCmd(CMD_DISCONNECT);
 		gbRunGameResult = false;
 		gnGamePaused = 0; // diablo_pause_game(false);
 		break; //  return;
 	case DVL_WM_MOUSEMOVE:
-		if (gmenu_is_active())
+		if (gamemenu_is_active())
 			gamemenu_on_mouse_move();
 		else if (WND_VALID(gbDragWnd))
 			DoWndDrag();
@@ -1249,7 +1249,7 @@ void GameWndProc(const Dvl_Event* e)
 		break; //  return;
 	case DVL_WM_TEXT:
 #ifndef USE_SDL1
-		if (gmenu_is_active())
+		if (gamemenu_is_active())
 			break; //  return;
 		else if (gbTalkflag)
 			plrmsg_CatToText(e->text.text);
@@ -1296,7 +1296,7 @@ void GameWndProc(const Dvl_Event* e)
 
 static bool ProcessInput()
 {
-	if (gmenu_is_active()) {
+	if (gamemenu_is_active()) {
 #if HAS_GAMECTRL || HAS_JOYSTICK || HAS_KBCTRL || HAS_DPAD
 		gamemenu_checkmove();
 #endif
@@ -1380,7 +1380,7 @@ void game_logic()
 	CheckTriggers();
 	CheckQuests();
 	pfile_update(false);
-	if (gmenu_is_active())
+	if (gamemenu_is_active())
 		gamemenu_update();
 	gbGameLogicProgress = GLP_NONE;
 }

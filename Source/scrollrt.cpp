@@ -2204,7 +2204,7 @@ static void DrawView()
 	}
 	if (gbDeathflag == MDM_DEAD) {
 		RedBack();
-	} else if (gnGamePaused != 0 && !gmenu_is_active()) {
+	} else if (gnGamePaused != 0 && !gamemenu_is_active()) {
 		DrawPause();
 	}
 
@@ -2217,7 +2217,7 @@ static void DrawView()
 	DrawGamepad();
 #endif
 	DrawPlrMsg(true);
-	if (gmenu_is_active())
+	if (gamemenu_is_active())
 		gamemenu_draw();
 }
 

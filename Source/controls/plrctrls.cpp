@@ -21,7 +21,7 @@ bool InGameMenu()
 	    || gbTalkflag
 	    || gbQtextflag
 	    //|| gbDoomflag
-	    || gmenu_is_active()
+	    || gamemenu_is_active()
 	    || gnGamePaused != 0
 	    || gbDeathflag != MDM_ALIVE;
 }
@@ -903,7 +903,7 @@ static void TryDropItem()
 void PerformSpellAction()
 {
 	// assert(!INVIDX_VALID(gbDropGoldIndex));
-	assert(!gmenu_is_active());
+	assert(!gamemenu_is_active());
 	assert(gnTimeoutCurs == CURSOR_NONE);
 	// assert(!gbTalkflag || !plrmsg_presskey());
 	assert(gbDeathflag == MDM_ALIVE);
@@ -948,7 +948,7 @@ static void CtrlUseInvItem()
 void PerformSecondaryAction()
 {
 	// assert(!INVIDX_VALID(gbDropGoldIndex));
-	assert(!gmenu_is_active());
+	assert(!gamemenu_is_active());
 	assert(gnTimeoutCurs == CURSOR_NONE);
 	// assert(!gbTalkflag || !plrmsg_presskey());
 	assert(gbDeathflag == MDM_ALIVE);

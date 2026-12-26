@@ -43,11 +43,6 @@ void gmenu_slider_steps(TMenuItem* pItem, int steps);
 }
 #endif
 
-inline bool gmenu_is_active()
-{
-	return gpCurrentMenu != NULL;
-}
-
 DEVILUTION_END_NAMESPACE
 
 #endif /* __GMENU_H__ */

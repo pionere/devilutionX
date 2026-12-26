@@ -16,6 +16,7 @@ extern "C" {
 void gamemenu_main_on();
 /* close the (settings-)menu in the main menu */
 void gamemenu_main_off();
+bool gamemenu_is_active();
 bool gamemenu_in_settings();
 void gamemenu_on();
 void gamemenu_off();

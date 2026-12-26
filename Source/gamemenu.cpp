@@ -112,6 +112,11 @@ void gamemenu_main_off()
 	FreeGMenu();
 }
 
+bool gamemenu_is_active()
+{
+	return gpCurrentMenu != NULL;
+}
+
 bool gamemenu_in_settings()
 {
 	return gpCurrentMenu == sgSettingsMenu;
@@ -438,7 +443,7 @@ void gamemenu_draw()
 
 static void gamemenu_up_down(bool isDown)
 {
-	// assert(gmenu_is_active());
+	// assert(gamemenu_is_active());
 	// assert(gnNumSubmenus != 0);
 	unsigned n;
 	n = gnCurrSubmenu + (isDown ? gnNumSubmenus - 1 : 1);
@@ -592,7 +597,7 @@ void gamemenu_presskey(int vkey)
 #if HAS_GAMECTRL || HAS_JOYSTICK || HAS_KBCTRL || HAS_DPAD
 void gamemenu_checkmove()
 {
-	// assert(gmenu_is_active());
+	// assert(gamemenu_is_active());
 	const int move_dir = axisDirRepeater.Get(GetLeftStickOrDpadDirection(true));
 	if (move_dir == DIR_NONE) return;
 	if (move_dir != DIR_W && move_dir != DIR_E)

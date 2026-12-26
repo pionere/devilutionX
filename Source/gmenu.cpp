@@ -50,7 +50,7 @@ static void gmenu_up_down(bool isDown)
 {
 	int n, dn;
 
-	assert(gmenu_is_active());
+	// assert(gpCurrentMenu != NULL);
 
 	_gbMouseNavigation = false;
 	n = guCurrItemIdx;
@@ -184,7 +184,6 @@ static void gmenu_draw_menu_item(int i, int y)
 
 void gmenu_update()
 {
-	// assert(gmenu_is_active());
 	assert(gmUpdateFunc != NULL);
 	gmUpdateFunc();
 }
@@ -208,7 +207,7 @@ void gmenu_draw()
 
 void gmenu_presskey(int vkey)
 {
-	// assert(gmenu_is_active());
+	// assert(gpCurrentMenu != NULL);
 	switch (vkey) {
 	case DVL_VK_LBUTTON:
 		gmenu_left_mouse(true);
@@ -271,7 +270,7 @@ void gmenu_left_mouse(bool isDown)
 {
 	TMenuItem* pItem;
 
-	// assert(gmenu_is_active());
+	// assert(gpCurrentMenu != NULL);
 	if (!isDown) {
 		//if (_gbMouseNavigation) {
 			_gbMouseNavigation = false;
