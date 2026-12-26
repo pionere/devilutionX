@@ -24,10 +24,10 @@ static void gamemenu_save_game();
 static void gamemenu_open_chat();
 static void gamemenu_restart_town();
 static void gamemenu_settings();
-static void gamemenu_music_volume(bool bActivate);
-static void gamemenu_sound_volume(bool bActivate);
-static void gamemenu_gamma(bool bActivate);
-static void gamemenu_speed(bool bActivate);
+static void gamemenu_music_volume(int volume);
+static void gamemenu_sound_volume(int volume);
+static void gamemenu_gamma(int gamma);
+static void gamemenu_speed(int speed);
 
 /** Contains the game menu items of the single player menu. */
 static TMenuItem sgSingleMenu[] = {
@@ -56,15 +56,15 @@ static TMenuItem sgSettingsMenu[] = {
 	// clang-format off
 	// pszStr,          fnMenu,                 dwFlags, wMenuParam*
 #ifdef NOSOUND
-	{ "Music Disabled", &gamemenu_music_volume, 0, 0, 0 },
-	{ "Sound Disabled", &gamemenu_sound_volume, 0, 0, 0 },
+	{ "Music Disabled", NULL, 0, 0, 0 },
+	{ "Sound Disabled", NULL, 0, 0, 0 },
 #else
-	{ "Music",          &gamemenu_music_volume, GMF_ENABLED | GMF_SLIDER, 0, 0 },
-	{ "Sound",          &gamemenu_sound_volume, GMF_ENABLED | GMF_SLIDER, 0, 0 },
+	{ "Music",          NULL, GMF_ENABLED | GMF_SLIDER, 0, 0 },
+	{ "Sound",          NULL, GMF_ENABLED | GMF_SLIDER, 0, 0 },
 #endif
-	{ "Gamma",          &gamemenu_gamma,        GMF_ENABLED | GMF_SLIDER, 0, 0 },
-	{ "Speed",          &gamemenu_speed,        GMF_ENABLED | GMF_SLIDER, 0, 0 },
-	{ "Previous Menu",  NULL,                   GMF_ENABLED, 0, 0 },
+	{ "Gamma",          NULL, GMF_ENABLED | GMF_SLIDER, 0, 0 },
+	{ "Speed",          NULL, GMF_ENABLED | GMF_SLIDER, 0, 0 },
+	{ "Previous Menu",  NULL, GMF_ENABLED, 0, 0 },
 	// clang-format on
 };
 
@@ -99,8 +99,9 @@ static void gamemenu_update_settings()
 {
 }
 
-static void event_handler_multi(int eventType, int itemIdx)
+static void event_handler_multi(int eventType, int itemIdx, int param)
 {
+	// assert(eventType == GME_SELECT);
 	switch (itemIdx) {
 /*settings*/ case 0: gamemenu_settings();     break;
 /*new game*/ case 1: gamemenu_new_game();     break;
@@ -111,8 +112,9 @@ static void event_handler_multi(int eventType, int itemIdx)
 	}
 }
 
-static void event_handler_single(int eventType, int itemIdx)
+static void event_handler_single(int eventType, int itemIdx, int param)
 {
+	// assert(eventType == GME_SELECT);
 	switch (itemIdx) {
 /*settings*/ case 0: gamemenu_settings();  break;
 /*new game*/ case 1: gamemenu_new_game();  break;
@@ -122,18 +124,136 @@ static void event_handler_single(int eventType, int itemIdx)
              default: ASSUME_UNREACHABLE;  break;
 	}
 }
-
-static void event_handler_settings(int eventType, int itemIdx)
-{
-	switch (itemIdx) {
 #ifndef NOSOUND
-/*music*/    case 0: gamemenu_music_volume(true); break;
-/*sound*/    case 1: gamemenu_sound_volume(true); break;
+static void gamemenu_music_toggle()
+{
+	gamemenu_music_volume(gbMusicOn ? VOLUME_MIN : VOLUME_MAX);
+}
+
+static void gamemenu_music_change(int param)
+{
+	int volume;
+
+	volume = gmenu_slider_get(&sgSettingsMenu[0], VOLUME_MIN, VOLUME_MAX);
+	static_assert(((VOLUME_MAX - VOLUME_MIN) / 16) * 16 == (VOLUME_MAX - VOLUME_MIN), "gamemenu_music_change lose volume");
+	volume += param * ((VOLUME_MAX - VOLUME_MIN) / 16);
+	if (volume >= VOLUME_MIN && volume <= VOLUME_MAX)
+		gamemenu_music_volume(volume);
+}
+
+static void gamemenu_music_set(int param)
+{
+	static_assert((VOLUME_MAX / SLIDER_PRECISION) * SLIDER_PRECISION == VOLUME_MAX, "gamemenu_music_set lose volume");
+	gamemenu_music_volume(param * (VOLUME_MAX / SLIDER_PRECISION));
+}
+
+static void gamemenu_sound_toggle()
+{
+	gamemenu_sound_volume(gbSoundOn ? VOLUME_MIN : VOLUME_MAX);
+}
+
+static void gamemenu_sound_change(int param)
+{
+	int volume;
+
+	volume = gmenu_slider_get(&sgSettingsMenu[1], VOLUME_MIN, VOLUME_MAX);
+	static_assert(((VOLUME_MAX - VOLUME_MIN) / 16) * 16 == (VOLUME_MAX - VOLUME_MIN), "gamemenu_sound_change lose volume");
+	volume += param * ((VOLUME_MAX - VOLUME_MIN) / 16);
+	if (volume >= VOLUME_MIN && volume <= VOLUME_MAX)
+		gamemenu_sound_volume(volume);
+}
+
+static void gamemenu_sound_set(int param)
+{
+	static_assert(((VOLUME_MAX - VOLUME_MIN) / SLIDER_PRECISION) * SLIDER_PRECISION == (VOLUME_MAX - VOLUME_MIN), "gamemenu_sound_set lose volume");
+	gamemenu_sound_volume(VOLUME_MIN + param * ((VOLUME_MAX - VOLUME_MIN) / SLIDER_PRECISION));
+}
 #endif
-/*gamma*/    case 2: gamemenu_gamma(true);        break;
-/*speed*/    case 3: gamemenu_speed(true);        break;
-/*previous*/ case 4: gamemenu_previous();         break;
-             default: ASSUME_UNREACHABLE;         break;
+static void gamemenu_gamma_toggle()
+{
+	int gamma;
+
+	gamma = GetGamma();
+	if (gamma == 100)
+		gamma = 30;
+	else
+		gamma = 100;
+	gamemenu_gamma(gamma);
+}
+
+static void gamemenu_gamma_change(int param)
+{
+	int gamma;
+
+	gamma = gmenu_slider_get(&sgSettingsMenu[2], 100, 30);
+	gamma += (param * (30 - 100)) / 14;
+	if (gamma >= 30 && gamma <= 100)
+		gamemenu_gamma(gamma);
+}
+
+static void gamemenu_gamma_set(int param)
+{
+	gamemenu_gamma(100 + param * (30 - 100) / SLIDER_PRECISION);
+}
+
+static void gamemenu_speed_toggle()
+{
+	gamemenu_speed(gnTicksRate == SPEED_NORMAL ? SPEED_FASTEST : SPEED_NORMAL);
+}
+
+static void gamemenu_speed_change(int param)
+{
+	int speed;
+
+	speed = gmenu_slider_get(&sgSettingsMenu[3], SPEED_NORMAL, SPEED_FASTEST);
+	speed += param;
+	if (speed >= SPEED_NORMAL && speed <= SPEED_FASTEST)
+		gamemenu_speed(speed);
+}
+
+static void gamemenu_speed_set(int param)
+{
+	gamemenu_speed(SPEED_NORMAL + param * (SPEED_FASTEST - SPEED_NORMAL) / SLIDER_PRECISION);
+}
+
+static void event_handler_settings(int eventType, int itemIdx, int param)
+{
+	switch (eventType) {
+	case GME_SELECT:
+		switch (itemIdx) {
+#ifndef NOSOUND
+/*music*/    case 0: gamemenu_music_toggle(); break;
+/*sound*/    case 1: gamemenu_sound_toggle(); break;
+#endif
+/*gamma*/    case 2: gamemenu_gamma_toggle(); break;
+/*speed*/    case 3: gamemenu_speed_toggle(); break;
+/*previous*/ case 4: gamemenu_previous();     break;
+             default: ASSUME_UNREACHABLE;     break;
+		}
+		break;
+	case GME_SLIDER_CHANGE:
+		switch (itemIdx) {
+#ifndef NOSOUND
+/*music*/    case 0: gamemenu_music_change(param); break;
+/*sound*/    case 1: gamemenu_sound_change(param); break;
+#endif
+/*gamma*/    case 2: gamemenu_gamma_change(param); break;
+/*speed*/    case 3: gamemenu_speed_change(param); break;
+             default: ASSUME_UNREACHABLE;          break;
+		}
+		break;
+	case GME_SLIDER_SET:
+		switch (itemIdx) {
+#ifndef NOSOUND
+/*music*/    case 0: gamemenu_music_set(param); break;
+/*sound*/    case 1: gamemenu_sound_set(param); break;
+#endif
+/*gamma*/    case 2: gamemenu_gamma_set(param); break;
+/*speed*/    case 3: gamemenu_speed_set(param); break;
+             default: ASSUME_UNREACHABLE;       break;
+		}
+		break;
+	default: ASSUME_UNREACHABLE; break;
 	}
 }
 
@@ -343,21 +463,13 @@ static void gamemenu_settings()
 	gmenu_init_items(sgSettingsMenu, lengthof(sgSettingsMenu), event_handler_settings, gamemenu_update_settings);
 }
 
-static void gamemenu_music_volume(bool bActivate)
+static void gamemenu_music_volume(int volume)
 {
 #ifndef NOSOUND
-	int volume;
-	bool musicOn = gbMusicOn;
+	bool musicOn;
 
-	if (bActivate) {
-		if (musicOn)
-			volume = VOLUME_MIN;
-		else
-			volume = VOLUME_MAX;
-	} else {
-		volume = gmenu_slider_get(&sgSettingsMenu[0], VOLUME_MIN, VOLUME_MAX);
-	}
 	sound_set_music_volume(volume);
+	musicOn = gbMusicOn;
 	if (volume == VOLUME_MIN) {
 		// assert(!gbMusicOn);
 		if (musicOn)
@@ -372,21 +484,13 @@ static void gamemenu_music_volume(bool bActivate)
 #endif
 }
 
-static void gamemenu_sound_volume(bool bActivate)
+static void gamemenu_sound_volume(int volume)
 {
 #ifndef NOSOUND
-	int volume;
-	bool soundOn = gbSoundOn;
+	bool soundOn;
 
-	if (bActivate) {
-		if (soundOn)
-			volume = VOLUME_MIN;
-		else
-			volume = VOLUME_MAX;
-	} else {
-		volume = gmenu_slider_get(&sgSettingsMenu[1], VOLUME_MIN, VOLUME_MAX);
-	}
 	sound_set_sound_volume(volume);
+	soundOn = gbSoundOn;
 	if (volume == VOLUME_MIN) {
 		// assert(!gbSoundOn);
 		if (soundOn)
@@ -399,36 +503,15 @@ static void gamemenu_sound_volume(bool bActivate)
 #endif
 }
 
-static void gamemenu_gamma(bool bActivate)
+static void gamemenu_gamma(int gamma)
 {
-	int gamma;
-
-	if (bActivate) {
-		gamma = GetGamma();
-		if (gamma == 100)
-			gamma = 30;
-		else
-			gamma = 100;
-	} else {
-		gamma = gmenu_slider_get(&sgSettingsMenu[2], 100, 30);
-	}
 	SetGamma(gamma);
 	gamemenu_get_gamma();
 	PlaySfx(IS_TITLEMOV);
 }
 
-static void gamemenu_speed(bool bActivate)
+static void gamemenu_speed(int speed)
 {
-	int speed;
-
-	if (bActivate) {
-		if (gnTicksRate == SPEED_NORMAL)
-			speed = SPEED_FASTEST;
-		else
-			speed = SPEED_NORMAL;
-	} else {
-		speed = gmenu_slider_get(&sgSettingsMenu[3], SPEED_NORMAL, SPEED_FASTEST);
-	}
 	gnTicksRate = speed;
 	gnTickDelay = 1000 / speed;
 	setIniInt("Diablo", "Game Speed", speed);

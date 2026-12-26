@@ -24,7 +24,7 @@ TMenuItem* gpCurrentMenu;
 /** The size of the menu item array. */
 static int guCurrentMenuSize;
 /** The event handler function to callback for the menu items. */
-static void (*gmEventHandler)(int, int);
+static void (*gmEventHandler)(int, int, int);
 /** The update function to enable/disable the menu items. */
 static void (*gmUpdateFunc)();
 /** The index of currently selected menu item. */
@@ -72,7 +72,7 @@ static void gmenu_up_down(bool isDown)
 static void gmenu_enter()
 {
 	if (gpCurrentMenu[guCurrItemIdx].dwFlags & GMF_ENABLED) {
-		gmEventHandler(GME_SELECT, guCurrItemIdx);
+		gmEventHandler(GME_SELECT, guCurrItemIdx, 0);
 	}
 }
 
@@ -92,19 +92,10 @@ static void gmenu_left_right(bool isRight)
 	if (!(pItem->dwFlags & GMF_ENABLED)) {
 		return;
 	}
-
-	step = pItem->wMenuParam2;
-	steps = pItem->wMenuParam1;
-	step += isRight ? 1 : -1;
-	if (step < 0 || step > steps) {
-		// PlaySfx(IS_TITLEMOV);
-		return;
-	}
-	pItem->wMenuParam2 = step;
-	pItem->fnMenu(false);
+	gmEventHandler(GME_SLIDER_CHANGE, guCurrItemIdx, isRight ? 1 : -1);
 }
 
-void gmenu_init_items(TMenuItem* pItem, int nItems, void (*gmEvtHandler)(int, int), void (*gmUpdFunc)())
+void gmenu_init_items(TMenuItem* pItem, int nItems, void (*gmEvtHandler)(int, int, int), void (*gmUpdFunc)())
 {
 	_gbMouseNavigation = false;
 	gpCurrentMenu = pItem;
@@ -257,9 +248,8 @@ static void gmenu_mouse_slider()
 		offset = SLIDER_INNER_WIDTH;
 	}
 	_gbMouseNavigation = true;
-	pItem = &gpCurrentMenu[guCurrItemIdx];
-	gmenu_slider_set(pItem, 0, SLIDER_INNER_WIDTH, offset);
-	pItem->fnMenu(false);
+	static_assert((SLIDER_PRECISION / SLIDER_INNER_WIDTH) * SLIDER_INNER_WIDTH == SLIDER_PRECISION, "gmenu_mouse_slider lose slider offset");
+	gmEventHandler(GME_SLIDER_SET, guCurrItemIdx, offset * (SLIDER_PRECISION / SLIDER_INNER_WIDTH));
 }
 
 void gmenu_on_mouse_move()
@@ -293,7 +283,7 @@ void gmenu_left_mouse(bool isDown)
 		if (pItem->dwFlags & GMF_SLIDER) {
 			gmenu_mouse_slider();
 		} else {
-			gmEventHandler(GME_SELECT, guCurrItemIdx);
+			gmEventHandler(GME_SELECT, guCurrItemIdx, 0);
 		}
 	}
 }
