@@ -529,7 +529,7 @@ static char* readSymLink(const char* path)
 char* SDL_GetBasePath()
 {
 #if defined(__3DS__)
-	return SDL_strdup("file:sdmc:/3ds/devilutionx/");
+	return SDL_strdup("sdmc:/3ds/devilutionx/");
 #elif defined(__amigaos__)
 	return SDL_strdup("PROGDIR:/");
 #elif defined(_WIN32)
