@@ -5033,6 +5033,7 @@ typedef enum _gmenu_event_types {
 	GME_SELECT,
 	GME_SLIDER_SET,
 	GME_SLIDER_CHANGE,
+	GME_GET_VALUE_INT,
 } _gmenu_event_types;
 
 typedef enum _gmenu_flags {

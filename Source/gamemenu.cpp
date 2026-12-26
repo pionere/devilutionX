@@ -148,6 +148,11 @@ static void gamemenu_music_set(int param)
 	gamemenu_music_volume(param * (VOLUME_MAX / SLIDER_PRECISION));
 }
 
+static void gamemenu_music_get(int* param)
+{
+	*param = (gnMusicVolume - VOLUME_MIN) * SLIDER_PRECISION / (VOLUME_MAX - VOLUME_MIN);
+}
+
 static void gamemenu_sound_volume(int volume)
 {
 	bool soundOn;
@@ -185,6 +190,11 @@ static void gamemenu_sound_set(int param)
 {
 	static_assert(((VOLUME_MAX - VOLUME_MIN) / SLIDER_PRECISION) * SLIDER_PRECISION == (VOLUME_MAX - VOLUME_MIN), "gamemenu_sound_set lose volume");
 	gamemenu_sound_volume(VOLUME_MIN + param * ((VOLUME_MAX - VOLUME_MIN) / SLIDER_PRECISION));
+}
+
+static void gamemenu_sound_get(int* param)
+{
+	*param = (gnSoundVolume - VOLUME_MIN) * SLIDER_PRECISION / (VOLUME_MAX - VOLUME_MIN);
 }
 #endif
 static void gamemenu_get_gamma()
@@ -224,6 +234,11 @@ static void gamemenu_gamma_change(int param)
 static void gamemenu_gamma_set(int param)
 {
 	gamemenu_gamma(100 + param * (30 - 100) / SLIDER_PRECISION);
+}
+
+static void gamemenu_gamma_get(int* param)
+{
+	*param = (GetGamma() - 100) * SLIDER_PRECISION / (30 - 100);
 }
 
 static void gamemenu_get_speed()
@@ -277,6 +292,11 @@ static void gamemenu_speed_change(int param)
 static void gamemenu_speed_set(int param)
 {
 	gamemenu_speed(SPEED_NORMAL + param * (SPEED_FASTEST - SPEED_NORMAL) / SLIDER_PRECISION);
+}
+
+static void gamemenu_speed_get(int* param)
+{
+	*param = (gnTicksRate - SPEED_NORMAL) * SLIDER_PRECISION / (SPEED_FASTEST - SPEED_NORMAL);
 }
 
 /*static void gamemenu_load_game()
@@ -348,7 +368,7 @@ static void gamemenu_exit_game()
 	gbRunGameResult = false;
 }
 
-static void event_handler_settings(int eventType, int itemIdx, int param)
+static void event_handler_settings(int eventType, int itemIdx, void* param)
 {
 	switch (eventType) {
 	case GME_SELECT:
@@ -366,23 +386,34 @@ static void event_handler_settings(int eventType, int itemIdx, int param)
 	case GME_SLIDER_CHANGE:
 		switch (itemIdx) {
 #ifndef NOSOUND
-/*music*/    case 0: gamemenu_music_change(param); break;
-/*sound*/    case 1: gamemenu_sound_change(param); break;
+/*music*/    case 0: gamemenu_music_change(static_cast<int>(reinterpret_cast<uintptr_t>(param))); break;
+/*sound*/    case 1: gamemenu_sound_change(static_cast<int>(reinterpret_cast<uintptr_t>(param))); break;
 #endif
-/*gamma*/    case 2: gamemenu_gamma_change(param); break;
-/*speed*/    case 3: gamemenu_speed_change(param); break;
-             default: ASSUME_UNREACHABLE;          break;
+/*gamma*/    case 2: gamemenu_gamma_change(static_cast<int>(reinterpret_cast<uintptr_t>(param))); break;
+/*speed*/    case 3: gamemenu_speed_change(static_cast<int>(reinterpret_cast<uintptr_t>(param))); break;
+             default: ASSUME_UNREACHABLE;                                                         break;
 		}
 		break;
 	case GME_SLIDER_SET:
 		switch (itemIdx) {
 #ifndef NOSOUND
-/*music*/    case 0: gamemenu_music_set(param); break;
-/*sound*/    case 1: gamemenu_sound_set(param); break;
+/*music*/    case 0: gamemenu_music_set(static_cast<int>(reinterpret_cast<uintptr_t>(param))); break;
+/*sound*/    case 1: gamemenu_sound_set(static_cast<int>(reinterpret_cast<uintptr_t>(param))); break;
 #endif
-/*gamma*/    case 2: gamemenu_gamma_set(param); break;
-/*speed*/    case 3: gamemenu_speed_set(param); break;
-             default: ASSUME_UNREACHABLE;       break;
+/*gamma*/    case 2: gamemenu_gamma_set(static_cast<int>(reinterpret_cast<uintptr_t>(param))); break;
+/*speed*/    case 3: gamemenu_speed_set(static_cast<int>(reinterpret_cast<uintptr_t>(param))); break;
+             default: ASSUME_UNREACHABLE;                                                      break;
+		}
+		break;
+	case GME_GET_VALUE_INT:
+		switch (itemIdx) {
+#ifndef NOSOUND
+/*music*/    case 0: gamemenu_music_get((int*)param); break;
+/*sound*/    case 1: gamemenu_sound_get((int*)param); break;
+#endif
+/*gamma*/    case 2: gamemenu_gamma_get((int*)param); break;
+/*speed*/    case 3: gamemenu_speed_get((int*)param); break;
+             default: ASSUME_UNREACHABLE;             break;
 		}
 		break;
 	default: ASSUME_UNREACHABLE; break;
@@ -400,7 +431,7 @@ static void gamemenu_settings()
 	gmenu_init_items(sgSettingsMenu, lengthof(sgSettingsMenu), event_handler_settings, gamemenu_update_settings);
 }
 
-static void event_handler_multi(int eventType, int itemIdx, int param)
+static void event_handler_multi(int eventType, int itemIdx, void* param)
 {
 	// assert(eventType == GME_SELECT);
 	switch (itemIdx) {
@@ -413,7 +444,7 @@ static void event_handler_multi(int eventType, int itemIdx, int param)
 	}
 }
 
-static void event_handler_single(int eventType, int itemIdx, int param)
+static void event_handler_single(int eventType, int itemIdx, void* param)
 {
 	// assert(eventType == GME_SELECT);
 	switch (itemIdx) {

@@ -24,7 +24,7 @@ TMenuItem* gpCurrentMenu;
 /** The size of the menu item array. */
 static int guCurrentMenuSize;
 /** The event handler function to callback for the menu items. */
-static void (*gmEventHandler)(int, int, int);
+static void (*gmEventHandler)(int, int, void*);
 /** The update function to enable/disable the menu items. */
 static void (*gmUpdateFunc)();
 /** The index of currently selected menu item. */
@@ -72,7 +72,7 @@ static void gmenu_up_down(bool isDown)
 static void gmenu_enter()
 {
 	if (gpCurrentMenu[guCurrItemIdx].dwFlags & GMF_ENABLED) {
-		gmEventHandler(GME_SELECT, guCurrItemIdx, 0);
+		gmEventHandler(GME_SELECT, guCurrItemIdx, NULL);
 	}
 }
 
@@ -92,10 +92,10 @@ static void gmenu_left_right(bool isRight)
 	if (!(pItem->dwFlags & GMF_ENABLED)) {
 		return;
 	}
-	gmEventHandler(GME_SLIDER_CHANGE, guCurrItemIdx, isRight ? 1 : -1);
+	gmEventHandler(GME_SLIDER_CHANGE, guCurrItemIdx, (void*)(uintptr_t)(isRight ? 1 : -1));
 }
 
-void gmenu_init_items(TMenuItem* pItem, int nItems, void (*gmEvtHandler)(int, int, int), void (*gmUpdFunc)())
+void gmenu_init_items(TMenuItem* pItem, int nItems, void (*gmEvtHandler)(int, int, void*), void (*gmUpdFunc)())
 {
 	_gbMouseNavigation = false;
 	gpCurrentMenu = pItem;
@@ -159,7 +159,7 @@ static void gmenu_draw_menu_item(int i, int y)
 {
 	TMenuItem* pItem = &gpCurrentMenu[i];
 	TMenuItem* mItem = current_menu_item(false);
-	unsigned w, x, nSteps, step, pos;
+	unsigned w, x, pos;
 
 	w = gmenu_get_lfont(pItem);
 	x = SCREEN_CENTERX(w);
@@ -170,9 +170,10 @@ static void gmenu_draw_menu_item(int i, int y)
 		x += SLIDER_OFFSET;
 		DrawColorTextBox(x, y - 10 - 32 + 1, SLIDER_BOX_WIDTH, 32, COL_GOLD);
 		x += SLIDER_BORDER;
-		step = pItem->wMenuParam2;
-		nSteps = pItem->wMenuParam1;
-		pos = step * SLIDER_INNER_WIDTH / nSteps;
+
+		gmEventHandler(GME_GET_VALUE_INT, i, (void*)&pos);
+		pos *= SLIDER_INNER_WIDTH / SLIDER_PRECISION;
+
 		gmenu_draw_rectangle(x, y - 10 - SLIDER_BORDER, pos + SLIDER_BUTTON_WIDTH / 2, SLIDER_BOX_HEIGHT - 2 * SLIDER_BORDER);
 		CelDraw(x + pos, y - 10 - SLIDER_BORDER, gpOptionCel, 1);
 	}
@@ -249,7 +250,7 @@ static void gmenu_mouse_slider()
 	}
 	_gbMouseNavigation = true;
 	static_assert((SLIDER_PRECISION / SLIDER_INNER_WIDTH) * SLIDER_INNER_WIDTH == SLIDER_PRECISION, "gmenu_mouse_slider lose slider offset");
-	gmEventHandler(GME_SLIDER_SET, guCurrItemIdx, offset * (SLIDER_PRECISION / SLIDER_INNER_WIDTH));
+	gmEventHandler(GME_SLIDER_SET, guCurrItemIdx, (void*)(uintptr_t)(offset * (SLIDER_PRECISION / SLIDER_INNER_WIDTH)));
 }
 
 void gmenu_on_mouse_move()
@@ -283,7 +284,7 @@ void gmenu_left_mouse(bool isDown)
 		if (pItem->dwFlags & GMF_SLIDER) {
 			gmenu_mouse_slider();
 		} else {
-			gmEventHandler(GME_SELECT, guCurrItemIdx, 0);
+			gmEventHandler(GME_SELECT, guCurrItemIdx, NULL);
 		}
 	}
 }

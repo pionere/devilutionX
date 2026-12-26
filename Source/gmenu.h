@@ -18,7 +18,7 @@ extern TMenuItem* gpCurrentMenu;
 
 void FreeGMenu();
 void InitGMenu();
-void gmenu_init_items(TMenuItem* pItem, int nItems, void (*gmEventHandler)(int, int, int), void (*gmUpdFunc)());
+void gmenu_init_items(TMenuItem* pItem, int nItems, void (*gmEventHandler)(int, int, void*), void (*gmUpdFunc)());
 void gmenu_draw();
 void gmenu_presskey(int vkey);
 void gmenu_on_mouse_move();
