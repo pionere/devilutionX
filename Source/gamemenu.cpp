@@ -135,7 +135,7 @@ static void gamemenu_music_change(int param)
 {
 	int volume;
 
-	volume = gmenu_slider_get(&sgSettingsMenu[0], VOLUME_MIN, VOLUME_MAX);
+	volume = gnMusicVolume;
 	static_assert(((VOLUME_MAX - VOLUME_MIN) / 16) * 16 == (VOLUME_MAX - VOLUME_MIN), "gamemenu_music_change lose volume");
 	volume += param * ((VOLUME_MAX - VOLUME_MIN) / 16);
 	if (volume >= VOLUME_MIN && volume <= VOLUME_MAX)
@@ -179,7 +179,7 @@ static void gamemenu_sound_change(int param)
 {
 	int volume;
 
-	volume = gmenu_slider_get(&sgSettingsMenu[1], VOLUME_MIN, VOLUME_MAX);
+	volume = gnSoundVolume;
 	static_assert(((VOLUME_MAX - VOLUME_MIN) / 16) * 16 == (VOLUME_MAX - VOLUME_MIN), "gamemenu_sound_change lose volume");
 	volume += param * ((VOLUME_MAX - VOLUME_MIN) / 16);
 	if (volume >= VOLUME_MIN && volume <= VOLUME_MAX)
@@ -225,7 +225,7 @@ static void gamemenu_gamma_change(int param)
 {
 	int gamma;
 
-	gamma = gmenu_slider_get(&sgSettingsMenu[2], 100, 30);
+	gamma = GetGamma();
 	gamma += (param * (30 - 100)) / 14;
 	if (gamma >= 30 && gamma <= 100)
 		gamemenu_gamma(gamma);
@@ -283,7 +283,7 @@ static void gamemenu_speed_change(int param)
 {
 	int speed;
 
-	speed = gmenu_slider_get(&sgSettingsMenu[3], SPEED_NORMAL, SPEED_FASTEST);
+	speed = gnTicksRate;
 	speed += param;
 	if (speed >= SPEED_NORMAL && speed <= SPEED_FASTEST)
 		gamemenu_speed(speed);
