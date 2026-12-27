@@ -35,7 +35,6 @@ extern "C" {
 
 extern GRID_POS32 myview;
 extern ScrollStruct ScrollInfo;
-extern int light_trn_index;
 
 POS32 DungeonToDunPos(int x, int y);
 POS32 DunScreenOffset(POS32 pos);

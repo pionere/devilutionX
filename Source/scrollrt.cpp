@@ -26,7 +26,7 @@ static SceneEntry scene[(16 + 1) * (16 * 2 + 2 + 2) * 3 + MAXITEMS + MAXOBJECTS 
 /**
  * Specifies the current light entry.
  */
-int light_trn_index;
+static int light_trn_index;
 
 #define BACK_CURSOR 0
 #if BACK_CURSOR
@@ -1156,10 +1156,11 @@ static void DrawSceneCell(const SceneEntry &entry)
 	int sy = entry.scPosy;
 	int pn = entry.scIdx;
 	bool trans = entry.scTrans;
+	BYTE light = entry.scLight;
 	uint16_t i = entry.scCellIdxFrom;
 	uint16_t limit = entry.scCellIdxTo;
 	// assert(entry.scIdx == SCT_CELL);
-	RenderSubtileWall(sx, sy, pn, i, limit, trans);
+	RenderSubtileWall(sx, sy, pn, i, limit, trans, light);
 }
 
 /**
@@ -1213,8 +1214,9 @@ static void DrawSceneFloor(const SceneEntry &entry)
 	int sx = entry.scPosx;
 	int sy = entry.scPosy;
 	int pn = entry.scIdx;
+	BYTE light = entry.scLight;
 	// assert(entry.scIdx == SCT_FLOOR);
-	RenderSubtileFloor(sx, sy, pn);
+	RenderSubtileFloor(sx, sy, pn, light);
 }
 
 /**

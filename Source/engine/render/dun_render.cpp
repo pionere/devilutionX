@@ -383,10 +383,11 @@ inline static void RenderLine(BYTE* dst, BYTE* src, int n, uint32_t mask, int li
  *      frameNum  := block & 0x0FFF
  *      frameType := block >> 12
  * @param maskType the type of mask to apply.
+ * @param light index of the light shade/trn to use
  */
-static void RenderMicro(BYTE* pBuff, uint16_t levelCelBlock, int maskType)
+static void RenderMicro(BYTE* pBuff, uint16_t levelCelBlock, int maskType, BYTE light)
 {
-	int i, j, light;
+	int i, j;
 	int8_t v;
 	BYTE *src, *dst, encoding;
 	uint32_t m, *mask, *pFrameTable;
@@ -470,7 +471,6 @@ static void RenderMicro(BYTE* pBuff, uint16_t levelCelBlock, int maskType)
 	}
 #endif
 
-	light = light_trn_index;
 	static_assert(MICRO_HEIGHT - 2 < MICRO_WIDTH, "Line with negative or zero width.");
 	static_assert(MICRO_WIDTH <= sizeof(*mask) * CHAR_BIT, "Mask is too small to cover the tile.");
 	switch (encoding) {
@@ -599,7 +599,7 @@ void world_draw_black_tile(int sx, int sy)
 }
 #endif
 
-void RenderSubtileFloor(int sx, int sy, int pn)
+void RenderSubtileFloor(int sx, int sy, int pn, BYTE light)
 {
 	BYTE *dst, tmp;
 	uint16_t levelCelBlock;
@@ -614,7 +614,7 @@ void RenderSubtileFloor(int sx, int sy, int pn)
 			for (int i = 0; i < ASSET_MPL; i++) {
 				levelCelBlock = pMap[i + ASSET_MPL * 2 * j];
 				if (levelCelBlock != 0) {
-					RenderMicro(dst + MICRO_WIDTH * i - BUFFER_WIDTH * j * MICRO_HEIGHT, levelCelBlock, DMT_NONE);
+					RenderMicro(dst + MICRO_WIDTH * i - BUFFER_WIDTH * j * MICRO_HEIGHT, levelCelBlock, DMT_NONE, light);
 				}
 			}
 		}
@@ -624,14 +624,14 @@ void RenderSubtileFloor(int sx, int sy, int pn)
 			for (int i = 0; i < ASSET_MPL; i++) {
 				levelCelBlock = pMap[i + ASSET_MPL + ASSET_MPL * 2 * j];
 				if (levelCelBlock != 0) {
-					RenderMicro(dst + ASSET_MPL * MICRO_WIDTH + MICRO_WIDTH * i - BUFFER_WIDTH * j * MICRO_HEIGHT, levelCelBlock, DMT_NONE);
+					RenderMicro(dst + ASSET_MPL * MICRO_WIDTH + MICRO_WIDTH * i - BUFFER_WIDTH * j * MICRO_HEIGHT, levelCelBlock, DMT_NONE, light);
 				}
 			}
 		}
 	}
 }
 
-void RenderSubtileWall(int sx, int sy, int pn, int i, int limit, bool trans)
+void RenderSubtileWall(int sx, int sy, int pn, int i, int limit, bool trans, BYTE light)
 {
 	BYTE* dst;
 	uint16_t levelCelBlock;
@@ -784,7 +784,7 @@ void RenderSubtileWall(int sx, int sy, int pn, int i, int limit, bool trans)
 						mask = DMT_NONE;
 					}
 #endif /* ASSET_MPL */
-						RenderMicro(dst + MICRO_WIDTH * k - j * BUFFER_WIDTH * MICRO_HEIGHT, levelCelBlock, mask);
+						RenderMicro(dst + MICRO_WIDTH * k - j * BUFFER_WIDTH * MICRO_HEIGHT, levelCelBlock, mask, light);
 					}
 				}
 			}
@@ -931,7 +931,7 @@ void RenderSubtileWall(int sx, int sy, int pn, int i, int limit, bool trans)
 						mask = DMT_NONE;
 					}
 #endif  /* ASSET_MPL */
-						RenderMicro(dst + ASSET_MPL * MICRO_WIDTH + MICRO_WIDTH * k - j * BUFFER_WIDTH * MICRO_HEIGHT, levelCelBlock, mask);
+						RenderMicro(dst + ASSET_MPL * MICRO_WIDTH + MICRO_WIDTH * k - j * BUFFER_WIDTH * MICRO_HEIGHT, levelCelBlock, mask, light);
 					}
 				}
 			}
@@ -946,7 +946,7 @@ void RenderSubtileWall(int sx, int sy, int pn, int i, int limit, bool trans)
 		for (int j = 0; j < (TILE_WIDTH / MICRO_WIDTH); j++) {
 			levelCelBlock = *pMap;
 			if (levelCelBlock != 0) {
-				RenderMicro(dst, levelCelBlock, mask);
+				RenderMicro(dst, levelCelBlock, mask, light);
 			}
 			pMap++;
 			dst += MICRO_WIDTH;
