@@ -275,12 +275,4 @@ void gmenu_left_mouse(bool isDown)
 	}
 }
 
-void gmenu_enable(TMenuItem* pMenuItem, bool enable)
-{
-	if (enable)
-		pMenuItem->dwFlags |= GMF_ENABLED;
-	else
-		pMenuItem->dwFlags &= ~GMF_ENABLED;
-}
-
 DEVILUTION_END_NAMESPACE

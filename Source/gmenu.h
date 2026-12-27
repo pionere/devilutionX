@@ -23,7 +23,6 @@ void gmenu_draw();
 void gmenu_presskey(int vkey);
 void gmenu_on_mouse_move();
 void gmenu_left_mouse(bool isDown);
-void gmenu_enable(TMenuItem* pMenuItem, bool enable);
 
 #ifdef __cplusplus
 }

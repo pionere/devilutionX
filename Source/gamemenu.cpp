@@ -64,6 +64,14 @@ static unsigned gnCurrSubmenu;
 /** Specifies whether the cursor should be moved to the current small-menu */
 static bool gbMoveCursor;
 
+static void gamemenu_enable(TMenuItem* pMenuItem, bool enable)
+{
+	if (enable)
+		pMenuItem->dwFlags |= GMF_ENABLED;
+	else
+		pMenuItem->dwFlags &= ~GMF_ENABLED;
+}
+
 static void gamemenu_update_single()
 {
 	bool enable;
@@ -71,17 +79,17 @@ static void gamemenu_update_single()
 	// disable saving in case the player died, the player is changing the level, or diablo is dying
 	enable = /*pcursicon == CURSOR_HAND &&*/ gbDeathflag == MDM_ALIVE && !myplr._pLvlChanging;
 	// TODO: disable saving if there is a live turn in transit? (SNetGetLiveTurnsInTransit)
-	gmenu_enable(&sgSingleMenu[2], enable);
+	gamemenu_enable(&sgSingleMenu[2], enable);
 }
 
 static void gamemenu_update_multi()
 {
 	// disable new game in case the player is dying or dead
-	gmenu_enable(&sgMultiMenu[1], gbDeathflag == MDM_ALIVE);
+	gamemenu_enable(&sgMultiMenu[1], gbDeathflag == MDM_ALIVE);
 	// disable start chat in case of local games
-	gmenu_enable(&sgMultiMenu[2], !IsLocalGame);
+	gamemenu_enable(&sgMultiMenu[2], !IsLocalGame);
 	// disable restart in town in case the player is not dead
-	gmenu_enable(&sgMultiMenu[3], gbDeathflag == MDM_DEAD);
+	gamemenu_enable(&sgMultiMenu[3], gbDeathflag == MDM_DEAD);
 }
 
 static void gamemenu_update_settings()
