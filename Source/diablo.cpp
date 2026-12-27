@@ -1040,12 +1040,6 @@ void InputBtnDown(int transKey)
 
 static void PressKey(int vkey)
 {
-#if !FULLSCREEN_ONLY
-	if (vkey == DVL_VK_RETURN && (SDL_GetModState() & KMOD_ALT)) {
-		ToggleFullscreen();
-		return;
-	}
-#endif
 	if (gamemenu_is_active()) {
 #if HAS_TOUCHPAD
 		int transKey = WMButtonInputTransTbl[vkey];
@@ -1242,6 +1236,12 @@ void GameWndProc(const Dvl_Event* e)
 		ReleaseKey(DVL_VK_RBUTTON);
 		break; //  return;
 	case DVL_WM_KEYDOWN:
+#if !FULLSCREEN_ONLY
+		if (e->vkcode == DVL_VK_RETURN && (e->key.keysym.mod & KMOD_ALT)) {
+			ToggleFullscreen();
+			break; //  return;
+		}
+#endif
 		PressKey(e->vkcode);
 		break; //  return;
 	case DVL_WM_KEYUP:
