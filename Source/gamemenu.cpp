@@ -18,39 +18,39 @@ DEVILUTION_BEGIN_NAMESPACE
 /** Contains the game menu items of the single player menu. */
 static TMenuItem sgSingleMenu[] = {
 	// clang-format off
-	// pszStr,     fnMenu, dwFlags, wMenuParam*
-	{ "Settings",  NULL,   GMF_ENABLED, 0, 0 },
-	{ "New Game",  NULL,   GMF_ENABLED, 0, 0 },
-	// { "Load Game", NULL, GMF_ENABLED, 0, 0 },
-	{ "Save Game", NULL,   GMF_ENABLED, 0, 0 },
-	{ "Exit Game", NULL,   GMF_ENABLED, 0, 0 },
+	// pszStr,     dwFlags
+	{ "Settings",  GMF_ENABLED },
+	{ "New Game",  GMF_ENABLED },
+//	{ "Load Game", GMF_ENABLED },
+	{ "Save Game", GMF_ENABLED },
+	{ "Exit Game", GMF_ENABLED },
 	// clang-format on
 };
 /** Contains the game menu items of the multi player menu. */
 static TMenuItem sgMultiMenu[] = {
 	// clang-format off
-	// pszStr,           fnMenu, dwFlags, wMenuParam*
-	{ "Settings",        NULL,   GMF_ENABLED, 0, 0 },
-	{ "New Game",        NULL,   GMF_ENABLED, 0, 0 },
-	{ "Open Chat",       NULL,   GMF_ENABLED, 0, 0 },
-	{ "Restart In Town", NULL,   GMF_ENABLED, 0, 0 },
-	{ "Exit Game",       NULL,   GMF_ENABLED, 0, 0 },
+	// pszStr,           dwFlags
+	{ "Settings",        GMF_ENABLED },
+	{ "New Game",        GMF_ENABLED },
+	{ "Open Chat",       GMF_ENABLED },
+	{ "Restart In Town", GMF_ENABLED },
+	{ "Exit Game",       GMF_ENABLED },
 	// clang-format on
 };
 /** Contains the menu items of the settings menu. */
 static TMenuItem sgSettingsMenu[] = {
 	// clang-format off
-	// pszStr,          fnMenu,                 dwFlags, wMenuParam*
+	// pszStr,          dwFlags
 #ifdef NOSOUND
-	{ "Music Disabled", NULL, 0, 0, 0 },
-	{ "Sound Disabled", NULL, 0, 0, 0 },
+	{ "Music Disabled", 0 },
+	{ "Sound Disabled", 0 },
 #else
-	{ "Music",          NULL, GMF_ENABLED | GMF_SLIDER, 0, 0 },
-	{ "Sound",          NULL, GMF_ENABLED | GMF_SLIDER, 0, 0 },
+	{ "Music",          GMF_ENABLED | GMF_SLIDER },
+	{ "Sound",          GMF_ENABLED | GMF_SLIDER },
 #endif
-	{ "Gamma",          NULL, GMF_ENABLED | GMF_SLIDER, 0, 0 },
-	{ "Speed",          NULL, GMF_ENABLED | GMF_SLIDER, 0, 0 },
-	{ "Previous Menu",  NULL, GMF_ENABLED, 0, 0 },
+	{ "Gamma",          GMF_ENABLED | GMF_SLIDER },
+	{ "Speed",          GMF_ENABLED | GMF_SLIDER },
+	{ "Previous Menu",  GMF_ENABLED },
 	// clang-format on
 };
 
