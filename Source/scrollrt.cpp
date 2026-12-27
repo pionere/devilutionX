@@ -28,11 +28,6 @@ static SceneEntry scene[(16 + 1) * (16 * 2 + 2 + 2) * 3 + MAXITEMS + MAXOBJECTS 
  */
 int light_trn_index;
 
-/**
- * Specifies whether transparency is active for the current CEL file being decoded.
- */
-bool gbCelTransparencyActive;
-
 #define BACK_CURSOR 0
 #if BACK_CURSOR
 /**
@@ -714,7 +709,7 @@ static void scene_addMissile(int mi, int lightIdx, unsigned zorder, SceneEntry* 
 
 	scene[numEntries].scType = SCT_MISSILE;
 	scene[numEntries].scLight = lightIdx;
-	scene[numEntries].scTrans = trans; // gbCelTransparencyActive;
+	scene[numEntries].scTrans = trans;
 	scene[numEntries].scPosx = mis->_mipos.x;
 	scene[numEntries].scPosy = mis->_mipos.y;
 	scene[numEntries].scIdx = mi;
@@ -794,7 +789,7 @@ static void scene_addMonster(int mnum, BYTE bFlag, int lightIdx, unsigned zorder
 
 	scene[numEntries].scType = SCT_MONSTER;
 	scene[numEntries].scLight = lightIdx;
-	scene[numEntries].scTrans = trans; // gbCelTransparencyActive;
+	scene[numEntries].scTrans = trans;
 	scene[numEntries].scPosx = mon->_mpos.x;
 	scene[numEntries].scPosy = mon->_mpos.y;
 	scene[numEntries].scIdx = mnum;
@@ -877,7 +872,7 @@ static void scene_addDeadMonsterEntry(int mnum, BYTE bFlag, int lightIdx, unsign
 
 	scene[numEntries].scType = SCT_DEAD_MONSTER;
 	scene[numEntries].scLight = lightIdx;
-	scene[numEntries].scTrans = lightIdx; // gbCelTransparencyActive;
+	scene[numEntries].scTrans = lightIdx;
 	scene[numEntries].scPosx = mon->_mpos.x;
 	scene[numEntries].scPosy = mon->_mpos.y;
 	scene[numEntries].scIdx = mnum;
@@ -907,7 +902,7 @@ static void scene_addTowner(int mnum, int lightIdx, unsigned zorder, SceneEntry*
 
 	scene[numEntries].scType = SCT_TOWNER;
 	scene[numEntries].scLight = lightIdx;
-	scene[numEntries].scTrans = 0; // gbCelTransparencyActive;
+	scene[numEntries].scTrans = 0;
 	scene[numEntries].scPosx = tw->_mpos.x;
 	scene[numEntries].scPosy = tw->_mpos.y;
 	scene[numEntries].scIdx = mnum;
@@ -950,7 +945,7 @@ static void scene_addPlayer(int pnum, BYTE bFlag, int lightIdx, unsigned zorder,
 
 	scene[numEntries].scType = plr._pHitPoints != 0 ? SCT_PLAYER : SCT_DEAD_PLAYER;
 	scene[numEntries].scLight = lightIdx;
-	scene[numEntries].scTrans = trans; // gbCelTransparencyActive;
+	scene[numEntries].scTrans = trans;
 	scene[numEntries].scPosx = plr._ppos.x;
 	scene[numEntries].scPosy = plr._ppos.y;
 	scene[numEntries].scIdx = pnum;
@@ -1032,7 +1027,7 @@ static void scene_addObject(int oi, int lightIdx, unsigned zorder, SceneEntry* e
 
 	scene[numEntries].scType = SCT_OBJECT;
 	scene[numEntries].scLight = lightIdx;
-	scene[numEntries].scTrans = FALSE; // gbCelTransparencyActive;
+	scene[numEntries].scTrans = FALSE;
 	scene[numEntries].scPosx = os->_opos.x;
 	scene[numEntries].scPosy = os->_opos.y;
 	scene[numEntries].scIdx = oi;
@@ -1104,8 +1099,10 @@ static void DrawSceneObject(const SceneEntry &entry)
  * @param y dPiece coordinate
  * @param sx Back buffer coordinate
  * @param sy Back buffer coordinate
+ * @param light darkness at the given subtile
+ * @param trans whether transparency is active
  */
-static void scene_addCell(int pn, int x, int y, int sx, int sy)
+static void scene_addCell(int pn, int x, int y, int sx, int sy, BYTE light, bool trans)
 {
 	uint16_t i, limit;
 	int tmp;
@@ -1132,8 +1129,8 @@ static void scene_addCell(int pn, int x, int y, int sx, int sy)
 	}
 
 	scene[numEntries].scType = SCT_CELL;
-	scene[numEntries].scLight = light_trn_index;
-	scene[numEntries].scTrans = gbCelTransparencyActive;
+	scene[numEntries].scLight = light;
+	scene[numEntries].scTrans = trans;
 	scene[numEntries].scPosx = sx;
 	scene[numEntries].scPosy = sy;
 	scene[numEntries].scIdx = pn;
@@ -1506,11 +1503,12 @@ static void DrawSceneSpecial(const SceneEntry &entry)
  * @param y dPiece coordinate
  * @param sx Back buffer coordinate
  * @param sy Back buffer coordinate
+ * @param light darkness at the given subtile
  */
-static void scene_addFloorPiece(int pn, int x, int y, int sx, int sy)
+static void scene_addFloorPiece(int pn, int x, int y, int sx, int sy, BYTE light)
 {
 	scene[numEntries].scType = SCT_FLOOR;
-	scene[numEntries].scLight = light_trn_index;
+	scene[numEntries].scLight = light;
 	scene[numEntries].scTrans = FALSE;
 	scene[numEntries].scPosx = sx;
 	scene[numEntries].scPosy = sy;
@@ -1580,7 +1578,7 @@ static void scene_addItem(int ii, int lightIdx, unsigned zorder, SceneEntry* ent
 
 	scene[numEntries].scType = SCT_ITEM;
 	scene[numEntries].scLight = lightIdx;
-	scene[numEntries].scTrans = FALSE; // gbCelTransparencyActive;
+	scene[numEntries].scTrans = FALSE;
 	scene[numEntries].scPosx = is->_ipos.x;
 	scene[numEntries].scPosy = is->_ipos.y;
 	scene[numEntries].scIdx = ii;
@@ -1649,12 +1647,14 @@ static void DrawSceneItem(const SceneEntry &entry)
  * @param bv id of the special frame
  * @param sx Back buffer coordinate
  * @param sy Back buffer coordinate
+ * @param light darkness at the given subtile
+ * @param trans whether transparency is active
  */
-static void scene_addSpecialCell(BYTE bv, int x, int y, int sx, int sy)
+static void scene_addSpecialCell(BYTE bv, int x, int y, int sx, int sy, BYTE light, bool trans)
 {
 	scene[numEntries].scType = SCT_SPECIAL;
-	scene[numEntries].scLight = light_trn_index;
-	scene[numEntries].scTrans = gbCelTransparencyActive;
+	scene[numEntries].scLight = light;
+	scene[numEntries].scTrans = trans;
 	scene[numEntries].scPosx = sx;
 	scene[numEntries].scPosy = sy;
 	scene[numEntries].scIdx = bv;
@@ -1678,21 +1678,22 @@ static void scene_addSpecialCell(BYTE bv, int x, int y, int sx, int sy)
 static void scene_addDungeon(int x, int y, int sx, int sy)
 {
 	int mpnum;
-	BYTE bv;
+	BYTE light, bv;
+	bool trans;
 
 	assert((unsigned)x < MAXDUNX);
 	assert((unsigned)y < MAXDUNY);
 
-	light_trn_index = dLight[x][y];
-	gbCelTransparencyActive = TransList[dTransVal[x][y]];
+	light = dLight[x][y];
+	trans = TransList[dTransVal[x][y]];
 
 	mpnum = dPiece[x][y];
 	assert(mpnum != 0);
-	scene_addCell(mpnum, x, y, sx, sy);
+	scene_addCell(mpnum, x, y, sx, sy, light, trans);
 
 	bv = nSpecTrapTable[mpnum] & PST_SPEC_TYPE;
 	if (bv != 0) {
-		scene_addSpecialCell(bv, x, y, sx, sy);
+		scene_addSpecialCell(bv, x, y, sx, sy, light, trans);
 	}
 }
 
@@ -1719,8 +1720,8 @@ static void scene_addFloor(int x, int y, int sx, int sy, int mode)
 				//assert(pn != 0);
 				//if (pn != 0) {
 					//if ((microFlags[pn] & (~(TMIF_WALL_TRANS))) != (TMIF_LEFT_REDRAW | TMIF_RIGHT_REDRAW))
-						light_trn_index = dLight[xx][yy];
-						scene_addFloorPiece(dPiece[xx][yy], xx, yy, cx, cy);
+						BYTE light = dLight[xx][yy];
+						scene_addFloorPiece(dPiece[xx][yy], xx, yy, cx, cy, light);
 					//}
 				//} else {
 				//	world_draw_black_tile(cx, cy);
