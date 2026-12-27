@@ -165,15 +165,15 @@ void CelDrawTrnTbl(int sx, int sy, const CelImageBuf* pCelBuff, int nCel, const 
 }
 
 /**
- * @brief apply light trn to the CEL sprite and blit to the given buffer using stippled transparency
+ * @brief apply trn to the CEL sprite and blit to the given buffer using stippled transparency
  * @param pDecodeTo The output buffer
  * @param pRLEBytes CEL pixel stream (run-length encoded)
  * @param nDataSize Size of CEL in bytes
  * @param nWidth Width of sprite
  */
-static void CelBlitLightTrans(BYTE* pDecodeTo, const BYTE* pRLEBytes, int nDataSize, int nWidth)
+static void CelBlitTrnTblTrans(BYTE* pDecodeTo, const BYTE* pRLEBytes, int nDataSize, int nWidth, const BYTE *tbl)
 {
-	const BYTE *tbl, *src, *end;
+	const BYTE *src, *end;
 	BYTE* dst;
 	int i, width;
 	BOOLEAN shift;
@@ -185,7 +185,6 @@ static void CelBlitLightTrans(BYTE* pDecodeTo, const BYTE* pRLEBytes, int nDataS
 	src = pRLEBytes;
 	end = &pRLEBytes[nDataSize];
 	dst = pDecodeTo;
-	tbl = ColorTrns[light_trn_index];
 	shift = (BYTE)(size_t)dst & 1;
 
 	for ( ; src != end; dst -= BUFFER_WIDTH + nWidth, shift = 1 - shift) {
@@ -258,6 +257,7 @@ void CelClippedDrawLightTrans(int sx, int sy, const BYTE* pCelBuff, int nCel, in
 	int nDataSize;
 	const BYTE* pRLEBytes;
 	BYTE* pDecodeTo;
+	const BYTE* tbl;
 
 	assert(gpBuffer != NULL);
 	assert(pCelBuff != NULL);
@@ -266,10 +266,11 @@ void CelClippedDrawLightTrans(int sx, int sy, const BYTE* pCelBuff, int nCel, in
 	pRLEBytes = CelGetFrameClipped(pCelBuff, nCel, &nDataSize, &sy);
 	pDecodeTo = &gpBuffer[BUFFERXY(sx, sy)];
 
+	tbl = &ColorTrns[light_trn_index][0];
 	if (gbCelTransparencyActive)
-		CelBlitLightTrans(pDecodeTo, pRLEBytes, nDataSize, nWidth);
+		CelBlitTrnTblTrans(pDecodeTo, pRLEBytes, nDataSize, nWidth, tbl);
 	else // if (light_trn_index != 0) - do not bypass the light translations
-		CelBlitTrnTbl(pDecodeTo, pRLEBytes, nDataSize, nWidth, ColorTrns[light_trn_index]);
+		CelBlitTrnTbl(pDecodeTo, pRLEBytes, nDataSize, nWidth, tbl);
 	// else
 	//	CelBlit(pDecodeTo, pRLEBytes, nDataSize, nWidth);
 }
