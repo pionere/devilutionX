@@ -43,6 +43,10 @@ void UiSettingsDialog()
 				gamemenu_left_mouse(false);
 				break;
 			case DVL_WM_KEYDOWN:
+#if !FULLSCREEN_ONLY
+				if (event.vkcode == DVL_VK_RETURN && (event.key.keysym.mod & KMOD_ALT))
+					break;
+#endif
 				gamemenu_presskey(event.vkcode);
 				break;
 			}
