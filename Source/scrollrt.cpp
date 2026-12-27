@@ -1169,7 +1169,7 @@ static void DrawSceneCell(const SceneEntry &entry)
 
 	pMap = &pSubtiles[pn][i];
 	tmp = microFlags[pn];
-	tmp &= gbCelTransparencyActive ? ~0 : ~(TMIF_LEFT_WALL_TRANS | TMIF_RIGHT_WALL_TRANS | TMIF_WALL_TRANS);
+	tmp &= entry.scTrans ? ~0 : ~(TMIF_LEFT_WALL_TRANS | TMIF_RIGHT_WALL_TRANS | TMIF_WALL_TRANS);
 	if (i == 0) {
 		if (tmp & TMIF_LEFT_REDRAW) {
 			for (int j = 0; j < ASSET_MPL; j++) {
@@ -2105,7 +2105,6 @@ static void DrawScene()
 
 	const SceneEntry *entry = &scene[0];
 	for (unsigned i = 0; i < numEntries; i++) {
-		gbCelTransparencyActive = entry->scTrans;
 		light_trn_index = entry->scLight;
 		switch (entry->scType) {
 		case SCT_FLOOR:        DrawSceneFloor(*entry);       break; // light
