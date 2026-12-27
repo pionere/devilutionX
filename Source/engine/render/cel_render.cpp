@@ -251,8 +251,10 @@ static void CelBlitTrnTblTrans(BYTE* pDecodeTo, const BYTE* pRLEBytes, int nData
  * @param pCelBuff pointer to CEL-frame offsets and data
  * @param nCel CEL frame number
  * @param nWidth Width of sprite
+ * @param trans whether transparency should be applied
+ * @param light index of the light shade/trn to use
  */
-void CelClippedDrawLightTrans(int sx, int sy, const BYTE* pCelBuff, int nCel, int nWidth)
+void CelClippedDrawLightTrans(int sx, int sy, const BYTE* pCelBuff, int nCel, int nWidth, bool trans, BYTE light)
 {
 	int nDataSize;
 	const BYTE* pRLEBytes;
@@ -266,8 +268,8 @@ void CelClippedDrawLightTrans(int sx, int sy, const BYTE* pCelBuff, int nCel, in
 	pRLEBytes = CelGetFrameClipped(pCelBuff, nCel, &nDataSize, &sy);
 	pDecodeTo = &gpBuffer[BUFFERXY(sx, sy)];
 
-	tbl = &ColorTrns[light_trn_index][0];
-	if (gbCelTransparencyActive)
+	tbl = &ColorTrns[light][0];
+	if (trans)
 		CelBlitTrnTblTrans(pDecodeTo, pRLEBytes, nDataSize, nWidth, tbl);
 	else // if (light_trn_index != 0) - do not bypass the light translations
 		CelBlitTrnTbl(pDecodeTo, pRLEBytes, nDataSize, nWidth, tbl);

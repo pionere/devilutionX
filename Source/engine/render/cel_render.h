@@ -40,8 +40,10 @@ void CelDrawTrnTbl(int sx, int sy, const CelImageBuf* pCelBuff, int nCel, const 
  * @param pCelBuff pointer to CEL-frame offsets and data
  * @param nCel CEL frame number
  * @param nWidth CEL width of the frame
+ * @param trans whether transparency should be applied
+ * @param light index of the light shade/trn to use
  */
-void CelClippedDrawLightTrans(int sx, int sy, const BYTE* pCelBuff, int nCel, int nWidth);
+void CelClippedDrawLightTrans(int sx, int sy, const BYTE* pCelBuff, int nCel, int nWidth, bool trans, BYTE light);
 
 /**
  * @brief Blit CEL sprite, and apply a given lighting/trn, to the given buffer at the given coordinates
