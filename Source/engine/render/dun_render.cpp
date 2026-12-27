@@ -563,7 +563,7 @@ void RenderMicro(BYTE* pBuff, uint16_t levelCelBlock, int maskType)
 		break;
 	}
 }
-
+#if 0
 /**
  * @brief Render a black tile
  * @param sx Back buffer coordinate
@@ -597,5 +597,5 @@ void world_draw_black_tile(int sx, int sy)
 			memset(dst, 0, 4 * i);
 	}
 }
-
+#endif
 DEVILUTION_END_NAMESPACE

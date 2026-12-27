@@ -1707,7 +1707,6 @@ static void scene_addDungeon(int x, int y, int sx, int sy)
  */
 static void scene_addFloor(int x, int y, int sx, int sy, int mode)
 {
-	//int pn;
 	const int rightEnd = SCREEN_X + (gbZoomInFlag ? SCREEN_WIDTH / 2 : SCREEN_WIDTH);
 	const int bottomEnd = SCREEN_Y + (gbZoomInFlag ? SCREEN_HEIGHT / 2 : SCREEN_HEIGHT) + TILE_HEIGHT - 1;
 	int i = 0;
@@ -1716,18 +1715,12 @@ static void scene_addFloor(int x, int y, int sx, int sy, int mode)
 		int xx = x, yy = y;
 		do {
 			if (IN_DUNGEON_AREA(xx, yy)) {
-				//pn = dPiece[xx][yy];
+				int pn = dPiece[xx][yy];
+				BYTE light = dLight[xx][yy];
 				//assert(pn != 0);
-				//if (pn != 0) {
-					//if ((microFlags[pn] & (~(TMIF_WALL_TRANS))) != (TMIF_LEFT_REDRAW | TMIF_RIGHT_REDRAW))
-						BYTE light = dLight[xx][yy];
-						scene_addFloorPiece(dPiece[xx][yy], xx, yy, cx, cy, light);
-					//}
-				//} else {
-				//	world_draw_black_tile(cx, cy);
+				//if ((microFlags[pn] & (~(TMIF_WALL_TRANS))) != (TMIF_LEFT_REDRAW | TMIF_RIGHT_REDRAW))
+					scene_addFloorPiece(pn, xx, yy, cx, cy, light);
 				//}
-			//} else {
-			//	world_draw_black_tile(cx, cy);
 			}
 			SHIFT_GRID(xx, yy, 1, 0);
 			cx += TILE_WIDTH;
