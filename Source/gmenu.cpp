@@ -25,8 +25,6 @@ TMenuItem* gpCurrentMenu;
 static int guCurrentMenuSize;
 /** The event handler function to callback for the menu items. */
 static void (*gmEventHandler)(int, int, void*);
-/** The update function to enable/disable the menu items. */
-static void (*gmUpdateFunc)();
 /** The index of currently selected menu item. */
 static int guCurrItemIdx;
 
@@ -40,7 +38,6 @@ void InitGMenu()
 {
 	gpCurrentMenu = NULL;
 	gmEventHandler = NULL;
-	gmUpdateFunc = NULL;
 	guCurrItemIdx = 0;
 	guCurrentMenuSize = 0;
 	_gbMouseNavigation = false;
@@ -94,16 +91,13 @@ static void gmenu_left_right(bool isRight)
 	gmEventHandler(GME_SLIDER_CHANGE, guCurrItemIdx, (void*)(uintptr_t)(isRight ? 1 : -1));
 }
 
-void gmenu_init_items(TMenuItem* pItem, int nItems, void (*gmEvtHandler)(int, int, void*), void (*gmUpdFunc)())
+void gmenu_init_items(TMenuItem* pItem, int nItems, void (*gmEvtHandler)(int, int, void*))
 {
 	_gbMouseNavigation = false;
 	gpCurrentMenu = pItem;
 	guCurrentMenuSize = nItems;
 	guCurrItemIdx = 0;
 	gmEventHandler = gmEvtHandler;
-	gmUpdateFunc = gmUpdFunc;
-	if (gmUpdateFunc != NULL)
-		gmUpdateFunc();
 	// play select sfx only in-game
 	if (gbRunGame)
 		PlaySfx(IS_TITLEMOV);
@@ -176,12 +170,6 @@ static void gmenu_draw_menu_item(int i, int y)
 		gmenu_draw_rectangle(x, y - 10 - SLIDER_BORDER, pos + SLIDER_BUTTON_WIDTH / 2, SLIDER_BOX_HEIGHT - 2 * SLIDER_BORDER);
 		CelDraw(x + pos, y - 10 - SLIDER_BORDER, gpOptionCel, 1);
 	}
-}
-
-void gmenu_update()
-{
-	assert(gmUpdateFunc != NULL);
-	gmUpdateFunc();
 }
 
 void gmenu_draw()

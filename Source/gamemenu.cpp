@@ -54,6 +54,9 @@ static TMenuItem sgSettingsMenu[] = {
 	// clang-format on
 };
 
+/** The update function to enable/disable the menu items. */
+static void (*gmUpdateFunc)();
+
 /** The number of options in the small-menu. */
 static unsigned gnNumSubmenus;
 /** Currently selected entry in the small-menu */
@@ -392,7 +395,8 @@ static void event_handler_settings(int eventType, int itemIdx, void* param)
 
 static void gamemenu_settings()
 {
-	gmenu_init_items(sgSettingsMenu, lengthof(sgSettingsMenu), event_handler_settings, gamemenu_update_settings);
+	gmenu_init_items(sgSettingsMenu, lengthof(sgSettingsMenu), event_handler_settings);
+	gmUpdateFunc = gamemenu_update_settings;
 }
 
 static void event_handler_multi(int eventType, int itemIdx, void* param)
@@ -442,7 +446,8 @@ void gamemenu_main_on()
 /* close the (settings-)menu in the main menu */
 void gamemenu_main_off()
 {
-	gmenu_init_items(NULL, 0, NULL, NULL);
+	gmenu_init_items(NULL, 0, NULL);
+	// gmUpdateFunc = NULL;
 	gamemenu_free();
 }
 
@@ -460,10 +465,13 @@ static void gamemenu_large()
 {
 	gnNumSubmenus = 0;
 	if (IsMultiGame) {
-		gmenu_init_items(sgMultiMenu, lengthof(sgMultiMenu), event_handler_multi, gamemenu_update_multi);
+		gmenu_init_items(sgMultiMenu, lengthof(sgMultiMenu), event_handler_multi);
+		gmUpdateFunc = gamemenu_update_multi;
 	} else {
-		gmenu_init_items(sgSingleMenu, lengthof(sgSingleMenu), event_handler_single, gamemenu_update_single);
+		gmenu_init_items(sgSingleMenu, lengthof(sgSingleMenu), event_handler_single);
+		gmUpdateFunc = gamemenu_update_single;
 	}
+	gmUpdateFunc();
 }
 
 /* Open the menu in the game */
@@ -486,7 +494,8 @@ void gamemenu_on()
 
 void gamemenu_off()
 {
-	gmenu_init_items(NULL, 0, NULL, NULL);
+	gmenu_init_items(NULL, 0, NULL);
+	// gmUpdateFunc = NULL;
 	// resume game
 	diablo_pause_game(false);
 }
@@ -722,7 +731,7 @@ void gamemenu_left_mouse(bool isDown)
 void gamemenu_update()
 {
 	if (gnNumSubmenus == 0) {
-		gmenu_update();
+		gmUpdateFunc();
 	}
 }
 
