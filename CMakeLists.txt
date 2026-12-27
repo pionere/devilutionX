@@ -564,6 +564,7 @@ set(devilutionx_SRCS
   Source/controls/devices/joystick.cpp
   Source/controls/devices/kbcontroller.cpp
   Source/controls/game_controls.cpp
+  Source/controls/keyboard.cpp
   Source/controls/modifier_hints.cpp
   Source/controls/plrctrls.cpp
   Source/controls/touch.cpp

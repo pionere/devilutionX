@@ -1,5 +1,6 @@
 #include "touch.h"
 #if HAS_TOUCHPAD
+#include "keyboard.h"
 #include "engine/render/cel_render.h"
 #include "engine/render/text_render.h"
 #include "storm/storm_cfg.h"
@@ -648,7 +649,6 @@ bool TryActionDirCmd(bool altSkill, RECT_AREA32& vec)
 			break;
 		}
 		if (btn->buPressed && btn->buVkCode < 0) {
-			extern BYTE WMButtonInputTransTbl[];
 			if (WMButtonInputTransTbl[-btn->buVkCode] == transKey) {
 				vec.x1 = btn->buPressX - (btn->buPosX + btn->buSize / 2);
 				vec.y1 = btn->buPressY - (btn->buPosY - btn->buSize / 2);
