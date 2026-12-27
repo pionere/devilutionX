@@ -34,7 +34,7 @@ void CelDraw(int sx, int sy, const CelImageBuf* pCelBuff, int nCel);
 void CelDrawTrnTbl(int sx, int sy, const CelImageBuf* pCelBuff, int nCel, const BYTE* tbl);
 
 /**
- * @brief Blit CEL sprite, and optionally use stippled-transparency or light trn, to the given buffer at the given coordinates
+ * @brief Blit CEL sprite, apply a given lighting/trn and optionally use stippled-transparency, to the given buffer at the given coordinates
  * @param sx Target buffer coordinate
  * @param sy Target buffer coordinate
  * @param pCelBuff pointer to CEL-frame offsets and data

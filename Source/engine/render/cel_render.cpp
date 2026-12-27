@@ -245,7 +245,7 @@ static void CelBlitTrnTblTrans(BYTE* pDecodeTo, const BYTE* pRLEBytes, int nData
 }
 
 /**
- * @brief Blit CEL sprite, and optionally use stippled-transparency or light trn, to the given buffer at the given coordinates
+ * @brief Blit CEL sprite, apply a given lighting/trn and optionally use stippled-transparency, to the given buffer at the given coordinates
  * @param sx Back buffer coordinate
  * @param sy Back buffer coordinate
  * @param pCelBuff pointer to CEL-frame offsets and data
