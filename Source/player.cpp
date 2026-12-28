@@ -653,9 +653,14 @@ static void AssertFixPlayerLocation(int pnum)
 	}
 }
 
-static void PlrPlace(int pnum, int x, int y)
+static void PlrPlace(int pnum, POS32 pos)
 {
+	int x, y;
+
 	RemovePlrFromMap(pnum);
+
+	x = (unsigned)pos.x / DUN_WIDTH;
+	y = (unsigned)pos.y / DUN_WIDTH;
 	// place the player to the new position
 	dPlayer[x][y] = pnum + 1;
 	// set the player's position to x/y with zero offset
@@ -999,7 +1004,7 @@ static void StartPlrKill(int pnum, int dmgtype)
 
 		PlaySfxLoc(sgSFXSets[SFXS_PLR_71][plr._pClass], plr._ppos);
 
-		PlrPlace(pnum, (unsigned)plr._ppos.x / DUN_WIDTH, (unsigned)plr._ppos.y / DUN_WIDTH);
+		PlrPlace(pnum, plr._ppos);
 		RemovePlrFromMap(pnum);
 
 		plr._pVar7 = 32; // DEATH_DELAY
@@ -1054,7 +1059,7 @@ void PlrStartStand(int pnum)
 		dev_fatal("PlrStartStand: illegal player %d", pnum);
 	}
 	if (plr._pHitPoints != 0) {
-		PlrPlace(pnum, plr._px, plr._py);
+		PlrPlace(pnum, plr._ppos);
 		StartStand(pnum);
 	} else {
 		StartPlrKill(pnum, DMGTYPE_UNKNOWN);
@@ -1427,7 +1432,7 @@ static void PlrStartGetHit(int pnum, int dir)
 
 	plr._pVar4 = (64 + ss * 11) * (1 << PLR_ANIM_SHIFT) / (PlrAnimFrameLens[PGX_GOTHIT] * 64); // GOTHIT_ANIM_ADD
 	plr._pVar8 = 0; // GOTHIT_TICK
-	PlrPlace(pnum, (unsigned)plr._ppos.x / DUN_WIDTH, (unsigned)plr._ppos.y / DUN_WIDTH);
+	PlrPlace(pnum, plr._ppos);
 }
 
 static void PlrGetKnockback(int pnum, int dir)
@@ -1442,7 +1447,7 @@ static void PlrGetKnockback(int pnum, int dir)
 		newx = oldx + offset_x[dir];
 		newy = oldy + offset_y[dir];
 		if (PosOkPlayer(pnum, newx, newy)) {
-			PlrPlace(pnum, newx, newy);
+			PlrPlace(pnum, DungeonToDunPos(newx, newy));
 		}
 	}
 }
@@ -1640,7 +1645,7 @@ static void PlrDoWalk(int pnum)
 		return;
 	}
 
-	PlrPlace(pnum, (unsigned)plr._ppos.x / DUN_WIDTH, (unsigned)plr._ppos.y / DUN_WIDTH);
+	PlrPlace(pnum, plr._ppos);
 
 	if (plr._pDestAction != ACTION_NONE) {
 		// assert(plr._pmode == PM_WALK);
