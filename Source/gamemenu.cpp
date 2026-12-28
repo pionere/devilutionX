@@ -411,10 +411,14 @@ static bool gbMoveCursor;
 
 static void gamemenu_enable(TMenuItem* pMenuItem, bool enable)
 {
+#if 0
 	if (enable)
 		pMenuItem->dwFlags |= GMF_ENABLED;
 	else
 		pMenuItem->dwFlags &= ~GMF_ENABLED;
+#else
+	pMenuItem->dwFlags = enable ? GMF_ENABLED : 0;
+#endif
 }
 
 static void gamemenu_update_single()
