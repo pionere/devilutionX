@@ -5034,11 +5034,15 @@ typedef enum _gmenu_event_types {
 	GME_SET_VALUE,
 	GME_CHANGE_VALUE,
 	GME_GET_VALUE_INT,
+	GME_GET_VALUE_STRPTR,
+	GME_GET_OPTION_STRPTR,
 } _gmenu_event_types;
 
 typedef enum _gmenu_flags {
-	GMF_SLIDER  = 1 << 0,
-	GMF_ENABLED = 1 << 1,
+	GMF_ENABLED = 1 << 0,
+	GMF_SLIDER  = 1 << 1,
+	GMF_BINDING = 1 << 2,
+	GMF_DROPDOWN = 1 << 3,
 } _gmenu_flags;
 
 typedef enum gamemenu_id {

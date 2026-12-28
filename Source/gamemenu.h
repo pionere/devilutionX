@@ -21,6 +21,7 @@ void gamemenu_main_off();
 bool gamemenu_is_active();
 bool gamemenu_in_settings();
 void gamemenu_on();
+void gamemenu_back();
 void gamemenu_off();
 void gamemenu_draw();
 void gamemenu_enter(int submenu);
