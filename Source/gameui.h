@@ -13,6 +13,25 @@ extern "C" {
 #endif
 
 //////////////////////////////////////////////////
+// COMMON UI
+//////////////////////////////////////////////////
+
+#define FOCUS_MINI   12
+#define FOCUS_SMALL  20
+#define FOCUS_MEDIUM 30
+#define FOCUS_BIG    42
+#define FOCUS_HUGE   48
+
+#define SMALL_FONT_HEIGHT 11
+#define BIG_FONT_HEIGHT   22
+#define HUGE_FONT_HEIGHT  46
+
+#define BOXBORDER_WIDTH   2
+#define BOXTEMPLATE_WIDTH 256
+#define BORDERBMP_WIDTH   (BOXBORDER_WIDTH + BOXTEMPLATE_WIDTH + BOXBORDER_WIDTH)
+#define BORDERBMP_HEIGHT  BORDERBMP_WIDTH
+
+//////////////////////////////////////////////////
 // IN-GAME UI
 //////////////////////////////////////////////////
 
@@ -206,17 +225,6 @@ extern "C" {
 #define SML_BUTTON_WIDTH  110
 #define SML_BUTTON_HEIGHT 28
 
-#define FOCUS_MINI   12
-#define FOCUS_SMALL  20
-#define FOCUS_MEDIUM 30
-#define FOCUS_BIG    42
-#define FOCUS_HUGE   48
-
-#define BOXBORDER_WIDTH   2
-#define BOXTEMPLATE_WIDTH 256
-#define BORDERBMP_WIDTH   (BOXBORDER_WIDTH + BOXTEMPLATE_WIDTH + BOXBORDER_WIDTH)
-#define BORDERBMP_HEIGHT  BORDERBMP_WIDTH
-
 #define HELP_PANEL_WIDTH  591
 #define HELP_PANEL_OFF_Y  20
 #define HELP_PANEL_HEIGHT (SCREEN_HEIGHT - 2 * HELP_PANEL_OFF_Y)
@@ -325,10 +333,6 @@ extern "C" {
 #define BAR_HEIGHT   (22 * ASSET_MPL)
 #define TOP_BAR_Y    (37 * ASSET_MPL)
 #define BOTTOM_BAR_Y (421 * ASSET_MPL)
-
-#define SMALL_FONT_HEIGHT 11
-#define BIG_FONT_HEIGHT   22
-#define HUGE_FONT_HEIGHT  46
 
 extern int gnWndBeltX, gnWndBeltY;
 extern int gnWndInvX, gnWndInvY;
