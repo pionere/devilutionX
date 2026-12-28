@@ -364,7 +364,7 @@ static void event_handler_settings(int eventType, int itemIdx, void* param)
              default: ASSUME_UNREACHABLE;     break;
 		}
 		break;
-	case GME_SLIDER_CHANGE:
+	case GME_CHANGE_VALUE:
 		switch (itemIdx) {
 #ifndef NOSOUND
 /*music*/    case 0: gamemenu_music_change(static_cast<int>(reinterpret_cast<uintptr_t>(param))); break;
@@ -375,7 +375,7 @@ static void event_handler_settings(int eventType, int itemIdx, void* param)
              default: ASSUME_UNREACHABLE;                                                         break;
 		}
 		break;
-	case GME_SLIDER_SET:
+	case GME_SET_VALUE:
 		switch (itemIdx) {
 #ifndef NOSOUND
 /*music*/    case 0: gamemenu_music_set(static_cast<int>(reinterpret_cast<uintptr_t>(param))); break;

@@ -88,7 +88,7 @@ static void gmenu_left_right(bool isRight)
 	if (!(pItem->dwFlags & GMF_ENABLED)) {
 		return;
 	}
-	gmEventHandler(GME_SLIDER_CHANGE, guCurrItemIdx, (void*)(uintptr_t)(isRight ? 1 : -1));
+	gmEventHandler(GME_CHANGE_VALUE, guCurrItemIdx, (void*)(uintptr_t)(isRight ? 1 : -1));
 }
 
 void gmenu_init_items(TMenuItem* pItem, int nItems, void (*gmEvtHandler)(int, int, void*))
@@ -237,7 +237,7 @@ static void gmenu_mouse_slider()
 	}
 	_gbMouseNavigation = true;
 	static_assert((SLIDER_PRECISION / SLIDER_INNER_WIDTH) * SLIDER_INNER_WIDTH == SLIDER_PRECISION, "gmenu_mouse_slider lose slider offset");
-	gmEventHandler(GME_SLIDER_SET, guCurrItemIdx, (void*)(uintptr_t)(offset * (SLIDER_PRECISION / SLIDER_INNER_WIDTH)));
+	gmEventHandler(GME_SET_VALUE, guCurrItemIdx, (void*)(uintptr_t)(offset * (SLIDER_PRECISION / SLIDER_INNER_WIDTH)));
 }
 
 void gmenu_on_mouse_move()

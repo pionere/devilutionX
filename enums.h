@@ -5031,8 +5031,8 @@ typedef enum _artfonts {
 
 typedef enum _gmenu_event_types {
 	GME_SELECT,
-	GME_SLIDER_SET,
-	GME_SLIDER_CHANGE,
+	GME_SET_VALUE,
+	GME_CHANGE_VALUE,
 	GME_GET_VALUE_INT,
 } _gmenu_event_types;
 
