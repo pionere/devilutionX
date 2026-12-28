@@ -1465,13 +1465,6 @@ void SetMonsterPos(int mnum, POS32 pos)
 	mon->_my = (unsigned)pos.y / DUN_WIDTH;
 }
 
-static void FixMonLocation(int mnum)
-{
-	MonsterStruct* mon = &monsters[mnum];
-
-	SetMonsterLoc(mnum, mon->_mx, mon->_my);
-}
-
 static void AssertFixMonLocation(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
@@ -1761,47 +1754,34 @@ void RemoveMonFromMap(int mnum)
 #endif
 }
 
-static void MonPlace(int mnum)
+static void MonPlace(int mnum, int x, int y)
 {
 	MonsterStruct* mon;
-	int mx, my;
 
-	// set monster position to x/y with zero offset
-	FixMonLocation(mnum);
+	RemoveMonFromMap(mnum);
+	// place the monster to the new position
+	dMonster[x][y] = mnum + 1;
+	// set monster's position to x/y with zero offset
+	SetMonsterLoc(mnum, x, y);
 	// move light/vision of the monster
 	mon = &monsters[mnum];
-	mx = mon->_mx;
-	my = mon->_my;
-	// assert(mon->_mlid == NO_LIGHT || (LightList[mon->_mlid]._lx == mx && LightList[mon->_mlid]._ly == my));
+	// assert(mon->_mlid == NO_LIGHT || (LightList[mon->_mlid]._lx == x && LightList[mon->_mlid]._ly == y));
 	//if (mon->_mlid != NO_LIGHT && !(mon->_mFlags & MFLAG_HIDDEN))
 	//	ChangeLightXY(mon->_mlid, mon->_mpos);
 	// if (mon->_mvid != NO_VISION)
 		ChangeVisionXY(mon->_mvid, mon->_mpos);
-	// place monster in the new position
-	dMonster[mx][my] = mnum + 1;
 }
 
-static void MonStartStand(int mnum)
-{
-	RemoveMonFromMap(mnum);
-	MonPlace(mnum);
-	StartStand(mnum);
-}
-
-static void MonStopWalk(int mnum)
+static void MonStopMove(int mnum)
 {
 	MonsterStruct* mon = &monsters[mnum];
-	int x, y;
 
 	// assert(mon->_mmode != MM_STONE);
-	if (mon->_mmode != MM_WALK)
+	if (mon->_mmode != MM_WALK && mon->_mmode != MM_CHARGE)
 		return;
 
-	x = (unsigned)mon->_mpos.x / DUN_WIDTH;
-	y = (unsigned)mon->_mpos.y / DUN_WIDTH;
-	mon->_mx = x;
-	mon->_my = y;
-	MonStartStand(mnum);
+	MonPlace(mnum, (unsigned)mon->_mpos.x / DUN_WIDTH, (unsigned)mon->_mpos.y / DUN_WIDTH);
+	StartStand(mnum);
 }
 
 static int MonTeleport(int mnum, int tx, int ty, int dir)
@@ -1821,13 +1801,10 @@ static int MonTeleport(int mnum, int tx, int ty, int dir)
 		newy = ty + offset_y[rx];
 		// assert(IN_DUNGEON_AREA(newx, newy));
 		if (newx != oldx && newy != oldy && PosOkMonst(mnum, newx, newy)) {
-			mon->_mx = newx;
-			mon->_my = newy;
+			MonPlace(mnum, newx, newy);
+			MonLeaveLeader(mnum);
 			// assert(OPPOSITE(rx) == GetDirection(newx, newy, tx, ty));
 			dir = rx;
-			RemoveMonFromMap(mnum);
-			MonPlace(mnum);
-			MonLeaveLeader(mnum);
 			break;
 		}
 	}
@@ -1847,10 +1824,7 @@ static void MonGetKnockback(int mnum, int dir)
 		newx = oldx + offset_x[dir];
 		newy = oldy + offset_y[dir];
 		if (PosOkMonster(mnum, newx, newy)) {
-			mon->_mx = newx;
-			mon->_my = newy;
-			RemoveMonFromMap(mnum);
-			MonPlace(mnum);
+			MonPlace(mnum, newx, newy);
 			MonLeaveLeader(mnum);
 		}
 	}
@@ -1881,7 +1855,7 @@ void MonHitByPlr(int mnum, int pnum, int dam, unsigned hitflags, int dir)
 			knockback = (hitflags & ISPL_KNOCKBACK) != 0;
 			stun = (dam << ((hitflags & ISPL_STUN) ? 3 : 2)) >= mon->_mmaxhp;
 			if (knockback || stun) {
-				MonStopWalk(mnum);
+				MonStopMove(mnum);
 				if (knockback)
 					MonGetKnockback(mnum, dir);
 				if (stun && mon->_mType == MT_NBAT)
@@ -1915,7 +1889,7 @@ void MonHitByMon(int defm, int offm, int dam, unsigned hitflags, int dir)
 			knockback = (hitflags & ISPL_KNOCKBACK) != 0;
 			stun = (dam << ((hitflags & ISPL_STUN) ? 3 : 2)) >= dmon->_mmaxhp;
 			if (knockback || stun) {
-				MonStopWalk(defm);
+				MonStopMove(defm);
 				if (knockback)
 					MonGetKnockback(defm, dir);
 				if (stun && dmon->_mType == MT_NBAT && offm >= 0)
@@ -2205,12 +2179,7 @@ static bool MonDoWalk(int mnum)
 		PlayMonSfx(mnum, MS_SPECIAL);
 #endif
 	if (mon->_mVar1 == 0 && mon->_mVar2 == 0) { // WALK_XDIST, WALK_YDIST
-		// MonStartStand(mnum);
-		RemoveMonFromMap(mnum);
-		mon->_mx = (unsigned)mon->_mpos.x / DUN_WIDTH;
-		mon->_my = (unsigned)mon->_mpos.y / DUN_WIDTH;
-		MonPlace(mnum);
-		StartStand(mnum);
+		MonStopMove(mnum);
 		rv = true;
 	} else {
 		rv = false;
@@ -2672,7 +2641,7 @@ static bool MonDoCharge(int mnum)
 	// assert(monfiledata[MOFILE_SNAKE].moAnimFrameLen[MA_ATTACK] == 1);
 	if (!PosOkMonst(mnum, nx, ny)/* || !PathWalkable(mx, my, dir2pdir[GetDirection(mx, my, nx, ny)])*/ || (mon->_mAnimFrame == 13 && mon->_mFileNum == MOFILE_SNAKE)) { // -- check commented out because it does not solve the issue completely
 		// assert(!(mon->_mFlags & MFLAG_HIDDEN));
-		MonStartStand(mnum);
+		MonStopMove(mnum);
 		/*if (mon->_mType >= MT_INCIN && mon->_mType <= MT_HELLBURN) {
 			MonStartFadein(mnum, false);
 			return;
@@ -3899,7 +3868,7 @@ void MAI_Follow(int mnum)
 			return; // MOVE_DIRECTION
 		}
 		// had to turn twice -> give up following the gaze of the player
-		MonStopWalk(mnum);
+		MonStopMove(mnum);
 	}
 	// walk around randomly
 	mon->_mgoal = MGOAL_NORMAL;
@@ -4852,8 +4821,7 @@ void MonHinder(int mnum, int spllvl, unsigned tick)
 			assert(dMonster[mon->_mx][mon->_my] == mnum + 1);
 			// assert(dPlayer[mon->_mx][mon->_my] == 0);
 			// assert(!(mon->_mFlags & MFLAG_HIDDEN));
-			FixMonLocation(mnum);
-			StartStand(mnum);
+			MonStopMove(mnum);
 		}
 	}
 }
