@@ -572,6 +572,16 @@ void CreatePlayer(const _uiheroinfo& heroinfo)
 	//SetRndSeed(0);
 }
 
+// Set each location to the input location.
+// Oldx/y could be set to an invalid value so RemovePlrFromMap could check if the player was placed on the map earlier,
+//  but it is not worth it at the moment.
+void SetPlayerLoc(int pnum, int x, int y)
+{
+	plr._px = x;
+	plr._py = y;
+	plr._ppos = DungeonToDunPos(x, y);
+}
+
 /*
  * @brief Find a place for the given player starting from its current location.
  *
@@ -582,20 +592,19 @@ void CreatePlayer(const _uiheroinfo& heroinfo)
  */
 static void PlacePlayer(int pnum)
 {
-	int i, j, nx, ny;
+	int tx, ty, i, j, nx, ny;
 	const int8_t* cr;
 
+	tx = (unsigned)plr._ppos.x / DUN_WIDTH;
+	ty = (unsigned)plr._ppos.y / DUN_WIDTH;
 	for (i = 0; i < lengthof(plrxoff2); i++) {
-		nx = plr._px + plrxoff2[i];
-		ny = plr._py + plryoff2[i];
+		nx = tx + plrxoff2[i];
+		ny = ty + plryoff2[i];
 
 		if (PosOkActor(nx, ny) && PosOkPortal(nx, ny) && PosOkTrig(nx, ny)) {
 			break;
 		}
 	}
-
-	if (i == 0)
-		return;
 
 	if (i == lengthof(plrxoff2)) {
 		static_assert(DBORDERX >= 15 && DBORDERY >= 15, "PlacePlayer expects a large enough border.");
@@ -603,8 +612,8 @@ static void PlacePlayer(int pnum)
 		for (i = 2; i <= 15; i++) {
 			cr = &CrawlTable[CrawlNum[i]];
 			for (j = (BYTE)*cr; j > 0; j--) {
-				nx = plr._px + *++cr;
-				ny = plr._py + *++cr;
+				nx = tx + *++cr;
+				ny = ty + *++cr;
 				if (PosOkActor(nx, ny) && PosOkPortal(nx, ny) && PosOkTrig(nx, ny)) {
 					i = 16;
 					j = 0;
@@ -613,18 +622,8 @@ static void PlacePlayer(int pnum)
 		}
 	}
 
-	plr._px = nx;
-	plr._py = ny;
-}
-
-// Set each location to the input location.
-// Oldx/y could be set to an invalid value so RemovePlrFromMap could check if the player was placed on the map earlier,
-//  but it is not worth it at the moment.
-void SetPlayerLoc(int pnum, int x, int y)
-{
-	plr._px = x;
-	plr._py = y;
-	plr._ppos = DungeonToDunPos(x, y);
+	SetPlayerLoc(pnum, nx, ny);
+	PlrStartStand(pnum);
 }
 
 static void SetPlayerPos(int pnum, POS32 pos)
@@ -739,21 +738,14 @@ void InitLvlPlayer(int pnum, bool entering)
 	plr._plid = NO_LIGHT;
 	plr._pvid = NO_VISION;
 	if (entering) {
-		plr._px = (unsigned)plr._ppos.x / DUN_WIDTH;
-		plr._py = (unsigned)plr._ppos.y / DUN_WIDTH;
+		plr._pdir = DIR_S;
+		plr._pDestAction = ACTION_NONE;
 
 		PlacePlayer(pnum);
-		// RemovePlrFromMap(pnum);
-		FixPlayerLocation(pnum);
-		// dPlayer[plr._px][plr._py] = pnum + 1;
 
-		plr._pdir = DIR_S;
-		PlrStartStand(pnum);
 		// TODO: randomize AnimFrameNum for live players?
 		// assert(plr._pAnims[PGX_STAND].paFrames == plr._pAnimLen);
 		// plr._pAnimFrameNum = RandRange(1 << PLR_ANIM_LEN, (plr._pAnimLen - 1) << PLR_ANIM_LEN);
-
-		plr._pDestAction = ACTION_NONE;
 	} else {
 		if (pnum == mypnum) {
 			assert(plr._ppos.x == ((plr._px * DUN_WIDTH) | (DUN_WIDTH / 2)));
@@ -1524,7 +1516,6 @@ void SyncPlrResurrect(int pnum)
 
 	if (plr._pDunLevel == currLvl._dLevelIdx) {
 		PlacePlayer(pnum);
-		PlrStartStand(pnum);
 	}
 }
 
