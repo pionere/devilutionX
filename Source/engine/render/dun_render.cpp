@@ -349,7 +349,7 @@ inline static void RenderLine(BYTE* dst, BYTE* src, int n, uint32_t mask, int li
 //	if (dst >= gpBufStart && dst <= gpBufEnd)
 //#endif
 	{
-		assert(n != 0);
+		// assert(n != 0);
 		int i = ((sizeof(uint32_t) * CHAR_BIT) - n);
 		BYTE* tbl;
 		// Add the lower bits about we don't care.
@@ -368,6 +368,25 @@ inline static void RenderLine(BYTE* dst, BYTE* src, int n, uint32_t mask, int li
 					dst[i] = tbl[src[i]];
 				}
 			}
+		}
+	}
+
+	//(*src) += n;
+	//(*dst) += n;
+}
+
+inline static void RenderLine(BYTE* dst, BYTE* src, int n, int light)
+{
+//#ifdef NO_OVERDRAW
+//	if (dst >= gpBufStart && dst <= gpBufEnd)
+//#endif
+	{
+		// assert(n != 0);
+		int i;
+		BYTE* tbl;
+		tbl = ColorTrns[light];
+		for (i = 0; i < n; i++) {
+			dst[i] = tbl[src[i]];
 		}
 	}
 
@@ -563,6 +582,123 @@ static void RenderMicro(BYTE* pBuff, uint16_t levelCelBlock, int maskType, BYTE 
 		break;
 	}
 }
+/**
+ * @brief Blit a micro CEL to the given buffer
+ * @param pBuff Output buffer
+ * @param levelCelBlock block/tile to draw
+ *   the current MIN block of the level CEL file, as used during rendering of the level tiles.
+ *      frameNum  := block & 0x0FFF
+ *      frameType := block >> 12
+ * @param light index of the light shade/trn to use
+ */
+static void RenderMicro(BYTE* pBuff, uint16_t levelCelBlock, BYTE light)
+{
+	int i, j;
+	int8_t v;
+	BYTE *src, *dst, encoding;
+	uint32_t *pFrameTable;
+
+	dst = pBuff;
+	pFrameTable = (uint32_t*)pMicrosCel;
+
+#if ASSET_MPL == 1
+	src = &pMicrosCel[SwapLE32(pFrameTable[levelCelBlock & 0xFFF])];
+	encoding = levelCelBlock >> 12;
+#else
+	src = &pMicrosCel[SwapLE32(pFrameTable[levelCelBlock])];
+	encoding = *src;
+	src++;
+#endif
+
+	static_assert(MICRO_HEIGHT - 2 < MICRO_WIDTH, "Line with negative or zero width.");
+	switch (encoding) {
+	case MET_SQUARE:
+		for (i = MICRO_HEIGHT; i != 0; i--, dst -= BUFFER_WIDTH + MICRO_WIDTH) {
+			RenderLine(dst, src, MICRO_WIDTH, light);
+			src += MICRO_WIDTH;
+			dst += MICRO_WIDTH;
+		}
+		break;
+	case MET_TRANSPARENT:
+		for (i = MICRO_HEIGHT; i != 0; i--, dst -= BUFFER_WIDTH + MICRO_WIDTH) {
+			for (j = MICRO_WIDTH; j != 0; j -= v) {
+				v = *src++;
+				if (v > 0) {
+					RenderLine(dst, src, v, light);
+					src += v;
+					dst += v;
+				} else {
+					v = -v;
+					dst += v;
+				}
+			}
+		}
+		break;
+	case MET_LTRIANGLE:
+		for (i = MICRO_HEIGHT - 2; i >= 0; i -= 2, dst -= BUFFER_WIDTH + MICRO_WIDTH) {
+			src += i & 2;
+			dst += i;
+			RenderLine(dst, src, MICRO_WIDTH - i, light);
+			src += MICRO_WIDTH - i;
+			dst += MICRO_WIDTH - i;
+		}
+		for (i = 2; i != MICRO_HEIGHT; i += 2, dst -= BUFFER_WIDTH + MICRO_WIDTH) {
+			src += i & 2;
+			dst += i;
+			RenderLine(dst, src, MICRO_WIDTH - i, light);
+			src += MICRO_WIDTH - i;
+			dst += MICRO_WIDTH - i;
+		}
+		break;
+	case MET_RTRIANGLE:
+		for (i = MICRO_HEIGHT - 2; i >= 0; i -= 2, dst -= BUFFER_WIDTH + MICRO_WIDTH) {
+			RenderLine(dst, src, MICRO_WIDTH - i, light);
+			src += MICRO_WIDTH - i;
+			dst += MICRO_WIDTH - i;
+			src += i & 2;
+			dst += i;
+		}
+		for (i = 2; i != MICRO_HEIGHT; i += 2, dst -= BUFFER_WIDTH + MICRO_WIDTH) {
+			RenderLine(dst, src, MICRO_WIDTH - i, light);
+			src += MICRO_WIDTH - i;
+			dst += MICRO_WIDTH - i;
+			src += i & 2;
+			dst += i;
+		}
+		break;
+	case MET_LTRAPEZOID:
+		for (i = MICRO_HEIGHT - 2; i >= 0; i -= 2, dst -= BUFFER_WIDTH + MICRO_WIDTH) {
+			src += i & 2;
+			dst += i;
+			RenderLine(dst, src, MICRO_WIDTH - i, light);
+			src += MICRO_WIDTH - i;
+			dst += MICRO_WIDTH - i;
+		}
+		for (i = MICRO_HEIGHT / 2; i != 0; i--, dst -= BUFFER_WIDTH + MICRO_WIDTH) {
+			RenderLine(dst, src, MICRO_WIDTH, light);
+			src += MICRO_WIDTH;
+			dst += MICRO_WIDTH;
+		}
+		break;
+	case MET_RTRAPEZOID:
+		for (i = MICRO_HEIGHT - 2; i >= 0; i -= 2, dst -= BUFFER_WIDTH + MICRO_WIDTH) {
+			RenderLine(dst, src, MICRO_WIDTH - i, light);
+			src += MICRO_WIDTH - i;
+			dst += MICRO_WIDTH - i;
+			src += i & 2;
+			dst += i;
+		}
+		for (i = MICRO_HEIGHT / 2; i != 0; i--, dst -= BUFFER_WIDTH + MICRO_WIDTH) {
+			RenderLine(dst, src, MICRO_WIDTH, light);
+			src += MICRO_WIDTH;
+			dst += MICRO_WIDTH;
+		}
+		break;
+	default:
+		ASSUME_UNREACHABLE
+		break;
+	}
+}
 #if 0
 /**
  * @brief Render a black tile
@@ -614,7 +750,7 @@ void RenderSubtileFloor(int sx, int sy, int pn, BYTE light)
 			for (int i = 0; i < ASSET_MPL; i++) {
 				levelCelBlock = pMap[i + ASSET_MPL * 2 * j];
 				if (levelCelBlock != 0) {
-					RenderMicro(dst + MICRO_WIDTH * i - BUFFER_WIDTH * j * MICRO_HEIGHT, levelCelBlock, DMT_NONE, light);
+					RenderMicro(dst + MICRO_WIDTH * i - BUFFER_WIDTH * j * MICRO_HEIGHT, levelCelBlock, light);
 				}
 			}
 		}
@@ -624,7 +760,7 @@ void RenderSubtileFloor(int sx, int sy, int pn, BYTE light)
 			for (int i = 0; i < ASSET_MPL; i++) {
 				levelCelBlock = pMap[i + ASSET_MPL + ASSET_MPL * 2 * j];
 				if (levelCelBlock != 0) {
-					RenderMicro(dst + ASSET_MPL * MICRO_WIDTH + MICRO_WIDTH * i - BUFFER_WIDTH * j * MICRO_HEIGHT, levelCelBlock, DMT_NONE, light);
+					RenderMicro(dst + ASSET_MPL * MICRO_WIDTH + MICRO_WIDTH * i - BUFFER_WIDTH * j * MICRO_HEIGHT, levelCelBlock, light);
 				}
 			}
 		}
@@ -784,7 +920,11 @@ void RenderSubtileWall(int sx, int sy, int pn, int i, int limit, bool trans, BYT
 						mask = DMT_NONE;
 					}
 #endif /* ASSET_MPL */
-						RenderMicro(dst + MICRO_WIDTH * k - j * BUFFER_WIDTH * MICRO_HEIGHT, levelCelBlock, mask, light);
+						BYTE* pBuff = dst + MICRO_WIDTH * k - j * BUFFER_WIDTH * MICRO_HEIGHT;
+						if (mask == DMT_NONE)
+							RenderMicro(pBuff, levelCelBlock, light);
+						else
+							RenderMicro(pBuff, levelCelBlock, mask, light);
 					}
 				}
 			}
@@ -931,7 +1071,11 @@ void RenderSubtileWall(int sx, int sy, int pn, int i, int limit, bool trans, BYT
 						mask = DMT_NONE;
 					}
 #endif  /* ASSET_MPL */
-						RenderMicro(dst + ASSET_MPL * MICRO_WIDTH + MICRO_WIDTH * k - j * BUFFER_WIDTH * MICRO_HEIGHT, levelCelBlock, mask, light);
+						BYTE* pBuff = dst + ASSET_MPL * MICRO_WIDTH + MICRO_WIDTH * k - j * BUFFER_WIDTH * MICRO_HEIGHT;
+						if (mask == DMT_NONE)
+							RenderMicro(pBuff, levelCelBlock, light);
+						else
+							RenderMicro(pBuff, levelCelBlock, mask, light);
 					}
 				}
 			}
@@ -946,7 +1090,10 @@ void RenderSubtileWall(int sx, int sy, int pn, int i, int limit, bool trans, BYT
 		for (int j = 0; j < (TILE_WIDTH / MICRO_WIDTH); j++) {
 			levelCelBlock = *pMap;
 			if (levelCelBlock != 0) {
-				RenderMicro(dst, levelCelBlock, mask, light);
+				if (mask == DMT_NONE)
+					RenderMicro(dst, levelCelBlock, light);
+				else
+					RenderMicro(dst, levelCelBlock, DMT_TWALL, light);
 			}
 			pMap++;
 			dst += MICRO_WIDTH;
