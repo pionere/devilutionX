@@ -1175,7 +1175,10 @@ static void DrawSceneSpecial(const SceneEntry &entry)
 	bool trans = entry.scTrans;
 	BYTE light = entry.scLight;
 	// assert(entry.scIdx == SCT_SPECIAL);
-	CelClippedDrawLightTrans(sx, sy, pSpecialsCel, nCel, TILE_WIDTH, trans, light);
+	if (trans)
+		CelClippedDrawLightTrans(sx, sy, pSpecialsCel, nCel, TILE_WIDTH, light);
+	else
+		CelClippedDrawLightTbl(sx, sy, pSpecialsCel, nCel, TILE_WIDTH, light);
 }
 
 /**

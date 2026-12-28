@@ -245,16 +245,15 @@ static void CelBlitTrnTblTrans(BYTE* pDecodeTo, const BYTE* pRLEBytes, int nData
 }
 
 /**
- * @brief Blit CEL sprite, apply a given lighting/trn and optionally use stippled-transparency, to the given buffer at the given coordinates
+ * @brief Blit CEL sprite, apply a given lighting/trn and use stippled-transparency, to the given buffer at the given coordinates
  * @param sx Back buffer coordinate
  * @param sy Back buffer coordinate
  * @param pCelBuff pointer to CEL-frame offsets and data
  * @param nCel CEL frame number
  * @param nWidth Width of sprite
- * @param trans whether transparency should be applied
  * @param light index of the light shade/trn to use
  */
-void CelClippedDrawLightTrans(int sx, int sy, const BYTE* pCelBuff, int nCel, int nWidth, bool trans, BYTE light)
+void CelClippedDrawLightTrans(int sx, int sy, const BYTE* pCelBuff, int nCel, int nWidth, BYTE light)
 {
 	int nDataSize;
 	const BYTE* pRLEBytes;
@@ -269,12 +268,7 @@ void CelClippedDrawLightTrans(int sx, int sy, const BYTE* pCelBuff, int nCel, in
 	pDecodeTo = &gpBuffer[BUFFERXY(sx, sy)];
 
 	tbl = &ColorTrns[light][0];
-	if (trans)
-		CelBlitTrnTblTrans(pDecodeTo, pRLEBytes, nDataSize, nWidth, tbl);
-	else // if (light_trn_index != 0) - do not bypass the light translations
-		CelBlitTrnTbl(pDecodeTo, pRLEBytes, nDataSize, nWidth, tbl);
-	// else
-	//	CelBlit(pDecodeTo, pRLEBytes, nDataSize, nWidth);
+	CelBlitTrnTblTrans(pDecodeTo, pRLEBytes, nDataSize, nWidth, tbl);
 }
 
 /**
