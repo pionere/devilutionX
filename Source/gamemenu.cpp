@@ -18,39 +18,39 @@ DEVILUTION_BEGIN_NAMESPACE
 /** Contains the game menu items of the single player menu. */
 static TMenuItem sgSingleMenu[] = {
 	// clang-format off
-	// pszStr,     dwFlags
-	{ "Settings",  GMF_ENABLED },
-	{ "New Game",  GMF_ENABLED },
-//	{ "Load Game", GMF_ENABLED },
-	{ "Save Game", GMF_ENABLED },
-	{ "Exit Game", GMF_ENABLED },
+	//         pszStr,      dwFlags
+/*settings*/ { "Settings",  GMF_ENABLED },
+/*newgame*/  { "New Game",  GMF_ENABLED },
+/*loadgame*///{ "Load Game", GMF_ENABLED },
+/*savegame*/ { "Save Game", GMF_ENABLED },
+/*exitgame*/ { "Exit Game", GMF_ENABLED },
 	// clang-format on
 };
 /** Contains the game menu items of the multi player menu. */
 static TMenuItem sgMultiMenu[] = {
 	// clang-format off
-	// pszStr,           dwFlags
-	{ "Settings",        GMF_ENABLED },
-	{ "New Game",        GMF_ENABLED },
-	{ "Open Chat",       GMF_ENABLED },
-	{ "Restart In Town", GMF_ENABLED },
-	{ "Exit Game",       GMF_ENABLED },
+	//         pszStr,            dwFlags
+/*settings*/ { "Settings",        GMF_ENABLED },
+/*newgame*/  { "New Game",        GMF_ENABLED },
+/*openchat*/ { "Open Chat",       GMF_ENABLED },
+/*restart*/  { "Restart In Town", GMF_ENABLED },
+/*exitgame*/ { "Exit Game",       GMF_ENABLED },
 	// clang-format on
 };
 /** Contains the menu items of the settings menu. */
 static TMenuItem sgSettingsMenu[] = {
 	// clang-format off
-	// pszStr,          dwFlags
+	//         pszStr,           dwFlags
 #ifdef NOSOUND
-	{ "Music Disabled", 0 },
-	{ "Sound Disabled", 0 },
+/*music*/    { "Music Disabled", 0 },
+/*sound*/    { "Sound Disabled", 0 },
 #else
-	{ "Music",          GMF_ENABLED | GMF_SLIDER },
-	{ "Sound",          GMF_ENABLED | GMF_SLIDER },
+/*music*/    { "Music",          GMF_ENABLED | GMF_SLIDER },
+/*sound*/    { "Sound",          GMF_ENABLED | GMF_SLIDER },
 #endif
-	{ "Gamma",          GMF_ENABLED | GMF_SLIDER },
-	{ "Speed",          GMF_ENABLED | GMF_SLIDER },
-	{ "Previous Menu",  GMF_ENABLED },
+/*gamma*/    { "Gamma",          GMF_ENABLED | GMF_SLIDER },
+/*speed*/    { "Speed",          GMF_ENABLED | GMF_SLIDER },
+/*previous*/ { "Previous Menu",  GMF_ENABLED },
 	// clang-format on
 };
 
@@ -79,17 +79,17 @@ static void gamemenu_update_single()
 	// disable saving in case the player died, the player is changing the level, or diablo is dying
 	enable = /*pcursicon == CURSOR_HAND &&*/ gbDeathflag == MDM_ALIVE && !myplr._pLvlChanging;
 	// TODO: disable saving if there is a live turn in transit? (SNetGetLiveTurnsInTransit)
-	gamemenu_enable(&sgSingleMenu[2], enable);
+	gamemenu_enable(&sgSingleMenu[2], enable); // savegame
 }
 
 static void gamemenu_update_multi()
 {
 	// disable new game in case the player is dying or dead
-	gamemenu_enable(&sgMultiMenu[1], gbDeathflag == MDM_ALIVE);
+	gamemenu_enable(&sgMultiMenu[1], gbDeathflag == MDM_ALIVE); // newgame
 	// disable start chat in case of local games
-	gamemenu_enable(&sgMultiMenu[2], !IsLocalGame);
+	gamemenu_enable(&sgMultiMenu[2], !IsLocalGame);             // openchat
 	// disable restart in town in case the player is not dead
-	gamemenu_enable(&sgMultiMenu[3], gbDeathflag == MDM_DEAD);
+	gamemenu_enable(&sgMultiMenu[3], gbDeathflag == MDM_DEAD);  // restart
 }
 
 static void gamemenu_update_settings()
@@ -225,7 +225,7 @@ static void gamemenu_gamma_get(int* param)
 
 static void gamemenu_get_speed()
 {
-	TMenuItem* pItem = &sgSettingsMenu[3];
+	TMenuItem* pItem = &sgSettingsMenu[3]; // speed
 
 	// speed can not be changed in multi-player mode if not in the main menu
 	if (IsMultiGame && gbRunGame) {
@@ -416,7 +416,7 @@ static void event_handler_multi(int eventType, int itemIdx, void* param)
 /*openchat*/ case 2: gamemenu_open_chat();    break;
 /*restart*/  case 3: gamemenu_restart_town(); break;
 /*exitgame*/ case 4: gamemenu_exit_game();    break;
-             default: ASSUME_UNREACHABLE; break;
+             default: ASSUME_UNREACHABLE;     break;
 	}
 }
 
