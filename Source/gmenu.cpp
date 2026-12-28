@@ -131,7 +131,7 @@ static TMenuItem* current_menu_item(bool activate)
 	if (i < 0) {
 		return NULL;
 	}
-	i /= GAMEMENU_ITEM_HEIGHT;
+	i /= HUGE_FONT_HEIGHT;
 	if (i >= guCurrentMenuSize) {
 		return NULL;
 	}
@@ -185,7 +185,7 @@ void gmenu_draw()
 	y = SCREEN_Y + GAMEMENU_TOP;
 	CelDraw(SCREEN_CENTERX(LOGO_WIDTH), y - GAMEMENU_HEADER_OFF, gpLogoCel, nCel);
 	for (i = 0; i < guCurrentMenuSize; i++) {
-		y += GAMEMENU_ITEM_HEIGHT;
+		y += HUGE_FONT_HEIGHT;
 		gmenu_draw_menu_item(i, y);
 	}
 }
