@@ -733,9 +733,10 @@ void InitLvlPlayer(int pnum, bool entering)
 
 	plr._plid = NO_LIGHT;
 	plr._pvid = NO_VISION;
-	plr._px = (unsigned)plr._ppos.x / DUN_WIDTH;
-	plr._py = (unsigned)plr._ppos.y / DUN_WIDTH;
 	if (entering) {
+		plr._px = (unsigned)plr._ppos.x / DUN_WIDTH;
+		plr._py = (unsigned)plr._ppos.y / DUN_WIDTH;
+
 		PlacePlayer(pnum);
 		// RemovePlrFromMap(pnum);
 		FixPlayerLocation(pnum);
