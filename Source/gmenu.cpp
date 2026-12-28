@@ -55,11 +55,29 @@ static void gmenu_up_down(bool isDown)
 
 	_gbMouseNavigation = false;
 	n = guCurrItemIdx;
-	dn = isDown ? 1 : guCurrentMenuSize - 1;
-	do {
+	dn = isDown ? 1 : -1;
+	// move to the new position
+	n += dn;
+	if (n < 0)
+		n = 0;
+	if (n >= guCurrentMenuSize)
+		n = guCurrentMenuSize - 1;
+	// skip disabled entries
+	dn = dn < 0 ? -1 : 1;
+	while (!(gpCurrentMenu[n].dwFlags & GMF_ENABLED)) {
+		n += dn;
+		if (n < 0) {
+			dn = -dn;
+			n = 0;
+		} else if (n >= guCurrentMenuSize) {
+			dn = -dn;
+			n = guCurrentMenuSize - 1;
+		}
+	}
+	/*do {
 		n += dn;
 		n %= guCurrentMenuSize;
-	} while (!(gpCurrentMenu[n].dwFlags & GMF_ENABLED));
+	} while (!(gpCurrentMenu[n].dwFlags & GMF_ENABLED));*/
 	/*if (n != guCurrItemIdx) */{
 		guCurrItemIdx = n;
 		PlaySfx(IS_TITLEMOV);
