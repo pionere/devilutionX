@@ -44,15 +44,15 @@ void FreeGMenu()
 
 void InitGMenu()
 {
-	gpCurrentMenu = NULL;
-	gmEventHandler = NULL;
-	guSelectedItem = 0;
-	guSelectedItemMax = 0;
-	guListOffset = 0;
-	guListViewportSize = 0;
-	gnSelectedDropdownItem = -1;
-	gnActiveItem = -1;
-	_gbMouseNavigation = false;
+	// gpCurrentMenu = NULL;
+	// gmEventHandler = NULL;
+	// guSelectedItem = 0;
+	// guSelectedItemMax = 0;
+	// guListOffset = 0;
+	// guListViewportSize = 0;
+	// gnSelectedDropdownItem = -1;
+	// gnActiveItem = -1;
+	// _gbMouseNavigation = false;
 	assert(gpLogoCel == NULL);
 	gpLogoCel = CelLoadImage(LOGO_DATA, LOGO_WIDTH);
 	assert(gpOptionCel == NULL);
