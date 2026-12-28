@@ -653,9 +653,14 @@ static void AssertFixPlayerLocation(int pnum)
 	}
 }
 
-static void PlrPlace(int pnum)
+static void PlrPlace(int pnum, int x, int y)
 {
-	FixPlayerLocation(pnum);
+	RemovePlrFromMap(pnum);
+	// place the player to the new position
+	dPlayer[x][y] = pnum + 1;
+	// set the player's position to x/y with zero offset
+	SetPlayerLoc(pnum, x, y);
+	// move light/vision of the player
 	ChangeLightXY(plr._plid, plr._ppos);
 	ChangeVisionXY(plr._pvid, plr._ppos);
 }
@@ -991,9 +996,10 @@ static void StartPlrKill(int pnum, int dmgtype)
 
 		NewPlrAnim(pnum, PM_DYING, plr._pdir);
 
-		RemovePlrFromMap(pnum);
 		PlaySfxLoc(sgSFXSets[SFXS_PLR_71][plr._pClass], plr._ppos);
-		PlrPlace(pnum);
+
+		PlrPlace(pnum, (unsigned)plr._ppos.x / DUN_WIDTH, (unsigned)plr._ppos.y / DUN_WIDTH);
+		RemovePlrFromMap(pnum);
 
 		plr._pVar7 = 32; // DEATH_DELAY
 	}
@@ -1047,10 +1053,8 @@ void PlrStartStand(int pnum)
 		dev_fatal("PlrStartStand: illegal player %d", pnum);
 	}
 	if (plr._pHitPoints != 0) {
+		PlrPlace(pnum, plr._px, plr._py);
 		StartStand(pnum);
-		RemovePlrFromMap(pnum);
-		dPlayer[plr._px][plr._py] = pnum + 1;
-		PlrPlace(pnum);
 	} else {
 		StartPlrKill(pnum, DMGTYPE_UNKNOWN);
 	}
@@ -1422,9 +1426,7 @@ static void PlrStartGetHit(int pnum, int dir)
 
 	plr._pVar4 = (64 + ss * 11) * (1 << PLR_ANIM_SHIFT) / (PlrAnimFrameLens[PGX_GOTHIT] * 64); // GOTHIT_ANIM_ADD
 	plr._pVar8 = 0; // GOTHIT_TICK
-	RemovePlrFromMap(pnum);
-	dPlayer[plr._px][plr._py] = pnum + 1;
-	PlrPlace(pnum);
+	PlrPlace(pnum, (unsigned)plr._ppos.x / DUN_WIDTH, (unsigned)plr._ppos.y / DUN_WIDTH);
 }
 
 static void PlrGetKnockback(int pnum, int dir)
@@ -1439,11 +1441,7 @@ static void PlrGetKnockback(int pnum, int dir)
 		newx = oldx + offset_x[dir];
 		newy = oldy + offset_y[dir];
 		if (PosOkPlayer(pnum, newx, newy)) {
-			RemovePlrFromMap(pnum);
-			plr._px = newx;
-			plr._py = newy;
-			dPlayer[newx][newy] = pnum + 1;
-			PlrPlace(pnum);
+			PlrPlace(pnum, newx, newy);
 		}
 	}
 }
@@ -1640,14 +1638,9 @@ static void PlrDoWalk(int pnum)
 	if (plr._pVar2 != 0 || plr._pVar3 != 0) { // WALK_XDIST, WALK_YDIST
 		return;
 	}
-	RemovePlrFromMap(pnum);
-	px = (unsigned)plr._ppos.x / DUN_WIDTH;
-	py = (unsigned)plr._ppos.y / DUN_WIDTH;
 
-	plr._px = px;
-	plr._py = py;
-	dPlayer[px][py] = pnum + 1;
-	PlrPlace(pnum);
+	PlrPlace(pnum, (unsigned)plr._ppos.x / DUN_WIDTH, (unsigned)plr._ppos.y / DUN_WIDTH);
+
 	if (plr._pDestAction != ACTION_NONE) {
 		// assert(plr._pmode == PM_WALK);
 		plr._pVar1 = PM_WALK; // STAND_PREV_MODE
