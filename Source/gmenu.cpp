@@ -165,16 +165,15 @@ static TMenuItem* current_menu_item(bool activate)
 	return pItem;
 }
 
-static void gmenu_draw_menu_item(int i, int y)
+static void gmenu_draw_menu_item(int i, int y, const TMenuItem* hItem, const TMenuItem* sItem)
 {
 	TMenuItem* pItem = &gpCurrentMenu[i];
-	TMenuItem* mItem = current_menu_item(false);
 	unsigned w, x, pos;
 
 	w = gmenu_get_lfont(pItem);
 	x = SCREEN_CENTERX(w);
-	PrintHugeString(x, y, pItem->pszStr, COL_GOLD + ((pItem->dwFlags & GMF_ENABLED) ? (pItem == mItem ? 2 : 0) : MAXDARKNESS));
-	if (pItem == &gpCurrentMenu[guSelectedItem])
+	PrintHugeString(x, y, pItem->pszStr, COL_GOLD + ((pItem->dwFlags & GMF_ENABLED) ? (pItem == hItem ? 2 : 0) : MAXDARKNESS));
+	if (pItem == sItem)
 		DrawHugePentSpn(x - (FOCUS_HUGE + 6), x + 4 + w, y + 1);
 	if (pItem->dwFlags & GMF_SLIDER) {
 		x += SLIDER_OFFSET;
@@ -201,9 +200,11 @@ void gmenu_draw()
 #endif
 	y = SCREEN_Y + GAMEMENU_TOP;
 	CelDraw(SCREEN_CENTERX(LOGO_WIDTH), y - GAMEMENU_HEADER_OFF, gpLogoCel, nCel);
+	const TMenuItem* sItem = &gpCurrentMenu[guSelectedItem];
+	const TMenuItem* hItem = current_menu_item(false);
 	for (i = 0; i <= guSelectedItemMax; i++) {
 		y += HUGE_FONT_HEIGHT;
-		gmenu_draw_menu_item(i, y);
+		gmenu_draw_menu_item(i, y, hItem, sItem);
 	}
 }
 
