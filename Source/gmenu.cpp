@@ -47,15 +47,14 @@ void InitGMenu()
 	gpOptionCel = CelLoadImage("Data\\option.CEL", SLIDER_BUTTON_WIDTH);
 }
 
-static void gmenu_up_down(bool isDown)
+static void gmenu_up_down(int dn)
 {
-	int n, dn;
+	int n;
 
 	// assert(gpCurrentMenu != NULL);
 
 	_gbMouseNavigation = false;
 	n = guCurrItemIdx;
-	dn = isDown ? 1 : -1;
 	// move to the new position
 	n += dn;
 	if (n < 0)
@@ -230,10 +229,16 @@ void gmenu_presskey(int vkey)
 		gmenu_left_right(true);
 		break;
 	case DVL_VK_UP:
-		gmenu_up_down(false);
+		gmenu_up_down(-1);
 		break;
 	case DVL_VK_DOWN:
-		gmenu_up_down(true);
+		gmenu_up_down(1);
+		break;
+	case DVL_VK_PRIOR:
+		gmenu_up_down(-GAMEMENU_MAXENTRIES);
+		break;
+	case DVL_VK_NEXT:
+		gmenu_up_down(GAMEMENU_MAXENTRIES);
 		break;
 	}
 }
