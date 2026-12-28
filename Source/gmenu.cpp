@@ -127,7 +127,7 @@ static TMenuItem* current_menu_item(bool activate)
 	int i, w;
 	TMenuItem* pItem;
 
-	i = MousePos.y - (SCREEN_MIDY(GAMEMENU_HEIGHT) + LOGO_HEIGHT + GAMEMENU_HEADER_OFF);
+	i = MousePos.y - GAMEMENU_TOP;
 	if (i < 0) {
 		return NULL;
 	}
@@ -182,11 +182,12 @@ void gmenu_draw()
 #else
 	nCel = 1;
 #endif
-	y = SCREEN_CENTERY(GAMEMENU_HEIGHT) + LOGO_HEIGHT;
-	CelDraw(SCREEN_CENTERX(LOGO_WIDTH), y, gpLogoCel, nCel);
-	y += GAMEMENU_HEADER_OFF + GAMEMENU_ITEM_HEIGHT;
-	for (i = 0; i < guCurrentMenuSize; i++, y += GAMEMENU_ITEM_HEIGHT)
+	y = SCREEN_Y + GAMEMENU_TOP;
+	CelDraw(SCREEN_CENTERX(LOGO_WIDTH), y - GAMEMENU_HEADER_OFF, gpLogoCel, nCel);
+	for (i = 0; i < guCurrentMenuSize; i++) {
+		y += GAMEMENU_ITEM_HEIGHT;
 		gmenu_draw_menu_item(i, y);
+	}
 }
 
 void gmenu_presskey(int vkey)
