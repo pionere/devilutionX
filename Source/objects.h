@@ -27,6 +27,7 @@ int AddObject(int type, int ox, int oy);
 void ObjAddDoorLock(int ox, int oy, int oi);
 void ProcessObjects();
 void ObjHitByAny(int oi);
+bool ObjLockedDoor(int oi);
 void MonstCheckDoors(POS32 pos);
 void ObjInitLight();
 void ObjChangeMap(int x1, int y1, int x2, int y2 /*, bool hasNewObjPiece*/);

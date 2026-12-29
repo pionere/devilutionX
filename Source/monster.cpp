@@ -4857,6 +4857,13 @@ bool PosOkMonst3(int mnum, int x, int y)
 		return PosOkMonst(mnum, x, y);
 	}
 
+	mpo = dObject[x][y];
+	if (mpo != 0) {
+		mpo = mpo >= 0 ? mpo - 1 : -(mpo + 1);
+		if (ObjLockedDoor(mpo))
+			return false;
+	}
+
 	mpo = dPlayer[x][y];
 	if (mpo != 0)
 		return false;

@@ -2147,6 +2147,13 @@ void ObjHitByAny(int oi)
 	}
 }
 
+bool ObjLockedDoor(int oi)
+{
+	// assert((unsigned)oi < (unsigned)numobjects);
+	// assert(objects[oi]._oDoorFlag != ODT_NONE);
+	return objects[oi]._oVar4 == DOOR_LOCKED;
+}
+
 void MonstCheckDoors(POS32 pos)
 {
 	int mx, my, i, oi;
