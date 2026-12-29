@@ -1784,15 +1784,17 @@ static void MonStopMove(int mnum)
 	StartStand(mnum);
 }
 
-static int MonTeleport(int mnum, int tx, int ty, int dir)
+static int MonTeleport(int mnum, POS32 tp, int dir)
 {
 	MonsterStruct* mon = &monsters[mnum];
-	int i, oldx, oldy, newx, newy, rx;
+	int tx, ty, i, oldx, oldy, newx, newy, rx;
 	// assert(mon->_mmode != MM_DEATH && mon->_mmode != MM_STONE);
 	AssertFixMonLocation(mnum);
 
-	oldx = mon->_mx;
-	oldy = mon->_my;
+	tx = (unsigned)tp.x / DUN_WIDTH;
+	ty = (unsigned)tp.y / DUN_WIDTH;
+	oldx = (unsigned)mon->_mpos.x / DUN_WIDTH;
+	oldy = (unsigned)mon->_mpos.y / DUN_WIDTH;
 	rx = random_(100, NUM_DIRS);
 	static_assert(DBORDERX >= 1, "MonTeleport expects a large enough border I.");
 	static_assert(DBORDERY >= 1, "MonTeleport expects a large enough border II.");
@@ -1818,8 +1820,8 @@ static void MonGetKnockback(int mnum, int dir)
 	// assert(mon->_mmode != MM_DEATH && mon->_mmode != MM_STONE);
 	AssertFixMonLocation(mnum);
 
-	oldx = mon->_mx;
-	oldy = mon->_my;
+	oldx = (unsigned)mon->_mpos.x / DUN_WIDTH;
+	oldy = (unsigned)mon->_mpos.y / DUN_WIDTH;
 	if (PathWalkable(oldx, oldy, dir2pdir[dir])) {
 		newx = oldx + offset_x[dir];
 		newy = oldy + offset_y[dir];
@@ -1859,7 +1861,7 @@ void MonHitByPlr(int mnum, int pnum, int dam, unsigned hitflags, int dir)
 				if (knockback)
 					MonGetKnockback(mnum, dir);
 				if (stun && mon->_mType == MT_NBAT)
-					dir = MonTeleport(mnum, plr._px, plr._py, dir);
+					dir = MonTeleport(mnum, plr._ppos, dir);
 				MonStartGetHit(mnum, OPPOSITE(dir));
 			}
 		}
@@ -1893,7 +1895,7 @@ void MonHitByMon(int defm, int offm, int dam, unsigned hitflags, int dir)
 				if (knockback)
 					MonGetKnockback(defm, dir);
 				if (stun && dmon->_mType == MT_NBAT && offm >= 0)
-					dir = MonTeleport(defm, monsters[offm]._mx, monsters[offm]._my, dir);
+					dir = MonTeleport(defm, monsters[offm]._mpos, dir);
 				MonStartGetHit(defm, OPPOSITE(dir));
 			}
 		}
