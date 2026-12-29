@@ -4850,21 +4850,15 @@ bool PosOkMonst(int mnum, int x, int y)
 
 bool PosOkMonst3(int mnum, int x, int y)
 {
-	BYTE door;
 	int mpo;
 
-	door = ODT_NONE;
-
-	mpo = dObject[x][y];
-	if (mpo != 0) {
-		mpo = mpo >= 0 ? mpo - 1 : -(mpo + 1);
-		door = objects[mpo]._oDoorFlag;
-		if (objects[mpo]._oSolidFlag && door == ODT_NONE) {
-			return false;
-		}
+	int type = automaptype[dPiece[x][y]] & MAT_TYPE;
+	if (type != MAT_DOOR_WEST && type != MAT_DOOR_EAST) {
+		return PosOkMonst(mnum, x, y);
 	}
 
-	if (((nSolidTable[dPiece[x][y]] && door == ODT_NONE) | dPlayer[x][y]) != 0)
+	mpo = dPlayer[x][y];
+	if (mpo != 0)
 		return false;
 
 	mpo = dMonster[x][y];
