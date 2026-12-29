@@ -2048,20 +2048,18 @@ void PlrStartCharge(int pnum, POS32 dp, int spllvl)
 
 static void PlrDoCharge(int pnum)
 {
-	int px, py, nx, ny, dist, spllvl;
+	int nx, ny, dist, spllvl;
 	POS32 np;
 	bool hit = true;
 
 	plr._pVar2 += plr._pVar4; // CHARGE_DIST += CHARGE_ANIM_ADD
-	px = (unsigned)plr._ppos.x / DUN_WIDTH;
-	py = (unsigned)plr._ppos.y / DUN_WIDTH;
-	dPlayer[px][py] = 0;
 	np = plr._ppos;
 	np.x += plr._pVar7; // CHARGE_VELO_X
 	np.y += plr._pVar8; // CHARGE_VELO_Y
 	nx = (unsigned)np.x / DUN_WIDTH;
 	ny = (unsigned)np.y / DUN_WIDTH;
 	if (PosOkActor(nx, ny)/* && PathWalkable(px, py, dir2pdir[GetDirection(px, py, nx, ny)])*/) { // -- check commented out because it does not solve the issue completely
+		RemovePlrFromMap(pnum);
 		SetPlayerPos(pnum, np);
 		//assert(dMonster[nx][ny] == 0);
 		//assert(dPlayer[nx][ny] == 0);

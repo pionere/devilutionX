@@ -2620,15 +2620,11 @@ static bool monster_posok(int mnum, int x, int y)
 static bool MonDoCharge(int mnum)
 {
 	MonsterStruct* mon;
-	int mx, my, nx, ny;
+	int nx, ny;
 	POS32 np;
 
 	mon = &monsters[mnum];
-	mx = (unsigned)mon->_mpos.x / DUN_WIDTH;
-	my = (unsigned)mon->_mpos.y / DUN_WIDTH;
 
-	assert(dMonster[mx][my] == mnum + 1);
-	dMonster[mx][my] = 0;
 	np = mon->_mpos;
 	np.x += mon->_mVar7; // CHARGE_VELO_X
 	np.y += mon->_mVar8; // CHARGE_VELO_Y
@@ -2652,6 +2648,7 @@ static bool MonDoCharge(int mnum)
 			CheckHRectAreaHit(rect, MonHitCallback, (MOH_CHARGE << 16) | mnum);
 		}
 	} else {
+		RemoveMonFromMap(mnum);
 		SetMonsterPos(mnum, np);
 		// assert(mon->_mvid == NO_VISION);
 		// assert(mon->_mlid == NO_LIGHT);
