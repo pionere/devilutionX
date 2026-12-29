@@ -1483,9 +1483,7 @@ void LevelDeltaLoad()
 			net_assert(plr._pHPBase == tplr->spHPBase || (plr._pHitPoints == 0 && currLvl._dLevelIdx == DLV_TOWN));
 			net_assert(plr._pManaBase == tplr->spManaBase);
 		}
-		// RemovePlrFromMap(pnum);
-		if (dPlayer[plr._px][plr._py] == pnum + 1)
-			dPlayer[plr._px][plr._py] = 0;
+		RemovePlrFromMap(pnum);
 		plr._pmode = tplr->spMode;
 		plr._pManaShield = tplr->spManaShield;
 		plr._pInvincible = tplr->spInvincible;
