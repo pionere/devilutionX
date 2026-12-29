@@ -17,7 +17,6 @@ DEVILUTION_BEGIN_NAMESPACE
 bool InGameMenu()
 {
 	return stextflag != STORE_NONE
-	    || gnVisibleHelpLines != 0
 	    || gbTalkflag
 	    || gbQtextflag
 	    //|| gbDoomflag

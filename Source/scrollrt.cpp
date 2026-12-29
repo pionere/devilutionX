@@ -1846,9 +1846,6 @@ static void DrawView()
 		if (gbCampaignMapFlag != CMAP_NONE) {
 			DrawCampaignMap();
 		}
-		if (gnVisibleHelpLines != 0) {
-			DrawHelp();
-		}
 	}
 	if (gbShowTooltip || (gbModBtnDown & ACTBTN_MASK(ACT_MODCTX))) {
 		DrawInfoStr();

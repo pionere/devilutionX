@@ -160,7 +160,7 @@ static void diablo_deinit()
 {
 	NetClose();
 	SNetDestroy();
-	// FreeGameFX(); StopHelp/ClearPanels(); -- TODO: enable if the OS cares about non-freed memory
+	// FreeGameFX(); ClearPanels(); -- TODO: enable if the OS cares about non-freed memory
 	if (gbSndInited) {
 		StopSFX(); // stop click-effect
 		FreeUiSFX();
@@ -668,10 +668,6 @@ bool PressEscKey()
 		doom_close();
 		rv = true;
 	}*/
-	if (gnVisibleHelpLines != 0) {
-		StopHelp();
-		rv = true;
-	}
 	if (gbQtextflag) {
 		StopQTextMsg();
 		rv = true;
@@ -705,7 +701,6 @@ bool PressEscKey()
 
 void ClearPanels()
 {
-	StopHelp();
 	gbInvflag = false;
 	gnNumActiveWindows = 0;
 	gbSkillListFlag = false;
@@ -890,8 +885,6 @@ void InputBtnDown(int transKey)
 			SkillListMove(dir);
 		} else if (gnNumActiveWindows != 0 && gaActiveWindows[gnNumActiveWindows - 1] == WND_QUEST) {
 			QuestlogMove(dir);
-		} else if (gnVisibleHelpLines != 0) {
-			HelpMove(dir);
 		} else if (gbAutomapflag != AMM_NONE) {
 			AutomapMove(dir);
 		}
@@ -938,15 +931,6 @@ void InputBtnDown(int transKey)
 		break;
 	case ACT_VER:
 		VersionPlrMsg();
-		break;
-	case ACT_HELP:
-		if (gnVisibleHelpLines != 0) {
-			StopHelp();
-		} else if (stextflag == STORE_NONE) {
-			ClearPanels();
-			//gamemenu_off();
-			StartHelp();
-		}
 		break;
 	case ACT_SCRN:
 		CaptureScreen();
@@ -1376,7 +1360,6 @@ static WNDPROC InitGameFX()
 	int i;
 
 	InitAutomapOnce(); // values
-	// InitHelp(); // values -- unnecessary since the player can not leave the game with active help
 	InitControlPan(); // gfx + values
 	InitInv();        // gfx + values
 	gamemenu_init();  // gfx

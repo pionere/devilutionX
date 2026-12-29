@@ -509,7 +509,6 @@ set(devilutionx_SRCS
   Source/gameui.cpp
   Source/gendung.cpp
   Source/gmenu.cpp
-  Source/help.cpp
   Source/init.cpp
   Source/interfac.cpp
   Source/inv.cpp

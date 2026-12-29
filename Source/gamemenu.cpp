@@ -384,7 +384,6 @@ static TMenuItem sgActionsKeyMenuEntries[NUM_ACTS] = {
 /*ACT_MSG3*/         { "msg 4",          GMF_ENABLED | GMF_BINDING },
 /*ACT_ZOOM*/         { "zoom",           GMF_ENABLED | GMF_BINDING }, // toggle the zoom
 /*ACT_VER*/          { "version",        GMF_ENABLED | GMF_BINDING }, // print the game version
-/*ACT_HELP*/         { "help",           GMF_ENABLED | GMF_BINDING }, // open the help text
 /*ACT_SCRN*/         { "screenshot",     GMF_ENABLED | GMF_BINDING }, // make a screenshot
 /*ACT_PAUSE*/        { "pause",          GMF_ENABLED | GMF_BINDING }, // pause the game
 /*ACT_ESCAPE*/       { "escape",         GMF_ENABLED | GMF_BINDING },

@@ -64,7 +64,6 @@
 #include "gamemenu.h"
 #include "gendung.h"
 //#include "gmenu.h"
-#include "help.h"
 #include "init.h"
 #include "interfac.h"
 #include "inv.h"
