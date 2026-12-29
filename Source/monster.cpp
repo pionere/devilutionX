@@ -2190,9 +2190,8 @@ static bool MonDoWalk(int mnum)
 	return rv;
 }
 
-static bool MonHitMon(int offm, int defm, int hper, int mind, int maxd)
+static bool MonHitMon(int offm, int defm, int hper, int mind, int maxd, unsigned hitFlags)
 {
-	unsigned hitFlags;
 	bool ret;
 
 	if ((unsigned)defm >= MAXMONSTERS) {
@@ -2214,8 +2213,6 @@ static bool MonHitMon(int offm, int defm, int hper, int mind, int maxd)
 		if (monsters[defm]._mhitpoints < (1 << 6)) {
 			MonKill(defm, offm);
 		} else {
-			hitFlags = (monsters[offm]._mFlags & ISPL_HITFLAGS_MASK) | ISPL_FAKE_CAN_BLEED;
-			static_assert((int)MFLAG_KNOCKBACK == (int)ISPL_KNOCKBACK, "MonHitMon uses _mFlags as hitFlags.");
 			MonHitByMon(defm, offm, dam, hitFlags, monsters[offm]._mdir);
 		}
 		return true;
@@ -2223,11 +2220,10 @@ static bool MonHitMon(int offm, int defm, int hper, int mind, int maxd)
 	return false;
 }
 
-static bool MonHitPlr(int mnum, int pnum, int hper, int MinDam, int MaxDam)
+static bool MonHitPlr(int mnum, int pnum, int hper, int MinDam, int MaxDam, unsigned hitFlags)
 {
 	MonsterStruct* mon;
 	int dam;
-	unsigned hitFlags;
 
 	if (mnum < MAX_MINIONS && plx(mnum)._pTeam == plr._pTeam)
 		return false; // player vs. minion
@@ -2266,8 +2262,6 @@ static bool MonHitPlr(int mnum, int pnum, int hper, int MinDam, int MaxDam)
 			mon->_mhitpoints = mon->_mmaxhp;
 	}
 	if (!PlrDecHp(pnum, dam, DMGTYPE_NPC)) {
-		hitFlags = (mon->_mFlags & ISPL_HITFLAGS_MASK) | ISPL_FAKE_CAN_BLEED;
-		static_assert((int)MFLAG_KNOCKBACK == (int)ISPL_KNOCKBACK, "MonHitPlr uses _mFlags as hitFlags.");
 		PlrHitByAny(pnum, mnum, dam, hitFlags, mon->_mdir);
 	}
 	return true;
@@ -2277,6 +2271,7 @@ static bool MonHitCallback(int mponum, int mnumHit)
 {
 	MonsterStruct* mon;
 	int mnum, mode, Hit, MinDam, MaxDam;
+	unsigned hitFlags;
 	bool result;
 	static_assert(MAXMONSTERS <= (1 << 16), "Hit mode information can not propagated to MonHitCallback.");
 	mnum = mnumHit & 0xFFFF;
@@ -2285,6 +2280,8 @@ static bool MonHitCallback(int mponum, int mnumHit)
 	Hit = mon->_mHit;
 	MinDam = mon->_mMinDamage;
 	MaxDam = mon->_mMaxDamage;
+	static_assert((int)MFLAG_KNOCKBACK == (int)ISPL_KNOCKBACK, "MonHitPlr uses _mFlags as hitFlags.");
+	hitFlags = (mon->_mFlags & ISPL_HITFLAGS_MASK) | ISPL_FAKE_CAN_BLEED;
 	switch (mode) {
 	case MOH_NORMAL: break;
 	case MOH_QUICK: Hit += 10; MinDam -= 2; MaxDam -= 2; break;
@@ -2293,26 +2290,22 @@ static bool MonHitCallback(int mponum, int mnumHit)
 		Hit = mon->_mHit2; MinDam = mon->_mMinDamage2; MaxDam = mon->_mMaxDamage2;
 		break;
 	case MOH_CHARGE:
-		// TODO: prevent bleeding if MonsterAI is AI_RHINO ?
 		Hit = 8 * mon->_mHit2; MinDam = mon->_mMinDamage2; MaxDam = mon->_mMaxDamage2;
+		if (mon->_mAI.aiType == AI_RHINO) {
+			hitFlags &= ISPL_HITFLAGS_MASK; // ~ISPL_FAKE_CAN_BLEED;
+			hitFlags |= ISPL_KNOCKBACK;
+		}
 		break;
 	default: ASSUME_UNREACHABLE; break;
 	}
 	if (mponum >= 0) {
 		{
-			result = MonHitMon(mnum, mponum, Hit, MinDam, MaxDam);
-			if (!result && mode == MOH_CHARGE && mon->_mAI.aiType == AI_RHINO) { /* mon->_mType < MT_NSNAKE || mon->_mType > MT_GSNAKE */
-				// TODO: use MonHitByMon ?
-				PlayMonSfx(mponum, MS_GOTHIT);
-			}
+			result = MonHitMon(mnum, mponum, Hit, MinDam, MaxDam, hitFlags);
 		}
 	} else {
 		mponum = -(mponum + 1);
 		if (mponum < MAX_PLRS) {
-			result = MonHitPlr(mnum, mponum, Hit, MinDam, MaxDam);
-			if (!result && mode == MOH_CHARGE && mon->_mAI.aiType == AI_RHINO) { /* mon->_mType < MT_NSNAKE || mon->_mType > MT_GSNAKE */
-				PlrHitByAny(mponum, mnum, 0, ISPL_KNOCKBACK, mon->_mdir);
-			}
+			result = MonHitPlr(mnum, mponum, Hit, MinDam, MaxDam, hitFlags);
 		} else {
 			mponum -= MAX_PLRS;
 			ObjHitByAny(mponum);
