@@ -1850,6 +1850,8 @@ void MonHitByPlr(int mnum, int pnum, int dam, unsigned hitflags, int dir)
 	}
 	PlayMonSfx(mnum, MS_GOTHIT);
 	if (mon->_mmode != MM_STONE) {
+		//if (hitflags & ISPL_NOHEALMON)
+		//	mon->_mFlags |= MFLAG_NOHEAL;
 		if (mon->_mFlags & MFLAG_CAN_BLEED && (hitflags & ISPL_FAKE_CAN_BLEED)
 		 && random_(47, 64) < (((hitflags & ISPL_BLEED)) ? 8 : 1))
 			AddMissile({ 0, 0 }, { 0, 0 }, 0, MIS_BLEED, MST_PLAYER, pnum, mnum);

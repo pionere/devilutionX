@@ -1695,11 +1695,11 @@ static void WeaponDur(int pnum, int durrnd)
 	}
 }
 
-static bool PlrHitMonst(int pnum, int sn, int sl, int mnum)
+static bool PlrHitMonst(int pnum, int sn, int sl, int mnum, unsigned hitFlags)
 {
 	MonsterStruct* mon;
 	int hper, dam, skdam, damsl, dambl, dampc;
-	unsigned tmp, hitFlags;
+	unsigned tmp;
 	bool tmac, ret;
 
 	if ((unsigned)mnum >= MAXMONSTERS) {
@@ -1783,18 +1783,15 @@ static bool PlrHitMonst(int pnum, int sn, int sl, int mnum)
 	if (mon->_mhitpoints < (1 << 6)) {
 		MonKill(mnum, pnum);
 	} else {
-		hitFlags = (plr._pIFlags & ISPL_HITFLAGS_MASK) | ISPL_FAKE_CAN_BLEED;
-		//if (hitFlags & ISPL_NOHEALMON)
-		//	mon->_mFlags |= MFLAG_NOHEAL;
 		MonHitByPlr(mnum, pnum, dam, hitFlags, plr._pdir);
 	}
 	return true;
 }
 
-static bool PlrHitPlr(int offp, int sn, int sl, int pnum)
+static bool PlrHitPlr(int offp, int sn, int sl, int pnum, unsigned hitFlags)
 {
 	int hper, dam, damsl, dambl, dampc;
-	unsigned tmp, hitFlags;
+	unsigned tmp;
 
 	if ((unsigned)offp >= MAX_PLRS) {
 		dev_fatal("PlrHitPlr: illegal attacking player %d", offp);
@@ -1878,16 +1875,15 @@ static bool PlrHitPlr(int offp, int sn, int sl, int pnum)
 	}
 
 	if (!PlrDecHp(pnum, dam, DMGTYPE_PLAYER)) {
-		hitFlags = (plx(offp)._pIFlags & ISPL_HITFLAGS_MASK) | ISPL_FAKE_CAN_BLEED;
 		PlrHitByAny(pnum, offp, dam, hitFlags, plx(offp)._pdir);
 	}
 	return true;
 }
 
-static void PlrChargeMonst(int pnum, int sl, int minbl, int maxbl, int mnum)
+static void PlrChargeMonst(int pnum, int sl, int minbl, int maxbl, int mnum, unsigned hitFlags)
 {
 	MonsterStruct* mon;
-	int hper, dam, hitFlags;
+	int hper, dam;
 	bool ret;
 
 	if (mnum < MAX_MINIONS)
@@ -1911,16 +1907,13 @@ static void PlrChargeMonst(int pnum, int sl, int minbl, int maxbl, int mnum)
 	if (mon->_mhitpoints < (1 << 6)) {
 		MonKill(mnum, pnum);
 	} else {
-		hitFlags = (plr._pIFlags & ISPL_HITFLAGS_MASK) | ISPL_STUN;
-		//if (hitFlags & ISPL_NOHEALMON)
-		//	mon->_mFlags |= MFLAG_NOHEAL;
 		MonHitByPlr(mnum, pnum, dam, hitFlags, plr._pdir);
 	}
 }
 
-static void PlrChargePlr(int offp, int sl, int minbl, int maxbl, int pnum)
+static void PlrChargePlr(int offp, int sl, int minbl, int maxbl, int pnum, unsigned hitFlags)
 {
-	int hper, dam, hitFlags;
+	int hper, dam;
 	if (plx(offp)._pTeam == plr._pTeam || plr._pInvincible)
 		return;
 
@@ -1936,7 +1929,6 @@ static void PlrChargePlr(int offp, int sl, int minbl, int maxbl, int pnum)
 	//if (random_(151, 200) < plx(offp)._pICritChance)
 	//	dam <<= 1;
 	if (!PlrDecHp(pnum, dam, DMGTYPE_PLAYER)) {
-		hitFlags = (plx(offp)._pIFlags & ISPL_HITFLAGS_MASK) | ISPL_STUN;
 		PlrHitByAny(pnum, offp, dam, hitFlags, plx(offp)._pdir);
 	}
 }
@@ -1944,16 +1936,18 @@ static void PlrChargePlr(int offp, int sl, int minbl, int maxbl, int pnum)
 static bool PlrHitCallback(int mponum, int pnum)
 {
 	int sn, sl;
+	unsigned hitFlags;
 	bool result;
 
 	sn = plr._pVar5; // ATTACK_SKILL
 	sl = plr._pVar6; // ATTACK_SKILL_LEVEL
+	hitFlags = (plr._pIFlags & ISPL_HITFLAGS_MASK) | ISPL_FAKE_CAN_BLEED;
 	if (mponum >= 0) {
-		result = PlrHitMonst(pnum, sn, sl, mponum);
+		result = PlrHitMonst(pnum, sn, sl, mponum, hitFlags);
 	} else {
 		mponum = -(mponum + 1);
 		if (mponum < MAX_PLRS) {
-			result = PlrHitPlr(pnum, sn, sl, mponum);
+			result = PlrHitPlr(pnum, sn, sl, mponum, hitFlags);
 		} else {
 			mponum -= MAX_PLRS;
 			ObjHitByAny(mponum);
@@ -1968,6 +1962,7 @@ static bool PlrHitCallback(int mponum, int pnum)
 static bool PlrChargeCallback(int mponum, int pnumLvlDist)
 {
 	int pnum, sl, dist, minbl, maxbl;
+	unsigned hitFlags;
 	static_assert(MAX_PLRS <= (1 << 16), "Spell-level information can not propagated to PlrChargeCallback.");
 	static_assert(MAXSPLLEVEL <= 0xFF, "Distance information can not propagated to PlrChargeCallback.");
 	pnum = pnumLvlDist & 0xFFFF;
@@ -1981,14 +1976,15 @@ static bool PlrChargeCallback(int mponum, int pnumLvlDist)
 		maxbl = (dist * maxbl) >> 5;
 	//}
 
+	hitFlags = (plr._pIFlags & ISPL_HITFLAGS_MASK) | ISPL_STUN;
 	if (mponum >= 0) {
 		// PlrHitMonst(pnum, SPL_CHARGE, sl, mponum);
-		PlrChargeMonst(pnum, sl, minbl, maxbl, mponum);
+		PlrChargeMonst(pnum, sl, minbl, maxbl, mponum, hitFlags);
 	} else {
 		mponum = -(mponum + 1);
 		if (mponum < MAX_PLRS) {
 			// PlrHitPlr(pnum, SPL_CHARGE, sl, mponum);
-			PlrChargePlr(pnum, sl, minbl, maxbl, mponum);
+			PlrChargePlr(pnum, sl, minbl, maxbl, mponum, hitFlags);
 		} else {
 			mponum -= MAX_PLRS;
 			ObjHitByAny(mponum);
