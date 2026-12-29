@@ -652,6 +652,15 @@ static void AssertFixPlayerLocation(int pnum)
 	}
 }
 
+static void AddPlrToMap(int pnum, POS32 pos)
+{
+	int x, y;
+
+	x = (unsigned)pos.x / DUN_WIDTH;
+	y = (unsigned)pos.y / DUN_WIDTH;
+	dPlayer[x][y] = pnum + 1;
+}
+
 static void PlrPlace(int pnum, POS32 pos)
 {
 	int x, y;
@@ -660,10 +669,10 @@ static void PlrPlace(int pnum, POS32 pos)
 
 	x = (unsigned)pos.x / DUN_WIDTH;
 	y = (unsigned)pos.y / DUN_WIDTH;
-	// place the player to the new position
-	dPlayer[x][y] = pnum + 1;
 	// set the player's position to x/y with zero offset
 	SetPlayerLoc(pnum, x, y);
+	// place the player to the new position
+	AddPlrToMap(pnum, plr._ppos);
 	// move light/vision of the player
 	ChangeLightXY(plr._plid, plr._ppos);
 	ChangeVisionXY(plr._pvid, plr._ppos);
@@ -758,11 +767,11 @@ void InitLvlPlayer(int pnum, bool entering)
 		py = plr._py;
 		pdir = plr._pdir;
 		if (plr._pmode != PM_DEATH && plr._pmode != PM_DYING) {
-			dPlayer[px][py] = pnum + 1;
+			AddPlrToMap(pnum, DungeonToDunPos(px, py));
 			if (plr._pmode == PM_WALK) {
 				pwx = px - offset_x[pdir];
 				pwy = py - offset_y[pdir];
-				dPlayer[pwx][pwy] = pnum + 1;
+				AddPlrToMap(pnum, DungeonToDunPos(pwx, pwy));
 			}
 		}
 		SyncPlrAnim(pnum);
@@ -1115,7 +1124,7 @@ static void PlrStartWalk(int pnum, int dir)
 	py += offset_y[dir];
 	plr._px = px; // the Player's x-coordinate after the movement
 	plr._py = py; // the Player's y-coordinate after the movement
-	dPlayer[px][py] = pnum + 1;
+	AddPlrToMap(pnum, DungeonToDunPos(px, py));
 }
 
 static void PlrWalkDir(int pnum, int dir)
@@ -2063,7 +2072,7 @@ static void PlrDoCharge(int pnum)
 		SetPlayerPos(pnum, np);
 		//assert(dMonster[nx][ny] == 0);
 		//assert(dPlayer[nx][ny] == 0);
-		dPlayer[nx][ny] = pnum + 1;
+		AddPlrToMap(pnum, np);
 		plr._pVar1--; // CHARGE_MAX_DIST
 		if (plr._pVar1 > 0) {
 			PlrAnimAdd(pnum, plr._pVar4); // CHARGE_ANIM_ADD
