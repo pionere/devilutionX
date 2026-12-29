@@ -664,6 +664,16 @@ static int MonPlaceBlock(int xp, int yp)
 	return dMonster[xp][yp] != 0 ? -1 : 0;
 }
 
+void AddMonToMap(int mnum, POS32 pos)
+{
+	int x, y;
+
+	x = (unsigned)pos.x / DUN_WIDTH;
+	y = (unsigned)pos.y / DUN_WIDTH;
+
+	dMonster[x][y] = mnum + 1;
+}
+
 #ifdef HELLFIRE
 void WakeNakrul()
 {
@@ -704,8 +714,9 @@ int SummonMonster(int x, int y, int dir, int mtidx)
 			continue;
 
 		nummonsters++;
-		dMonster[x][y] = mnum + 1;
-		InitSummonedMonster(mnum, dir, mtidx, DungeonToDunPos(x, y));
+		POS32 pos = DungeonToDunPos(x, y);
+		InitSummonedMonster(mnum, dir, mtidx, pos);
+		AddMonToMap(mnum, pos);
 		NetSendCmdMonstSummon(mnum);
 		return mnum;
 	}
@@ -718,10 +729,11 @@ static int PlaceMonster(int mtidx, int x, int y)
 
 	mnum = nummonsters;
 	nummonsters++;
-	dMonster[x][y] = mnum + 1;
 
 	dir = random_(90, NUM_DIRS);
-	InitMonster(mnum, dir, mtidx, DungeonToDunPos(x, y));
+	POS32 pos = DungeonToDunPos(x, y);
+	InitMonster(mnum, dir, mtidx, pos);
+	AddMonToMap(mnum, pos);
 	return mnum;
 }
 
@@ -1040,8 +1052,8 @@ void MonChangeMap()
 	for (mnum = MAX_MINIONS; mnum < MAXMONSTERS; mnum++) {
 		if (monsters[mnum]._mmode == MM_RESERVED
 		 && PosOkActor(monsters[mnum]._mx, monsters[mnum]._my)) {
-			dMonster[monsters[mnum]._mx][monsters[mnum]._my] = mnum + 1;
 			monsters[mnum]._mmode = MM_STAND;
+			AddMonToMap(mnum, monsters[mnum]._mpos);
 			// assert(monsters[mnum]._mlid == NO_LIGHT);
 			//ChangeLightRadius(monsters[mnum]._mlid, MON_LIGHTRAD);
 		}
@@ -1669,7 +1681,7 @@ static void MonStartWalk(int mnum, int dir)
 	my += offset_y[dir];
 	mon->_mx = mx; // the Monster's x-coordinate after the movement
 	mon->_my = my; // the Monster's y-coordinate after the movement
-	dMonster[mx][my] = mnum + 1;
+	AddMonToMap(mnum, DungeonToDunPos(mx, my));
 }
 
 /*
@@ -1759,12 +1771,12 @@ static void MonPlace(int mnum, int x, int y)
 	MonsterStruct* mon;
 
 	RemoveMonFromMap(mnum);
-	// place the monster to the new position
-	dMonster[x][y] = mnum + 1;
 	// set monster's position to x/y with zero offset
 	SetMonsterLoc(mnum, x, y);
-	// move light/vision of the monster
+	// place the monster to the new position
 	mon = &monsters[mnum];
+	AddMonToMap(mnum, mon->_mpos);
+	// move light/vision of the monster
 	// assert(mon->_mlid == NO_LIGHT || (LightList[mon->_mlid]._lx == x && LightList[mon->_mlid]._ly == y));
 	//if (mon->_mlid != NO_LIGHT && !(mon->_mFlags & MFLAG_HIDDEN))
 	//	ChangeLightXY(mon->_mlid, mon->_mpos);
@@ -1952,7 +1964,7 @@ static void MonDiabloDeath(int mnum)
 			AddUnVision(mon->_mvid);
 		if (mon->_mmode != MM_STONE) {
 			NewMonsterAnim(i, MM_DEATH, mon->_mdir);
-			dMonster[mon->_mx][mon->_my] = i + 1;
+			AddMonToMap(i, mon->_mpos);
 		}
 	}
 	mon = &monsters[mnum];
@@ -2048,9 +2060,9 @@ static void MonInitKill(int mnum, int mpnum, bool sendmsg)
 	mon = &monsters[mnum];
 	SetMonsterPos(mnum, mon->_mpos);
 	if (mon->_mmode != MM_STONE) {
-		dMonster[mon->_mx][mon->_my] = mnum + 1;
 		// TODO: might want to turn towards the offending enemy. Might not, though...
 		NewMonsterAnim(mnum, MM_DEATH, mon->_mdir);
+		AddMonToMap(mnum, mon->_mpos);
 	}
 	mon->_msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
 	mon->_mhitpoints = 0;
@@ -2125,8 +2137,8 @@ void MonSyncKill(int mnum, POS32 pos, int pnum)
 	}
 	if (monsters[mnum]._mpos.x != pos.x || monsters[mnum]._mpos.y != pos.y) {
 		RemoveMonFromMap(mnum);
-		// dMonster[(unsigned)pos.x / DUN_WIDTH][(unsigned)pos.y / DUN_WIDTH] = mnum + 1;
 		// SetMonsterPos(mnum, pos);
+		// AddMonToMap(mnum, pos);
 		monsters[mnum]._mpos = pos;
 	}
 
@@ -2657,7 +2669,7 @@ static bool MonDoCharge(int mnum)
 
 		//assert(dMonster[nx][ny] == 0);
 		//assert(dPlayer[nx][ny] == 0);
-		dMonster[nx][ny] = mnum + 1;
+		AddMonToMap(mnum, np);
 		mon->_msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
 		// assert(mon->_mAnimFrameLen == 1);
 		mon->_mAnimFrame += mon->_mVar6; // CHARGE_ANIM_ADD
@@ -2711,12 +2723,8 @@ static void MonWalkDir(int mnum, int md)
 
 void ActivateSpawn(int mnum, POS32 pos, int dir)
 {
-	int x, y;
-
-	x = (unsigned)pos.x / DUN_WIDTH;
-	y = (unsigned)pos.y / DUN_WIDTH;
-	dMonster[x][y] = mnum + 1;
 	SetMonsterPos(mnum, pos);
+	AddMonToMap(mnum, pos);
 	MonStartSpStand(mnum, dir);
 	monsters[mnum]._msquelch = SQUELCH_MAX; // prevent monster from getting in relaxed state
 }

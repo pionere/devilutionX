@@ -1091,7 +1091,7 @@ void DeltaLoadLevel()
 					// assert(mon->_mvid == NO_VISION);
 					// if (mon->_mvid != NO_VISION)
 					//	ChangeVisionXY(mon->_mvid, mon->_mpos);
-					dMonster[mon->_mx][mon->_my] = i + 1;
+					AddMonToMap(i, mon->_mpos);
 					// keep the monster in the middle of the subtile after reentering the dungeon
 					mon->_mpos = DungeonToDunPos(mon->_mx, mon->_my);
 					// SyncMonsterAnim(mnum);
@@ -1600,9 +1600,9 @@ void LevelDeltaLoad()
 				// net_assert(PosOkMonster(mnum, mwx, mwy));
 			}
 			// InitLvlMonster
-			dMonster[mx][my] = mnum + 1;
+			AddMonToMap(mnum, DungeonToDunPos(mx, my));
 			if (mi == MM_WALK) {
-				dMonster[mwx][mwy] = mnum + 1;
+				AddMonToMap(mnum, DungeonToDunPos(mwx, mwy));
 			}
 			// initialize vision of the minions
 			if (mi == MM_DEATH) {

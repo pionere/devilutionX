@@ -51,6 +51,7 @@ void PlaceMonsterAt(int mtidx, int x, int y);
 int AddMonsterAt(int mtype, int x, int y);
 void InitSummonedMonster(int mnum, int dir, int mtidx, POS32 pos);
 int SummonMonster(int x, int y, int dir, int mtidx);
+void AddMonToMap(int mnum, POS32 pos);
 void RemoveMonFromMap(int mnum);
 void MonHitByPlr(int mnum, int pnum, int dam, unsigned hitflags, int dir);
 void MonHitByMon(int defm, int offm, int dam, unsigned hitflags, int dir);
