@@ -635,26 +635,24 @@ static void LoadMapSetObjects(const SetPieceStruct &sps)
 	//gbInitObjFlag = false; -- setpieces, setmap levers?
 }
 
-static void PlaceObject(int oi)
+static void AddObjToMap(int oi, POS32 pos, BYTE flags)
 {
-	ObjectStruct* os;
 	int ox, oy;
 
-	os = &objects[oi];
-	ox = (unsigned)os->_opos.x / DUN_WIDTH;
-	oy = (unsigned)os->_opos.y / DUN_WIDTH;
+	ox = (unsigned)pos.x / DUN_WIDTH;
+	oy = (unsigned)pos.y / DUN_WIDTH;
 	assert(dObject[ox][oy] == 0);
 	dObject[ox][oy] = oi + 1;
 	const int noi = -(oi + 1);
-	if (os->_oSolidFlag & 2) {
+	if (flags & 2) {
 		assert(dObject[ox][oy - 1] == 0);
 		dObject[ox][oy - 1] = noi;
 	}
-	if (os->_oSolidFlag & 4) {
+	if (flags & 4) {
 		assert(dObject[ox - 1][oy] == 0);
 		dObject[ox - 1][oy] = noi;
 	}
-	if (os->_oSolidFlag & 8) {
+	if (flags & 8) {
 		assert(dObject[ox - 1][oy - 1] == 0);
 		dObject[ox - 1][oy - 1] = noi;
 	}
@@ -1475,7 +1473,7 @@ int AddObject(int type, int ox, int oy)
 	// dFlags[ox][oy] |= BFLAG_OBJ_PROTECT | BFLAG_MON_PROTECT;
 	const bool ready = !nSolidTable[dPiece[ox][oy]] || !(os->_oModeFlags & OMF_FLOOR);
 	if (ready) {
-		PlaceObject(oi);
+		AddObjToMap(oi, os->_opos, os->_oSolidFlag);
 		if (ods->oDoorFlag != ODT_NONE) {
 			os->_oVar4 = DOOR_CLOSED;
 			//os->_oPreFlag = OPR_NORMAL;
@@ -2213,7 +2211,7 @@ void ObjChangeMap(int x1, int y1, int x2, int y2/*, bool hasNewObjPiece*/)
 		if (nSolidTable[dPiece[ox][oy]])
 			continue;
 		// assert(ox >= x1 && ox <= x2 && oy >= y1 && oy <= y2);
-		PlaceObject(oi);
+		AddObjToMap(oi, os->_opos, os->_oSolidFlag);
 		os->_oModeFlags &= ~OMF_RESERVED;
 		os->_oSelFlag = objectdata[os->_otype].oSelFlag;
 	}
