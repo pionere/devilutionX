@@ -1544,9 +1544,7 @@ void LevelDeltaLoad()
 			net_assert(currLvl._dLevelIdx != DLV_TOWN);
 		}
 		mon = &monsters[mnum];
-		// RemoveMonFromMap(mnum);
-		if (dMonster[mon->_mx][mon->_my] == mnum + 1)
-			dMonster[mon->_mx][mon->_my] = 0;
+		RemoveMonFromMap(mnum);
 
 		UpdateLeader(mnum, mon->_mleaderflag, tmon->smLeaderflag);
 

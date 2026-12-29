@@ -753,7 +753,7 @@ static void PlaceGroup(int mtidx, int num, int leaderf, int leader)
 			nummonsters--;
 			placed--;
 			// monsters[nummonsters]._mmode = MM_UNUSED; -- unnecessary assuming these are going to be overwritten...
-			dMonster[monsters[nummonsters]._mx][monsters[nummonsters]._my] = 0;
+			RemoveMonFromMap(nummonsters);
 		}
 
 		if (leaderf) {
@@ -933,7 +933,7 @@ static void SetMapMonsters(int idx)
 				mtype = MonstConvTbl[mid];
 				mnum = AddMonsterAt(mtype, i, j);
 				if (!posOk) {
-					dMonster[i][j] = 0;
+					RemoveMonFromMap(mnum);
 					monsters[mnum]._mmode = MM_RESERVED;
 					// assert(monsters[mnum]._mlid == NO_LIGHT);
 					//ChangeLightRadius(monsters[mnum]._mlid, 0);
@@ -2563,6 +2563,7 @@ static bool MonDoDeath(int mnum)
 			PrepDoEnding();
 	} else if (mon->_mAnimFrame == mon->_mAnimLen/*&& mon->_mAnimCnt == mon->_mAnimFrameLen - 1*/) {
 		// assert(mon->_mAnimFrameLen == 1); ! not true for many (hellfire) monsters, but it does not matter because the last frame is the dead 'animation'
+		RemoveMonFromMap(mnum);
 		// TODO: RemoveMonFromGame ?
 		mon->_mAnimCnt = -1;
 		// reset squelch value to simplify MonFallenFear, sync_all_monsters and LevelDeltaExport
@@ -2570,7 +2571,6 @@ static bool MonDoDeath(int mnum)
 		mon->_mmode = mnum >= MAX_MINIONS ? ((mon->_mFlags & MFLAG_NOCORPSE) ? MM_UNUSED : MM_DEAD) : MM_RESERVED;
 		if (mnum >= MAX_MINIONS)
 			nummonsters--;
-		dMonster[mon->_mx][mon->_my] = 0;
 	}
 	return false;
 }
