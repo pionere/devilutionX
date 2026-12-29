@@ -24,10 +24,9 @@ int dMonster[MAXDUNX][MAXDUNY];
 /**
  * Contains the object numbers (objects array indices) of the map.
  *   oi + 1 : the object is on the given location.
- * -(oi + 1): a large object protrudes from its base location.
  */
-int8_t dObject[MAXDUNX][MAXDUNY];
-static_assert(MAXOBJECTS <= CHAR_MAX, "Index of an object might not fit to dObject.");
+BYTE dObject[MAXDUNX][MAXDUNY];
+static_assert(MAXOBJECTS <= UCHAR_MAX, "Index of an object might not fit to dObject.");
 
 void InitDunMap()
 {

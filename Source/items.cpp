@@ -58,20 +58,20 @@ static bool PosOkItemSpawn(POS32 pos, POS32 unused)
 
 	oi = dObject[x][y];
 	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
+		oi = oi - 1;
 		if (objects[oi]._oSolidFlag)
 			return false;
 	}
 
 	/*oi = dObject[x + 1][y + 1];
 	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
+		oi = oi - 1;
 		if (objects[oi]._oSelFlag != 0)
 			return false;
 	}
 
 	oi = dObject[x + 1][y];
-	if (oi > 0) {
+	if (oi != 0) {
 		oi2 = dObject[x][y + 1];
 		if (oi2 > 0 && objects[oi - 1]._oSelFlag != 0 && objects[oi2 - 1]._oSelFlag != 0)
 			return false;

@@ -1069,7 +1069,7 @@ static bool CheckAllowMissile(int x, int y)
 
 	oi = dObject[x][y];
 	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
+		oi = oi - 1;
 		return objects[oi]._oMissFlag;
 	}
 
@@ -4843,7 +4843,7 @@ bool PosOkMonster(int mnum, int x, int y)
 
 	mpo = dObject[x][y];
 	if (mpo != 0) {
-		mpo = mpo >= 0 ? mpo - 1 : -(mpo + 1);
+		mpo = mpo - 1;
 		if (objects[mpo]._oSolidFlag)
 			return false;
 	}
@@ -4867,7 +4867,7 @@ bool PosOkMonst3(int mnum, int x, int y)
 
 	mpo = dObject[x][y];
 	if (mpo != 0) {
-		mpo = mpo >= 0 ? mpo - 1 : -(mpo + 1);
+		mpo = mpo - 1;
 		if (ObjLockedDoor(mpo))
 			return false;
 	}

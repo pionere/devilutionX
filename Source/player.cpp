@@ -1168,7 +1168,7 @@ static void StartAttack(int pnum)
 		dx = i;
 		dy = plr._pDestParam2;
 		i = plr._pDestParam4;
-		// assert(abs(dObject[(unsigned)dx / DUN_WIDTH][(unsigned)dy / DUN_WIDTH]) == i + 1);
+		// assert(dObject[(unsigned)dx / DUN_WIDTH][(unsigned)dy / DUN_WIDTH] == i + 1);
 		if (objects[i]._oBreak == OBM_UNBREAKABLE) {
 			OperateObject(pnum, i, false);
 			return; // true;

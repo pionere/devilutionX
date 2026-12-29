@@ -918,7 +918,7 @@ static void Theme_Lock(int themeId)
 			if (xx >= theme._tsx1 && xx < theme._tsx2 && yy >= theme._tsy1 && yy < theme._tsy2) continue;
 			if (!nSolidTable[dPiece[xx][yy]]) return;
 			oi = dObject[xx][yy];
-			if (oi <= 0) continue;
+			if (oi == 0) continue;
 			oi--;
 			if (objects[oi]._oDoorFlag == ODT_NONE) continue;
 			if (doi >= 0) return;

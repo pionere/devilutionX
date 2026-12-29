@@ -642,8 +642,8 @@ static void AddObjToMap(int oi, POS32 pos, BYTE flags)
 	ox = (unsigned)pos.x / DUN_WIDTH;
 	oy = (unsigned)pos.y / DUN_WIDTH;
 	assert(dObject[ox][oy] == 0);
-	dObject[ox][oy] = oi + 1;
-	const int noi = -(oi + 1);
+	const int noi = oi + 1;
+	dObject[ox][oy] = noi;
 	if (flags & 2) {
 		assert(dObject[ox][oy - 1] == 0);
 		dObject[ox][oy - 1] = noi;
@@ -666,7 +666,7 @@ static ObjectStruct* ObjectAt(int x, int y)
 		app_fatal("ObjectAt: Active object not found at (%d,%d)", x, y);
 	}
 #endif
-	oi = oi >= 0 ? oi - 1 : -(oi + 1);
+	oi = oi - 1;
 	return &objects[oi];
 }
 
@@ -2162,7 +2162,7 @@ void MonstCheckDoors(POS32 pos)
 		oi = dObject[mx + offset_x[i]][my + offset_y[i]];
 		if (oi == 0)
 			continue;
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
+		oi = oi - 1;
 		if (objects[oi]._oDoorFlag == ODT_NONE || objects[oi]._oVar4 != DOOR_CLOSED)
 			continue;
 		// assert(CheckDoor(oi, mnum));

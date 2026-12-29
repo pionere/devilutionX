@@ -356,7 +356,7 @@ static bool PosOkMis2(POS32 dp, POS32 sp)
 	/* commented out for consistent behavior (firewall is propagated over solid objects)
 	oi = dObject[x][y];
 	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
+		oi = oi - 1;
 		if (objects[oi]._oSolidFlag)
 			return false;
 	}*/
@@ -378,7 +378,7 @@ static bool PosOkMis1(POS32 dp, POS32 sp)
 
 	oi = dObject[x][y];
 	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
+		oi = oi - 1;
 		if (objects[oi]._oSolidFlag)
 			return false;
 	}
@@ -1630,7 +1630,7 @@ static int CheckSubtileHit(int mx, int my)
 	int oi;
 	oi = dObject[mx][my];
 	if (oi != 0) {
-		oi = oi >= 0 ? oi - 1 : -(oi + 1);
+		oi = oi - 1;
 		if (!objects[oi]._oMissFlag) {
 			hit = -(MAX_PLRS + 1 + oi);
 		}
@@ -3432,7 +3432,7 @@ int AddDisarm(int mi, POS32 dp, int midir, int micaster, int misource, int spllv
 	// assert((unsigned)oi < MAXOBJECTS);
 	// assert(objects[oi]._oBreak == OBM_UNBREAKABLE);
 	// assert(abs(plr._px - dx) < 2 && abs(plr._py - dy) < 2);
-	// assert(abs(dObject[dx][dy]) == oi + 1);
+	// assert(dObject[dx][dy] == oi + 1);
 	DisarmObject(pnum, oi);
 	OperateObject(pnum, oi, false);
 	return MIRES_DELETE;

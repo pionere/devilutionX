@@ -10,7 +10,7 @@ DEVILUTION_BEGIN_NAMESPACE
 
 extern BYTE dPlayer[MAXDUNX][MAXDUNY];
 extern int dMonster[MAXDUNX][MAXDUNY];
-extern int8_t dObject[MAXDUNX][MAXDUNY];
+extern BYTE dObject[MAXDUNX][MAXDUNY];
 
 void InitDunMap();
 

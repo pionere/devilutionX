@@ -1724,7 +1724,7 @@ void LevelDeltaLoad()
 			net_assert(IN_ACTIVE_DUN(plr._pDestParam1, plr._pDestParam2));
 			net_assert(plr._pDestParam3 == SPL_ATTACK);
 			net_assert((unsigned)plr._pDestParam4 < MAXOBJECTS);
-			net_assert(abs(dObject[plr._pDestParam1][plr._pDestParam2]) == plr._pDestParam4 + 1);
+			net_assert(dObject[plr._pDestParam1][plr._pDestParam2] == plr._pDestParam4 + 1);
 			break;
 		case ACTION_WALKDIR:
 		case ACTION_TURN:
@@ -2569,7 +2569,7 @@ static unsigned On_OPOBJXY(const TCmd* pCmd, int pnum)
 
 		net_check_cmd(oi < MAXOBJECTS);
 		net_check_cmd(IN_ACTIVE_DUN(x, y));
-		net_check_cmd(abs(dObject[(unsigned)x / DUN_WIDTH][(unsigned)y / DUN_WIDTH]) == oi + 1);
+		net_check_cmd(dObject[(unsigned)x / DUN_WIDTH][(unsigned)y / DUN_WIDTH] == oi + 1);
 
 		plr._pDestAction = ACTION_OPERATE;
 		plr._pDestParam1 = x;
@@ -2597,7 +2597,7 @@ static unsigned On_DISARMXY(const TCmd* pCmd, int pnum)
 
 		net_check_cmd(oi < MAXOBJECTS);
 		net_check_cmd(IN_ACTIVE_DUN(x, y));
-		net_check_cmd(abs(dObject[(unsigned)x / DUN_WIDTH][(unsigned)y / DUN_WIDTH]) == oi + 1);
+		net_check_cmd(dObject[(unsigned)x / DUN_WIDTH][(unsigned)y / DUN_WIDTH] == oi + 1);
 
 		plr._pDestAction = ACTION_SPELL;
 		plr._pDestParam1 = x;
