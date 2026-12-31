@@ -676,6 +676,7 @@ static void PlrPlace(int pnum, POS32 pos)
 	// move light/vision of the player
 	ChangeLightXY(plr._plid, plr._ppos);
 	ChangeVisionXY(plr._pvid, plr._ppos);
+	UpdateScrollInfo(pnum);
 }
 
 /*
@@ -1629,8 +1630,6 @@ static std::pair<int, int> PlrAnimAdd(int pnum, int step)
 
 static void PlrDoWalk(int pnum)
 {
-	int px, py;
-
 	std::pair<int, int> frameRange = PlrAnimAdd(pnum, plr._pVar8); // WALK_ANIM_ADD
 	for (int i = frameRange.first + 1; i <= frameRange.second; i++) {
 		if ((i & 3) == 3) {
