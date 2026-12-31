@@ -661,7 +661,7 @@ static void AddPlrToMap(int pnum, POS32 pos)
 	dPlayer[x][y] = pnum + 1;
 }
 
-static void PlrPlace(int pnum, POS32 pos)
+void PlrPlace(int pnum, POS32 pos)
 {
 	int x, y;
 

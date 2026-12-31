@@ -33,6 +33,7 @@ void NextPlrLevel(int pnum);
 #endif
 void AddPlrExperience(int pnum, int lvl, unsigned exp);
 void SetPlayerLoc(int pnum, int x, int y);
+void PlrPlace(int pnum, POS32 pos);
 void InitLocalPlayer(int pnum);
 void InitPlayer(int pnum);
 void InitLvlPlayer(int pnum, bool entering);

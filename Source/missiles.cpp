@@ -550,21 +550,7 @@ static bool FindNextActor(const POS32 sp, int r2, POS32& dp)
 #endif
 static void DoTeleport(int pnum, int dx, int dy)
 {
-	int px, py;
-
-	px = plr._px;
-	py = plr._py;
-	dPlayer[px][py] = 0;
-	//PlrClrTrans(px, py);
-
-	px = dx;
-	py = dy;
-	SetPlayerLoc(pnum, px, py);
-	//PlrDoTrans(px, py);
-	dPlayer[px][py] = pnum + 1;
-	ChangeLightXY(plr._plid, plr._ppos);
-	ChangeVisionXY(plr._pvid, plr._ppos);
-	UpdateScrollInfo(pnum);
+	PlrPlace(pnum, DungeonToDunPos(dx, dy));
 }
 
 #define GetDirection8 GetDirection
