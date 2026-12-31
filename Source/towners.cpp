@@ -120,16 +120,16 @@ static void InitTownerAnim(int tnum, const char* pAnimFile)
 static void InitTownerInfo(int tnum, const char* name, int type, int x, int y, int selFlag)
 {
 	MonsterStruct* tw;
-
-	tw = &monsters[tnum];
-
+	POS32 pos = DungeonToDunPos(x, y);
 	// set dMonster for CheckCursMove
-	dMonster[x][y] = tnum + 1;
-	tw->_mType = type; // TNR_TYPE
+	AddMonToMap(tnum, pos);
 	// set position for DrawInfoStr and FindTowner
 	// set future position for CheckNewPath
 	// set grid position for scene_addTowner
-	SetMonsterLoc(tnum, x, y);
+	SetMonsterPos(tnum, pos);
+
+	tw = &monsters[tnum];
+	tw->_mType = type; // TNR_TYPE
 	tw->_mgoal = MGOAL_TALKING;  // for CanTalkToMonst
 	tw->_mgoalvar1 = STORE_NONE; // TNR_STORE for TalkToTowner
 #if DEBUG_MODE || DEV_MODE
