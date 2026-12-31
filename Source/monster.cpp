@@ -664,16 +664,6 @@ static int MonPlaceBlock(int xp, int yp)
 	return dMonster[xp][yp] != 0 ? -1 : 0;
 }
 
-void AddMonToMap(int mnum, POS32 pos)
-{
-	int x, y;
-
-	x = (unsigned)pos.x / DUN_WIDTH;
-	y = (unsigned)pos.y / DUN_WIDTH;
-
-	dMonster[x][y] = mnum + 1;
-}
-
 #ifdef HELLFIRE
 void WakeNakrul()
 {
@@ -1735,35 +1725,6 @@ void MonUpdateLeader(int mnum)
 	monsters[mnum]._mpacksize = 0;
 	// assert(monsters[mnum]._mvid == NO_VISION);
 	monsters[mnum]._mvid = NO_VISION;
-}
-
-void RemoveMonFromMap(int mnum)
-{
-	MonsterStruct* mon;
-	int m1, dx, dy, x, y;
-
-	m1 = mnum + 1;
-	mon = &monsters[mnum];
-	dx = (unsigned)mon->_mpos.x / DUN_WIDTH;
-	dy = (unsigned)mon->_mpos.y / DUN_WIDTH;
-	assert(dx > 0 && dx < MAXDUNX - 1);
-	assert(dy > 0 && dy < MAXDUNY - 1);
-	static_assert(DBORDERX > 0 && DBORDERY > 0, "RemoveMonFromMap expects a large enough border.");
-	for (x = dx - 1; x <= dx + 1; x++) {
-		for (y = dy - 1; y <= dy + 1; y++) {
-			if (dMonster[x][y] == m1) {
-				dMonster[x][y] = 0;
-			}
-		}
-	}
-#if DEBUG_MODE || DEV_MODE
-	for (x = 0; x < MAXDUNX; x++) {
-		for (y = 0; y < MAXDUNY; y++) {
-			if (abs(dMonster[x][y]) == m1)
-				app_fatal("dMonster not cleared on %d:%d mode:%d ai:%d goal:%d", x, y, mon->_mmode, mon->_mAI.aiType, mon->_mgoal, dMonster[x][y], (unsigned)mon->_mpos.x / DUN_WIDTH, (unsigned)mon->_mpos.y / DUN_WIDTH, mon->_mdir);
-		}
-	}
-#endif
 }
 
 static void MonPlace(int mnum, int x, int y)

@@ -14,6 +14,9 @@ extern BYTE dObject[MAXDUNX][MAXDUNY];
 
 void InitDunMap();
 
+void AddMonToMap(int mnum, POS32 pos);
+void RemoveMonFromMap(int mnum);
+
 /* Calculate direction (DIR_) from (x1;y1) to (x2;y2) */
 int GetDirection(int x1, int y1, int x2, int y2);
 /* Calculate direction (DIR_) from p1 to p2 */
