@@ -3097,7 +3097,7 @@ int AddCharge(int mi, POS32 dp, int midir, int micaster, int misource, int spllv
 	mis->_miAnimAdd = 1;
 	//mis->_miVar1 = FALSE;
 	//mis->_miVar2 = 0;
-	dMonster[mon->_mx][mon->_my] = 0;
+	RemoveMonFromMap(misource);
 	return MIRES_DONE;
 }*/
 
